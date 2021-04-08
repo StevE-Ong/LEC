@@ -235,7 +235,7 @@ c     orbit calculation
         IF(iconR.EQ.2) CALL Landau_Lifshitz   ! Landau-Lifshitz
 
         IF(iconR.EQ.3) CALL qedemmit	    ! Stochastic
-        IF(produce_photon) CALL push_photons
+
         CALL outorbit 				    ! Output extracted electron orbit
 
         CALL system_clock(tmove1)
@@ -350,7 +350,7 @@ c----------------------
       IF(loadseed.NE.0) use_load_seed = .TRUE.
       IF(qedseed.NE.0) use_qed_seed = .TRUE.
       IF(background.NE.0) use_background_field = .TRUE.
-      IF(photons.EQ.1) produce_photon = .TRUE.
+      IF(photons.NE.0) produce_photon = .TRUE.
 
       WRITE(9,*) " "
       WRITE(9,*) "Parameters for pulse laser"

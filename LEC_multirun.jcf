@@ -1,10 +1,10 @@
 #!/bin/csh 
 
-set i = 3
+set i = 1
 
-while($i<6)
+while($i<7)
     echo "Running simulation "$i
-    echo examples/Data$i | mpirun -np 32 ./bin/LEC
+    echo /media/ong/WORKDIR1/MP3/Data$i | mpirun -np 32 ./bin/LEC
     @ i++
 end 
 
