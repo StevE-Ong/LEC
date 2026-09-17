@@ -1,0 +1,6 @@
+&PARAM1  jobno=001,ksmax=10000,div=64.d0,div2=40.d0	                  ,&END
+&PARAM2  SL=1.0d21,Ev=100.d6,pw=1.0d-6,pp=25.d-6,sp=2.0d-6                ,&END
+&PARAM3  alpha=0.0d-6,enum=1.0d0,bin=1.d6,shot=1,inc_ang = 0.d0           ,&END
+&PARAM4  xinit=2.d0,rmass=1.d0,sigmax=0.1d0,sigmay=0.01d0,sigmaz=0.01d0 ,&END
+&PARAM5  iconR=1,QED=1,ipl=0,shape=0,OutRad=1,OutPairs=0,photons=0 	  ,&END
+&PARAM6  loadpar=0,loadseed=33587,qedseed=0,background=0 ,&END

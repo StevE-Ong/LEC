@@ -66,3 +66,11 @@ LECenv/
 
 # Python caches
 __pycache__/
+
+# Golden baseline run outputs (kept locally, checksummed in MD5SUMS)
+examples/Data_baseline_full/*.dat
+examples/Data_baseline_full/run.log
+examples/Data_baseline_short/*.dat
+examples/Data_baseline_short/run.log
+!examples/Data_baseline_full/input.dat
+!examples/Data_baseline_short/input.dat
