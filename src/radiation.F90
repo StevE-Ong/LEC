@@ -1,4 +1,5 @@
 module radiation_common
+   use profile_common
    use io_common
    use constants_common
    use mpi
@@ -41,7 +42,6 @@ subroutine radiation
    end if
 
 !     Distribute electron energy reduction onto emission energy spectrum
-   call system_clock(tcurr0)
 !$omp workshare
    eneh = 1.0d0*em
    ened = eneh/emitgrid
@@ -121,12 +121,10 @@ subroutine radiation
    end do
 !$omp end parallel do
 
-   call system_clock(tcurr1)
-   tcurr = tcurr + tcurr1 - tcurr0
 
    if(kstep.ne.ksmax) return
 
-   call system_clock(trdct0)
+   call start_comm_timer()
 !     Summation in MPI processes
    vmitt3  = abs(vmitt3)
    call mpi_allreduce(emitt3,emittt,emitgrid,mpi_real8&
@@ -137,8 +135,7 @@ subroutine radiation
    &,mpi_sum,mpi_comm_world,ierr)
    call mpi_allreduce(vmitt3,vmittt,1,mpi_real8&
    &,mpi_sum,mpi_comm_world,ierr)
-   call system_clock(trdct1)
-   trdct = trdct + trdct1 - trdct0
+   call end_comm_timer(kstep)
 
 !     End distribute onto emission energy spectum
 
@@ -486,4 +483,21 @@ subroutine angdis
 666 format(3(e14.4,1x))
    return
 end subroutine angdis
+!-----------------------------------------------------------------
+subroutine output_radiation_spectrum()
+!-----------------------------------------------------------------
+!  Photon spectra from the stored emission data (phtn).
+   use sim_common
+   use r_common
+   use diagnostic_common, only: photon_his
+   implicit none
+
+   if (trim(pusher) == 'stochastic') then
+      call photon_his
+   else
+      call radiation
+   end if
+   deallocate(phtn)
+
+end subroutine output_radiation_spectrum
 end module radiation_common

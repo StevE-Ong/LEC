@@ -29,13 +29,14 @@ SRC_FILES = \
     src/modules.F90 \
     src/particles.F90 \
     src/IO.F90 \
+    src/profile.F90 \
     src/random.F90 \
     src/linkedlist.F90 \
     src/laser.F90 \
     src/diagnostic.F90 \
     src/setup.F90 \
-    src/push.F90 \
     src/radiation.F90 \
+    src/push.F90 \
     src/pairs.F90 \
     src/main.F90 \
 

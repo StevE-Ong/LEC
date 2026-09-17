@@ -49,7 +49,7 @@ make gpu-nvidia NVIDIA_CC=cc80    # narrow the target list
 
 This is a one-shot whole-program compile, like postPIC's, because separate compilation breaks module-level `declare target` scoping. nvfortran offload requires compute capability >= 7.0. The local workstation GPU (Quadro P4000, cc61) cannot run it: it aborts with "Could not find symbol ... on the device / Rebuild with -gpu=cc61". The GPU binary has only been verified with `OMP_TARGET_OFFLOAD=DISABLED` (host execution of the target regions, numerically equal to the CPU build). **Device execution is still unvalidated**; do that on a cc70+ GPU against the CPU build before trusting GPU results.
 
-- No `-fconvert=big-endian`: the table OPEN in `setprm` uses `convert='big_endian'`. Do not add unformatted I/O that silently relies on the global flag.
+- No `-fconvert=big-endian`: the table OPEN in `initialize_simulation` uses `convert='big_endian'`. Do not add unformatted I/O that silently relies on the global flag.
 - No `-fallow-argument-mismatch`: MPI is used via `USE mpi` (not `mpif.h`), so MPI calls are type-checked. Keep it that way; nvfortran has no equivalent flag.
 - Compile order is the explicit `SRC_FILES` list. Each object depends on the previous one, so editing a file rebuilds everything after it. Without that chain, a stale `.o` built against an old `.mod` links fine but misbehaves at runtime. Do not use `make -j`.
 
@@ -76,16 +76,22 @@ modules.F90     → constants_common (dp kind), random_common (table sizes, Beth
                   arrays), sim_common (~80 physics/state globals), mpi_common,
                   out_common (paths), R_common (radiation arrays, weights, Ne7)
 particles.F90   → P_common: particle / particle_list / particle_species types
-IO.F90          → io_common: named unit numbers, input parsing, welcome banner
+IO.F90          → io_common: named unit numbers, input parsing, orbit files, welcome banner
+profile.F90     → profile_common: MPI_Wtime step/compute/IO/comm/post-processing timers,
+                  progress every 5 %, PERFORMANCE SUMMARY in the run log (postPIC pattern)
 random.F90      → external KISS RNG: random(), rand_init(seed)
 linkedlist.F90  → partlist module + external create_photon / push_photons
 laser.F90       → laser_common: laser_field → gaussian_field / parax_field (device-safe);
                   gaussian / parax host wrappers on the globals (used by qedemmit)
-diagnostic.F90  → diagnostic_common: outorbit, outphtn, avgene, histogram(2d), photon_his
-setup.F90       → setup_common: setprm (normalisation, QED table), setbeam, manual_load, pair_init
-push.F90        → pusher_common: lorentz, Sokolov, Landau_Lifshitz drivers +
+diagnostic.F90  → diagnostic_common: output_trajectory, outphtn, particle_diagnostic
+                  (avgene, histogram, histogram2d), photon_his
+setup.F90       → setup_common: initialize_simulation (normalisation, QED table),
+                  initialize_beam, manual_load, pair_init, log_unit (opens output###.dat)
+radiation.F90   → radiation_common: radiation, qedemmit (stochastic pusher), phemit, qmemit, angdis,
+                  output_radiation_spectrum
+push.F90        → pusher_common: push_particles (select case on pusher) →
+                  lorentz, sokolov, landau_lifshitz drivers +
                   *_particle kernels (CPU parallel do / GPU target)
-radiation.F90   → radiation_common: radiation, qedemmit (stochastic pusher), phemit, qmemit, angdis
 pairs.F90       → pairs_common: pairs (Bethe-Heitler conversion)
 main.F90        → program main
 ```
@@ -94,23 +100,23 @@ State is almost entirely module globals (a legacy of the F77 origin): most proce
 
 ### Main loop (`src/main.F90`)
 
-`set_default_parameters` → `read_input_parameters` → `welcome` → `setprm` → `setbeam` → `open_orbit_files`, then `do kstep = 1, ksmax`:
+`main.F90` mirrors postPIC's `main.F90`: MPI init → thread count → (GPU build) on-device check → `welcome` → `set_default_parameters` → `read_input_parameters` → `log_unit` → `initialize_profiling` → `initialize_simulation` → `initialize_beam` → `open_orbit_files`, then `do while (kstep <= ksmax)` with step/compute/IO timers around:
 
-1. Push with the routine selected by `pusher` (`select case`): `lorentz`, `sokolov`, `landau_lifshitz`, or `qedemmit` for `stochastic`. Each writes `Re(1:11,i)`: position, momentum, work, energy loss, `Xi`, energy.
-2. `outorbit` writes the 7 sampled particles (`Ne7`) every `ksout` steps.
+1. `push_particles`: the routine selected by `pusher` (`lorentz`, `sokolov`, `landau_lifshitz`, or `qedemmit` for `stochastic`). Each writes `Re(1:11,i)`: position, momentum, work, energy loss, `Xi`, energy.
+2. `output_trajectory` writes the 7 sampled particles (`Ne7`) every `ksout` steps.
 3. `outphtn` stores emission data into `phtn(6, step, particle)` if `calculate_radiation`.
-4. `avgene` / `histogram` / `histogram2d` for beams (`alpha > 0`).
+4. `particle_diagnostic`: `avgene` / `histogram` / `histogram2d` for beams (`alpha > 0`).
 
-After the loop `kstep` is reset to `ksmax` (post-processing tests `kstep == ksmax`), then: `radiation` (or `photon_his` for the stochastic pusher) builds spectra, then `pairs` if `OutPairs = 1`.
+After the loop `kstep` is reset to `ksmax` (post-processing tests `kstep == ksmax`), then `close_orbit_files` → `output_radiation_spectrum` (`radiation`, or `photon_his` for the stochastic pusher) → `pairs` if `output_pairs = 1` → `output_profiling_summary` → `deallocate_array` (in `r_common`).
 
-### Normalisation (`setprm`)
+### Normalisation (`initialize_simulation`)
 
 `Rm = 17/BL` (Larmor radius at c, BL in Gauss), `Rd = min(Rm/div, pw/div2)`, `dx = (1/div)·Rd/Rd1`, `dt = 0.5·dx`. Momenta are normalised γβ; energies in units of mc² (0.511 MeV). Input is SI; outputs multiply back by `Rx`, `Rt2`, `0.511d6`.
 
 ### Parallelism
 
-- MPI: particle decomposition in `setbeam` (`itotal` per rank, offset `jj`). Output files are numbered `jobno + myrank`.
-- OpenMP / GPU: the deterministic pushers (`lorentz`, `Sokolov`, `Landau_Lifshitz` in `push.F90`) loop over particles calling per-particle kernels (`*_particle`) that use only locals plus read-only parameters, and call `laser_field` (`laser.F90`) with explicit arguments. The CPU build runs that loop as `!$omp parallel do`; the GPU build (`-DGPU`) uses `!$omp target teams distribute parallel do` with `map(tofrom:Re)` each step, plus `update_device_parameters` for the `declare target` globals listed at the end of `sim_common`. The kernels' bodies are textually the old loop bodies, and outputs are bitwise-identical at any thread count. After the loop the drivers restore `Xi` (and `ENE` for Sokolov/LL) to the last particle's value, because `outorbit` writes the global `Xi`.
+- MPI: particle decomposition in `initialize_beam` (`itotal` per rank, offset `jj`). Output files are numbered `jobno + myrank`.
+- OpenMP / GPU: the deterministic pushers (`lorentz`, `Sokolov`, `Landau_Lifshitz` in `push.F90`) loop over particles calling per-particle kernels (`*_particle`) that use only locals plus read-only parameters, and call `laser_field` (`laser.F90`) with explicit arguments. The CPU build runs that loop as `!$omp parallel do`; the GPU build (`-DGPU`) uses `!$omp target teams distribute parallel do` with `map(tofrom:Re)` each step, plus `update_device_parameters` for the `declare target` globals listed at the end of `sim_common`. The kernels' bodies are textually the old loop bodies, and outputs are bitwise-identical at any thread count. After the loop the drivers restore `Xi` (and `ENE` for Sokolov/LL) to the last particle's value, because `output_trajectory` writes the global `Xi`.
 - When adding a parameter used inside a kernel: add it to the `USE sim_common, ONLY:` list, the `declare target` list in `sim_common`, and `update_device_parameters`.
 - Still host-only / serial: `qedemmit` (stochastic pusher; shared KISS RNG state and pointer-based photon list, so not thread- or device-safe) and its `!$omp do`, which is orphaned (no enclosing parallel region), as are those in the histograms. Real threading also exists in the `!$omp parallel do` loops of `radiation` and `angdis`; there `OMP_NUM_THREADS > 1` changes the floating-point summation order of the radiation spectra.
 
@@ -125,7 +131,7 @@ echo $S | OMP_NUM_THREADS=1 mpirun -np 1 ./bin/LEC
 etc/compare_outputs.sh examples/Data_baseline_short $S
 ```
 
-The golden `.dat` outputs are gitignored and kept locally; `MD5SUMS` is tracked. If the local golden files are missing, regenerate them from a trusted commit and check them against `MD5SUMS` (`md5sum -c`, ignoring `input.dat` and the masked header and timer lines of `output001.dat`). `compare_outputs.sh` masks the parameter-echo header and wall-clock timers in `output###.dat`.
+The golden `.dat` outputs are gitignored and kept locally; `MD5SUMS` is tracked. If the local golden files are missing, regenerate them from a trusted commit and check them against `MD5SUMS` (`md5sum -c`, ignoring `input.dat` and the masked header and timer lines of `output001.dat`). `compare_outputs.sh` masks the parameter-echo header and the timing output (old timer lines or the PERFORMANCE SUMMARY block) in `output###.dat`.
 
 ## Code style
 

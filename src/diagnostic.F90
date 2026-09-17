@@ -1,4 +1,5 @@
 module diagnostic_common
+   use profile_common
    use io_common
    use constants_common
    use mpi
@@ -46,7 +47,7 @@ subroutine outphtn
    return
 end subroutine outphtn
 !------------------------
-subroutine outorbit
+subroutine output_trajectory
 !------------------------
    use random_common
    use sim_common
@@ -69,7 +70,7 @@ subroutine outorbit
    end if
 666 format(11(e16.6,1x))
    return
-end subroutine outorbit
+end subroutine output_trajectory
 !----------------------
 subroutine avgene
 !----------------------
@@ -264,7 +265,6 @@ subroutine photon_his
    allocate(emitt3(emitgrid))
    allocate(emittt(emitgrid))
 
-   call system_clock(tcurr0)
 
 !$omp workshare
    lall = int(ksmax/icpu)
@@ -297,17 +297,14 @@ subroutine photon_his
       emitt3(i) = ff
    end do
 
-   call system_clock(tcurr1)
-   tcurr = tcurr + tcurr1 - tcurr0
 
-   call system_clock(trdct0)
+   call start_comm_timer()
 
    emittt = 0.d0
    call mpi_allreduce(emitt3,emittt,emitgrid,mpi_real8&
    &,mpi_sum,mpi_comm_world,ierr)
 
-   call system_clock(trdct1)
-   trdct = trdct + trdct1 - trdct0
+   call end_comm_timer(kstep)
 
    const = pin/(ened)*enum
    if(myrank.eq.0) then
@@ -392,4 +389,22 @@ subroutine histogram2d
 666 format(3(e14.4,1x))
    return
 end subroutine histogram2d
+!-----------------------------------------------------------------
+subroutine particle_diagnostic(steps)
+!-----------------------------------------------------------------
+!  Electron-bunch diagnostics: average energy every ksout steps,
+!  energy and momentum histograms at the last step.
+   use sim_common
+   implicit none
+   integer, intent(in) :: steps
+
+   if (alpha <= 0.d0) return
+
+   if (mod(steps, ksout) == 0) call avgene
+   if (steps == ksmax) then
+      call histogram
+      call histogram2d
+   end if
+
+end subroutine particle_diagnostic
 end module diagnostic_common

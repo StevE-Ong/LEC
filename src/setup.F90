@@ -4,7 +4,7 @@ module setup_common
    implicit none
 contains
 !----------------------
-subroutine setprm
+subroutine initialize_simulation()
 !----------------------
    use random_common
    use sim_common
@@ -17,6 +17,9 @@ subroutine setprm
    character(len=9) :: qed_file = 'vac11.dat'
    character(len=512) :: table_location
    character(len=512) :: table_dir
+
+   pi = 4.d0*datan(1.d0)
+   pi2 = pi*2.d0
 
    vl = 3.d0*1.0d8              ! light speed           [m/s]
    el = 2.74d0*1.0d3*dsqrt(sl)  ! peak electric field   [V/m]
@@ -224,9 +227,9 @@ subroutine setprm
    &write(*,*) 'Produce pairs'
 
    return
-end subroutine setprm
+end subroutine initialize_simulation
 !-----------------------
-subroutine setbeam
+subroutine initialize_beam()
 !-----------------------
    use random_common
    use sim_common
@@ -383,7 +386,7 @@ subroutine setbeam
 444 format(a,i4.4,'.dat')
 666 format(3(e14.4,1x))
    return
-end subroutine setbeam
+end subroutine initialize_beam
 !---------------------------
 subroutine manual_load
 !---------------------------
@@ -588,4 +591,22 @@ subroutine pair_init
 444 format(a,i4.4,'.dat')
    return
 end subroutine pair_init
+!-----------------------------------------------------------------
+subroutine log_unit()
+!-----------------------------------------------------------------
+!  Open the run log output<jobno>.dat and record the resolved input
+!  parameters and the OpenMP thread count.
+   use sim_common
+   use mpi_common
+   use out_common
+   implicit none
+
+   write(fo_name2,'(a,i3.3,a)') trim(adjustl(data_file)) // 'output', jobno, '.dat'
+   open(output_unit, file=fo_name2, form='formatted')
+
+   call echo_parameters
+   write(output_unit,*) "Check OpenMP"
+   write(output_unit,*) "total number of threads=", threads
+
+end subroutine log_unit
 end module setup_common

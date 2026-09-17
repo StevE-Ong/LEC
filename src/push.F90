@@ -2,6 +2,26 @@ module pusher_common
    use constants_common
    implicit none
 contains
+!-----------------------------------------------------------------
+subroutine push_particles()
+!-----------------------------------------------------------------
+!  Advance all particles one step with the pusher selected in input.dat.
+   use sim_common, only: pusher
+   use radiation_common, only: qedemmit
+   implicit none
+
+   select case (trim(pusher))
+   case ('lorentz')
+      call lorentz
+   case ('sokolov')
+      call sokolov
+   case ('landau_lifshitz')
+      call landau_lifshitz
+   case ('stochastic')
+      call qedemmit
+   end select
+
+end subroutine push_particles
 #ifdef GPU
 !-----------------------------------------------------------------
 subroutine update_device_parameters

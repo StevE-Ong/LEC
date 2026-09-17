@@ -60,8 +60,8 @@ end subroutine set_default_parameters
 subroutine read_input_parameters
 !-----------------------------------------------------------------
 !  Reads the run directory (USE_DATA_DIRECTORY file or stdin),
-!  parses input.dat as "key = value" lines (# comments), opens the
-!  run log and echoes the resolved parameters into it.
+!  parses input.dat as "key = value" lines (# comments) and validates
+!  the result. The run log is opened by log_unit (setup_common).
    use sim_common
    use mpi_common
    use out_common
@@ -125,9 +125,6 @@ subroutine read_input_parameters
    call check_parameters
 
    jobno = jobno + myrank
-   write(fo_name2,'(a,i3.3,a)') trim(adjustl(data_file)) // 'output', jobno, '.dat'
-   open(output_unit, file=fo_name2, form='formatted')
-   call echo_parameters
 
    if (myrank == 0) write(*,*) 'Input parameters read successfully'
 end subroutine read_input_parameters

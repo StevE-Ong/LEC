@@ -13,10 +13,13 @@ status=0
 
 # In output###.dat, drop the parameter-echo header (everything before the
 # "Check OpenMP" line; its format changed with the key = value parser) and
-# the wall-clock timer lines at the tail, which vary run to run.
+# the timing output at the tail (old timer lines or the PERFORMANCE SUMMARY
+# block), which varies run to run.
 mask() {
     sed -n '/Check OpenMP/,$p' "$1" \
-        | grep -Ev '^ (all      |initc    |pmove    |rad      |reduction\(rad\)|others   ):'
+        | sed '/PERFORMANCE SUMMARY/,$d' \
+        | grep -Ev '^ (all      |initc    |pmove    |rad      |reduction\(rad\)|others   ):' \
+        | sed '${/^ *$/d}'
 }
 
 for f in "$ref"/*.dat; do

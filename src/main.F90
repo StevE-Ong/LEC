@@ -1,113 +1,96 @@
 program main
-   use random_common
-   use sim_common
-   use mpi_common
-   use r_common
-   use out_common
-   use omp_lib
-   use p_common
-   use io_common
-   use setup_common
-   use pusher_common
-   use radiation_common
-   use pairs_common
-   use diagnostic_common
-   use mpi
-   implicit none
+      use sim_common
+      use mpi_common
+      use r_common
+      use setup_common
+      use io_common
+      use profile_common
+      use diagnostic_common
+      use radiation_common
+      use pusher_common
+      use pairs_common
+      use omp_lib
+      use mpi
+      implicit none
 
-   call system_clock(tmall0)
-   call mpi_init(ierr)
-   call mpi_comm_size(mpi_comm_world, nprocs, ierr)
-   call mpi_comm_rank(mpi_comm_world, myrank, ierr)
+      call mpi_init(ierr)
+      call mpi_comm_size(mpi_comm_world,nprocs,ierr)
+      call mpi_comm_rank(mpi_comm_world,myrank,ierr)  !initialize mpi
 
-   tmove = 0 ; tcurr = 0 ; trdct = 0
-   tmall = 0 ; tinit = 0
-
-   pi = 4.d0*datan(1.d0)
-   pi2 = pi*2.d0
-
-   call set_default_parameters
-   call read_input_parameters
-
-   write(output_unit,*) "Check OpenMP"
 !$omp parallel
-   threads = omp_get_num_threads()
+      threads = omp_get_num_threads()
 !$omp end parallel
-   write(output_unit,*) "total number of threads=", threads
 
-   call welcome
-   call setprm
-
-   call system_clock(tinit0)
-   call setbeam
-   call open_orbit_files
-   call system_clock(tinit)
-   tinit = tinit - tinit0
-
-   ! time loop
-   t = -wp*xinit
-   do kstep = 1, ksmax
-      t = t + dt
-      call system_clock(tmove0)
-
-      select case (trim(pusher))
-      case ('lorentz')
-         call lorentz
-      case ('sokolov')
-         call sokolov
-      case ('landau_lifshitz')
-         call landau_lifshitz
-      case ('stochastic')
-         call qedemmit
-      end select
-
-      call outorbit
-      call system_clock(tmove1)
-      tmove = tmove + (tmove1 - tmove0)
-
-      if (calculate_radiation) call outphtn
-
-      if (alpha > 0.d0) then
-         if (mod(kstep, ksout) == 0) call avgene
-         if (kstep == ksmax) then
-            call histogram
-            call histogram2d
-         end if
+#ifdef GPU
+      ! Verify that GPU offload is actually executing on device, not falling back to host
+      if (myrank == 0) then
+!$omp target
+          if (omp_is_initial_device()) then
+              write(*,*) 'WARNING: OpenMP target is running on host (no GPU found or driver missing)'
+          else
+              write(*,*) 'GPU offload active: each MPI rank targets one GPU device'
+          end if
+!$omp end target
       end if
+#endif
 
-      if (mod(kstep, 1000) == 0 .and. myrank == 0) &
-         write(*,*) "Iteration =", kstep, "; Time step =", rt*kstep
-   end do
-   ! Post-processing below tests kstep == ksmax (the do variable is ksmax+1 here).
-   kstep = ksmax
+      call welcome
 
-   call close_orbit_files
-   deallocate(re, rh)
+      ! set default parameters
+      call set_default_parameters()
+      call read_input_parameters()
+      call log_unit()
 
-   if (calculate_radiation) then
-      if (trim(pusher) == 'stochastic') then
-         call photon_his
-      else
-         call radiation
-      end if
-      deallocate(phtn)
-   end if
+      ! Initialize profiling
+      call initialize_profiling()
+      call start_init_timer()
 
-   if (outpairs == 1) call pairs
+      call initialize_simulation()
+      call initialize_beam()
+      call open_orbit_files()
 
-   deallocate(wight0, wight)
+      call end_init_timer()
 
-   call system_clock(tmall, t_rate, t_max)
-   tmall = tmall - tmall0
-   write(output_unit,*) "all      :", dble(tmall)/dble(t_rate)
-   write(output_unit,*) "initc    :", dble(tinit)/dble(t_rate)
-   write(output_unit,*) "pmove    :", dble(tmove)/dble(t_rate)
-   write(output_unit,*) "rad      :", dble(tcurr)/dble(t_rate)
-   write(output_unit,*) "reduction(rad):", dble(trdct)/dble(t_rate)
-   write(output_unit,*) "others   :", dble(tmall - tinit - tmove - tcurr - trdct)/dble(t_rate)
-   close(output_unit)
-   call mpi_finalize(ierr)
+      t = -wp*xinit
+      kstep = 1
+      do while(kstep.le.ksmax)
 
-   if (myrank == 0) write(*,*) "Final runtime =", tmall/t_rate, "seconds"
+         call start_step_timer()
+         call start_compute_timer()
+
+         t = t + dt
+         call push_particles     ! pusher selected in input.dat  [GPU kernel]
+
+         call end_compute_timer(kstep)
+
+         call start_io_timer()
+         call output_trajectory  ! output sampled electron orbits
+         call end_io_timer(kstep)
+
+         if (calculate_radiation) call outphtn   ! store emission data for the spectra
+
+         call start_io_timer()
+         call particle_diagnostic(kstep)
+         call end_io_timer(kstep)
+
+         call end_step_timer(kstep)
+
+         kstep = kstep + 1
+      enddo
+      ! Post-processing checks kstep == ksmax.
+      kstep = ksmax
+
+      call close_orbit_files()
+
+      call start_postprocess_timer()
+      if (calculate_radiation) call output_radiation_spectrum()
+      if (outpairs == 1) call pairs
+      call end_postprocess_timer()
+
+      call output_profiling_summary()
+
+      call deallocate_array()
+
+      call mpi_finalize(ierr)
 
 end program main

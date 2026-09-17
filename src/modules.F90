@@ -59,11 +59,6 @@ module sim_common
    real(dp),dimension(200) :: totalr,totalc,totalp,totalrc&
    &,totals,totalt
    real(dp) :: rand,rand1
-   integer,save :: tmove,tmove0,tmove1&
-   &,trdct,trdct0,trdct1&
-   &,tmall,tmall0,t_max&
-   &,tinit,tinit0,t_rate&
-   &,tcurr,tcurr0,tcurr1
 #ifdef GPU
    ! Parameters read by the device kernels (laser_field, *_particle);
    ! refreshed on the device by update_device_parameters.
@@ -87,7 +82,7 @@ end module out_common
 
 module r_common
    use constants_common
-   integer :: jj   ! MPI particle-decomposition offset (set in setbeam)
+   integer :: jj   ! MPI particle-decomposition offset (set in initialize_beam)
    integer,dimension(7) :: ne7
    real(dp) :: wight00,const
    real(dp) :: tmy,tmz
@@ -99,4 +94,13 @@ module r_common
    real(dp),dimension(:),allocatable :: emittt,fmittt,qmittt
    real(dp),dimension(:,:),allocatable :: emit3,fmit3,qmit3
    real(dp),dimension(:,:,:), allocatable :: phtn
+contains
+   subroutine deallocate_array()
+      use sim_common, only: re, rh
+      implicit none
+
+      if (allocated(re)) deallocate(re, rh)
+      if (allocated(wight0)) deallocate(wight0, wight)
+
+   end subroutine deallocate_array
 end module r_common

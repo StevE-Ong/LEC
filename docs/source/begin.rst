@@ -120,13 +120,9 @@ Prepare one directory per simulation, each with its own ``input.dat``, and loop 
        echo "$d" | mpirun -np 1 ./bin/LEC
    done
 
-The output starts as follows. The run finishes by printing the total runtime.
+The output starts as follows. Progress is reported every 5 % of ``max_steps``, and a performance summary is written at the end of ``output<job_number>.dat``.
 
 ::
-
-   Specify output directory
-   Output directory: examples/Data1/
-   Input parameters read successfully
 
           ###L      ########E    #######C
          ###L      ########E   ##########C
@@ -144,11 +140,18 @@ The output starts as follows. The run finishes by printing the total runtime.
                                     1  threads
    *****************************************************
 
+   Specify output directory
+   Output directory: examples/Data1/
+   Input parameters read successfully
+   Profiling system initialized.
    Produce radiation
    Set beam OK
    Total particle           1
-   Iteration =        1000 ; Time step =   ...
+   Initialization time:    222.2096 msec
+     5 %     500000 | time elapsed:         0.55 sec
+    10 %    1000000 | time elapsed:         0.88 sec
    .
    .
-   calculating radiation
-   Final runtime =           9 seconds
+   100 %   10000000 | time elapsed:         6.88 sec
+    calculating radiation
+   calculation simulation time =   0.13E+02 sec
