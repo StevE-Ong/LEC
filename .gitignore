@@ -51,3 +51,18 @@ examples/Data_test
 13_Python_LEC_examples_02.ipynb
 .ipynb_checkpoints
 TABLE/vac4.dat
+
+# Build directories
+obj/
+bin/
+
+# Runtime artifacts
+fort.*
+*.log
+compile.log
+
+# Local Python environment
+LECenv/
+
+# Python caches
+__pycache__/
