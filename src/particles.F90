@@ -25,6 +25,6 @@ MODULE P_common
    END TYPE particle_species
 
    CHARACTER(LEN=20) :: photon_species
-   TYPE(particle_species), DIMENSION(:), POINTER :: species_list
+   TYPE(particle_species), DIMENSION(:), POINTER :: species_list => NULL()
 
 END MODULE P_common

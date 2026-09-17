@@ -256,14 +256,22 @@ SUBROUTINE qedemmit
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,i,itotal0
    LOGICAL :: move_photons
-   ALLOCATE(species_list(1))
-   species_list(1)%name = photon_species
-   species_list(1)%mass = -1.d0
-   species_list(1)%charge = 0.d0
-   species_list(1)%weight = 1.d0
-   species_list(1)%count = -1
-   NULLIFY(species_list(1)%next)
-   NULLIFY(species_list(1)%prev)
+   IF(.NOT.ASSOCIATED(species_list)) THEN
+      ALLOCATE(species_list(1))
+      species_list(1)%name = photon_species
+      species_list(1)%mass = -1.d0
+      species_list(1)%charge = 0.d0
+      species_list(1)%weight = 1.d0
+      species_list(1)%count = -1
+      NULLIFY(species_list(1)%next)
+      NULLIFY(species_list(1)%prev)
+      species_list(1)%attached_list%count = 0
+      species_list(1)%attached_list%id_update = 0
+      NULLIFY(species_list(1)%attached_list%head)
+      NULLIFY(species_list(1)%attached_list%tail)
+      NULLIFY(species_list(1)%attached_list%next)
+      NULLIFY(species_list(1)%attached_list%prev)
+   END IF
 
    move_photons = .TRUE.
 
