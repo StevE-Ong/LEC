@@ -36,6 +36,7 @@ To begin, the following dependencies are required:
 #### Build:
 ```
 make                  # -> bin/LEC   (make clean to remove build files)
+make gpu-nvidia       # NVIDIA HPC SDK, OpenMP offload (cc >= 7.0) -> bin/LEC-gpu-nvidia
 ```
 #### Running simulation:
 ```

@@ -61,6 +61,12 @@ MODULE sim_common
    &,tmall,tmall0,t_max&
    &,tinit,tinit0,t_rate&
    &,tcurr,tcurr0,tcurr1
+#ifdef GPU
+   ! Parameters read by the device kernels (laser_field, *_particle);
+   ! refreshed on the device by update_device_parameters.
+!$omp declare target(T,DT,PQM,Alf,Alf2,we0i,totalRC,shape)
+!$omp declare target(wk,ws,wsi,wpi,wp,polar,background,use_background_field)
+#endif
 END MODULE sim_common
 
 MODULE mpi_common

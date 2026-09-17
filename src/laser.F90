@@ -2,19 +2,41 @@ MODULE laser_common
    USE constants_common
    IMPLICIT NONE
 CONTAINS
-!---------------------
-SUBROUTINE parax
-!---------------------
-   USE mpi_common
-   USE random_common
-   USE sim_common
+!-----------------------------------------------------------------
+SUBROUTINE laser_field(Xe,Ye,Ze,AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ)
+!-----------------------------------------------------------------
+!  Laser E and B at (Xe,Ye,Ze) and time T, selected by pulse_shape.
+   USE sim_common, ONLY: shape
    IMPLICIT NONE
+#ifdef GPU
+!$omp declare target
+#endif
+   REAL(dp),INTENT(IN)  :: Xe,Ye,Ze
+   REAL(dp),INTENT(OUT) :: AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ
+   IF(shape.EQ.0) THEN
+      CALL gaussian_field(Xe,Ye,Ze,AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ)
+   ELSE
+      CALL parax_field(Xe,Ye,Ze,AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ)
+   END IF
+END SUBROUTINE laser_field
+!-----------------------------------------------------------------
+SUBROUTINE parax_field(Xe,Ye,Ze,AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ)
+!-----------------------------------------------------------------
+!  5th-order beyond-paraxial fields.
+   USE sim_common, ONLY: T, wk, ws, wsi, wpi, wp, background, use_background_field
+   IMPLICIT NONE
+#ifdef GPU
+!$omp declare target
+#endif
+   REAL(dp),INTENT(IN)  :: Xe,Ye,Ze
+   REAL(dp),INTENT(OUT) :: AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ
    REAL(dp) :: xr,eps,r,xxi,nu,zeta,eta,rho,w,g,eta0
    REAL(dp) :: PsiP,PsiG,PsiR,Psi0,Psi
    REAL(dp) :: S0,S2,S3,S4,S5,S6,C1,C2,C3,C4,C5,C6,C7,C8
    REAL(dp) :: TermE1,TermE2,TermE3,TermE4,TermE5
    REAL(dp) :: TermB1,TermB2,TermB3,TermB4
    REAL(dp) :: E1temp,E2temp,E3temp,B1temp,B2temp,B3temp
+   REAL(dp) :: BXT,Wx0
 !
    xr = wk*ws*ws/2.d0
    eps = ws/xr
@@ -99,15 +121,19 @@ SUBROUTINE parax
       AVBZ = BXT*B3temp
    END IF
 !
-   RETURN
-END SUBROUTINE parax
-
-!------------------------
-SUBROUTINE gaussian
-!------------------------
-   USE random_common
-   USE sim_common
+END SUBROUTINE parax_field
+!-----------------------------------------------------------------
+SUBROUTINE gaussian_field(Xe,Ye,Ze,AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ)
+!-----------------------------------------------------------------
+!  0th-order Gaussian beam.
+   USE sim_common, ONLY: T, wk, wsi, wpi, wp, polar, background, use_background_field
    IMPLICIT NONE
+#ifdef GPU
+!$omp declare target
+#endif
+   REAL(dp),INTENT(IN)  :: Xe,Ye,Ze
+   REAL(dp),INTENT(OUT) :: AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ
+   REAL(dp) :: Wx0,ff,BXT,BYT,BZT
 !
    Wx0 = (T - Xe)                  ! wk = normalized wave number
 !
@@ -131,6 +157,21 @@ SUBROUTINE gaussian
       AVBZ = AVEY
    END IF
 !
-   RETURN
+END SUBROUTINE gaussian_field
+!-----------------------------------------------------------------
+SUBROUTINE gaussian
+!-----------------------------------------------------------------
+!  Host wrapper on the sim_common globals, used by qedemmit.
+   USE sim_common, ONLY: Xe,Ye,Ze,AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ
+   IMPLICIT NONE
+   CALL gaussian_field(Xe,Ye,Ze,AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ)
 END SUBROUTINE gaussian
+!-----------------------------------------------------------------
+SUBROUTINE parax
+!-----------------------------------------------------------------
+!  Host wrapper on the sim_common globals, used by qedemmit.
+   USE sim_common, ONLY: Xe,Ye,Ze,AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ
+   IMPLICIT NONE
+   CALL parax_field(Xe,Ye,Ze,AVEX,AVEY,AVEZ,AVBX,AVBY,AVBZ)
+END SUBROUTINE parax
 END MODULE laser_common

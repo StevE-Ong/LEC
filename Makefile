@@ -7,6 +7,7 @@
 # Usage:
 #   make            CPU build → bin/LEC
 #   make DIR=/path  build with obj/ and bin/ inside /path (relocatable builds)
+#   make gpu-nvidia NVIDIA GPU build → bin/LEC-gpu-nvidia (source etc/lec.profile gpu)
 #   make clean      remove generated files
 # ==============================================================================
 
@@ -52,6 +53,16 @@ D = -D
 # Preprocessor Definitions (feature flags; none yet — GPU comes later)
 DEFINES := $(DEFINE)
 
+# --- GPU build (NVIDIA HPC SDK: mpifort wrapping nvfortran) ---
+# OpenMP target offload of the deterministic pushers (lorentz, Sokolov,
+# Landau_Lifshitz) and laser_field. The stochastic pusher (qedemmit) and all
+# diagnostics stay on the host. nvfortran offload needs compute capability
+# >= 7.0; override the list with e.g. make gpu-nvidia NVIDIA_CC=cc80.
+NVIDIA_FC      = mpifort
+NVIDIA_CC     ?= cc70,cc80,cc90
+NVIDIA_FLAGS   = -O3 -mp=gpu -gpu=$(NVIDIA_CC) -Minfo=mp -mcmodel=medium
+NVIDIA_DEFINES = $(DEFINES) $(D)GPU $(D)GPU_NVIDIA
+
 # --- Targets ---
 
 # Default target: builds the CPU executable
@@ -71,6 +82,18 @@ $(LOADM): $(OBJS) | directories
 $(OBJDIR)/%.o: src/%.F90 | directories
 	@echo "Compiling $< to $@"
 	$(COMPILER) $(FLAGS) $(DEFINES) -c $< -o $@ -J$(OBJDIR)
+
+# GPU build — one-shot whole-program compile: separate compilation breaks
+# the scoping of module-level `declare target` globals (same as postPIC).
+.PHONY: gpu gpu-nvidia
+gpu: gpu-nvidia
+
+gpu-nvidia: | directories
+	@mkdir -p $(OBJDIR)/nvidia
+	@echo "=== Building for NVIDIA GPU (nvfortran via $(NVIDIA_FC)) ==="
+	$(NVIDIA_FC) $(NVIDIA_FLAGS) $(NVIDIA_DEFINES) -module $(OBJDIR)/nvidia \
+	    $(SRC_FILES) -o $(BINDIR)/LEC-gpu-nvidia
+	@echo "------------ End of GPU-NVIDIA Compile (SUCCESS) --------------"
 
 # Chain dependencies: obj(n) depends on obj(n-1). There is no automatic
 # Fortran module dependency tracking, and a stale .o compiled against an old

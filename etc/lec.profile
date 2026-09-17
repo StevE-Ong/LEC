@@ -1,16 +1,19 @@
 # LEC environment setup — source this before building/running.
 #
 #   source etc/lec.profile          # CPU build (gfortran + OpenMPI)
-#   source etc/lec.profile gpu      # GPU build (NVIDIA HPC SDK), once available
+#   source etc/lec.profile gpu      # GPU build (NVIDIA HPC SDK) -> make gpu-nvidia
 #
-# On systems with environment modules, uncomment and adapt the module lines.
+# Module names are site-specific; adapt them on other systems.
 
 LEC_FLAVOR=${1:-cpu}
 
 if [ "$LEC_FLAVOR" = "gpu" ]; then
-    # module purge
-    # module load nvidia-compilers OpenMPI
-    :
+    # NVIDIA HPC SDK + matching OpenMPI (names from the local EasyBuild tree;
+    # adapt on a cluster). Then: make gpu-nvidia
+    module purge 2>/dev/null
+    module load OpenMPI/5.0.8-nvidia-compilers-25.9-CUDA-12.9.1 2>/dev/null
+    # The EasyBuild binutils ld does not search the system library dir.
+    export LIBRARY_PATH="${LIBRARY_PATH:+$LIBRARY_PATH:}/usr/lib/x86_64-linux-gnu"
 else
     # module purge
     # module load OpenMPI

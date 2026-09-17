@@ -39,6 +39,16 @@ make clean
 
 Flags: `mpif90 -O3 -fopenmp -fopt-info -mcmodel=medium -g -fbacktrace -fbounds-check`.
 
+GPU flavor (NVIDIA HPC SDK, OpenMP target offload):
+
+```bash
+source etc/lec.profile gpu
+make gpu-nvidia                   # -> bin/LEC-gpu-nvidia, -gpu=cc70,cc80,cc90
+make gpu-nvidia NVIDIA_CC=cc80    # narrow the target list
+```
+
+This is a one-shot whole-program compile, like postPIC's, because separate compilation breaks module-level `declare target` scoping. nvfortran offload requires compute capability >= 7.0. The local workstation GPU (Quadro P4000, cc61) cannot run it: it aborts with "Could not find symbol ... on the device / Rebuild with -gpu=cc61". The GPU binary has only been verified with `OMP_TARGET_OFFLOAD=DISABLED` (host execution of the target regions, numerically equal to the CPU build). **Device execution is still unvalidated**; do that on a cc70+ GPU against the CPU build before trusting GPU results.
+
 - No `-fconvert=big-endian`: the table OPEN in `setprm` uses `convert='big_endian'`. Do not add unformatted I/O that silently relies on the global flag.
 - No `-fallow-argument-mismatch`: MPI is used via `USE mpi` (not `mpif.h`), so MPI calls are type-checked. Keep it that way; nvfortran has no equivalent flag.
 - Compile order is the explicit `SRC_FILES` list. Each object depends on the previous one, so editing a file rebuilds everything after it. Without that chain, a stale `.o` built against an old `.mod` links fine but misbehaves at runtime. Do not use `make -j`.
@@ -69,16 +79,18 @@ particles.F90   → P_common: particle / particle_list / particle_species types
 IO.F90          → io_common: named unit numbers, input parsing, welcome banner
 random.F90      → external KISS RNG: random(), rand_init(seed)
 linkedlist.F90  → partlist module + external create_photon / push_photons
-laser.F90       → laser_common: gaussian, parax (5th-order fields) → AVEX..AVBZ
+laser.F90       → laser_common: laser_field → gaussian_field / parax_field (device-safe);
+                  gaussian / parax host wrappers on the globals (used by qedemmit)
 diagnostic.F90  → diagnostic_common: outorbit, outphtn, avgene, histogram(2d), photon_his
 setup.F90       → setup_common: setprm (normalisation, QED table), setbeam, manual_load, pair_init
-push.F90        → pusher_common: lorentz, Sokolov, Landau_Lifshitz
+push.F90        → pusher_common: lorentz, Sokolov, Landau_Lifshitz drivers +
+                  *_particle kernels (CPU parallel do / GPU target)
 radiation.F90   → radiation_common: radiation, qedemmit (stochastic pusher), phemit, qmemit, angdis
 pairs.F90       → pairs_common: pairs (Bethe-Heitler conversion)
 main.F90        → program main
 ```
 
-State is almost entirely module globals (a legacy of the F77 origin). Procedures take no arguments and communicate through `sim_common` / `R_common`. Be careful with this when refactoring.
+State is almost entirely module globals (a legacy of the F77 origin): most procedures take no arguments and communicate through `sim_common` / `R_common`, often reading scratch values another routine left behind. The pusher kernels and `laser_field` are the exception. Be careful with hidden global reads when refactoring.
 
 ### Main loop (`src/main.F90`)
 
@@ -98,7 +110,9 @@ After the loop: `radiation` (or `photon_his` for the stochastic pusher) builds s
 ### Parallelism
 
 - MPI: particle decomposition in `setbeam` (`itotal` per rank, offset `jj`). Output files are numbered `jobno + myrank`.
-- OpenMP: the `!$omp do` loops in the pushers, `qedemmit` and the histograms are **orphaned**: `main` opens no enclosing parallel region, so they run on one thread. Real threading exists only in the `!$omp parallel do` loops of `radiation` and `angdis`. `OMP_NUM_THREADS > 1` changes the radiation sums' floating-point order, so outputs are not bitwise-reproducible across thread counts.
+- OpenMP / GPU: the deterministic pushers (`lorentz`, `Sokolov`, `Landau_Lifshitz` in `push.F90`) loop over particles calling per-particle kernels (`*_particle`) that use only locals plus read-only parameters, and call `laser_field` (`laser.F90`) with explicit arguments. The CPU build runs that loop as `!$omp parallel do`; the GPU build (`-DGPU`) uses `!$omp target teams distribute parallel do` with `map(tofrom:Re)` each step, plus `update_device_parameters` for the `declare target` globals listed at the end of `sim_common`. The kernels' bodies are textually the old loop bodies, and outputs are bitwise-identical at any thread count. After the loop the drivers restore `Xi` (and `ENE` for Sokolov/LL) to the last particle's value, because `outorbit` writes the global `Xi`.
+- When adding a parameter used inside a kernel: add it to the `USE sim_common, ONLY:` list, the `declare target` list in `sim_common`, and `update_device_parameters`.
+- Still host-only / serial: `qedemmit` (stochastic pusher; shared KISS RNG state and pointer-based photon list, so not thread- or device-safe) and its `!$omp do`, which is orphaned (no enclosing parallel region), as are those in the histograms. Real threading also exists in the `!$omp parallel do` loops of `radiation` and `angdis`; there `OMP_NUM_THREADS > 1` changes the floating-point summation order of the radiation spectra.
 
 ## Regression testing
 
