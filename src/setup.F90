@@ -15,8 +15,8 @@ SUBROUTINE setprm
    USE mpi
    IMPLICIT NONE
    CHARACTER(LEN=9) :: qed_file = 'vac11.dat'
-   CHARACTER(LEN=100) :: table_location
-   CHARACTER(LEN=200) :: table_dir
+   CHARACTER(LEN=512) :: table_location
+   CHARACTER(LEN=512) :: table_dir
 
    VL = 3.d0*1.0d8              ! light speed           [m/s]
    EL = 2.74d0*1.0d3*dsqrt(SL)  ! peak electric field   [V/m]

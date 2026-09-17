@@ -66,7 +66,7 @@ SUBROUTINE read_input_parameters
    USE out_common
    USE mpi
    IMPLICIT NONE
-   CHARACTER(LEN=200) :: line
+   CHARACTER(LEN=512) :: line
    CHARACTER(LEN=100) :: keyword, value_str
    INTEGER :: ios
 
@@ -84,7 +84,7 @@ SUBROUTINE read_input_parameters
       END IF
    END IF
 
-   CALL MPI_BCAST(data_dir,100,MPI_CHARACTER,0,MPI_COMM_WORLD,ierr)
+   CALL MPI_BCAST(data_dir,LEN(data_dir),MPI_CHARACTER,0,MPI_COMM_WORLD,ierr)
 
    input_file = TRIM(ADJUSTL(data_dir))//'/'&
    &// TRIM(ADJUSTL(filename))
@@ -103,7 +103,7 @@ SUBROUTINE read_input_parameters
    END IF
 
    IF(myrank.EQ.0) THEN
-      WRITE(*,*) 'Output directory:', data_file
+      WRITE(*,*) 'Output directory: ', TRIM(data_file)
    END IF
 
    OPEN(input_unit,status='old',file=TRIM(input_file),form='formatted')
