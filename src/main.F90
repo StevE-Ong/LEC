@@ -15,13 +15,6 @@ PROGRAM main
    USE mpi
    IMPLICIT NONE
 
-   NAMELIST /PARAM1/ jobno,ksmax,div,div2                    !time & grid parameter
-   NAMELIST /PARAM2/ SL,Ev,pw,pp,sp                          !laser parameter
-   NAMELIST /PARAM3/ alpha,enum,bin,shot,inc_ang             !electron parameter
-   NAMELIST /PARAM4/ xinit,rmass,sigmax,sigmay,sigmaz    !configurations
-   NAMELIST /PARAM5/ iconR,QED,ipl,shape,OutRad,OutPairs,photons !physical processes
-   NAMELIST /PARAM6/ loadpar,loadseed,qedseed,background !random number seed
-
    CALL system_clock(tmall0)
    CALL MPI_INIT(IERR)
    CALL MPI_COMM_SIZE(MPI_COMM_WORLD,NPROCS,IERR)
@@ -33,53 +26,8 @@ PROGRAM main
    PI = 4.D0*DATAN(1.D0)
    PI2 = PI*2.D0
 
-   IF(myrank.EQ.0) THEN
-      OPEN(unit=datadir_unit,status='OLD',file=TRIM(data_dir_file)&
-      &,iostat=ierr)
-      IF(ierr.EQ.0) THEN
-         READ(datadir_unit,'(A)') data_dir
-         CLOSE(datadir_unit)
-         WRITE(*,*) 'Using data directory "'&
-         &// TRIM(data_dir) // '"'
-      ELSE
-         WRITE(*,*) 'Specify output directory'
-         READ(*,'(A)') data_dir
-      END IF
-   END IF
-
-   CALL MPI_BCAST(data_dir,100,MPI_CHARACTER,0,MPI_COMM_WORLD,ierr)
-
-   input_file = TRIM(ADJUSTL(data_dir))//'/'&
-   &// TRIM(ADJUSTL(filename))
-
-   data_file = TRIM(ADJUSTL(data_dir))//'/'
-
-   INQUIRE(file=input_file,exist=exists)
-   IF(.NOT.exists.AND.myrank.EQ.0) THEN
-      WRITE(*,*) '*** ERROR ***'
-      WRITE(*,*) 'Input deck file "' // TRIM(input_file)&
-      &// '" Does not exist.'
-      WRITE(*,*) 'Create the file and rerun the code.'
-   END IF
-
-   IF(myrank.EQ.0) THEN
-      WRITE(*,*) 'Output directory:', data_file
-   END IF
-
-   OPEN(input_unit,status="old",file=TRIM(input_file),form='formatted')       !READ input data file
-   READ(input_unit,PARAM1)
-
-   jobno = jobno + myrank
-   WRITE(fo_name2,444) TRIM(ADJUSTL(data_file))//'output', jobno
-   OPEN(output_unit,file=fo_name2,form='formatted')
-
-   WRITE(output_unit,PARAM1)
-   READ(input_unit,PARAM2) ; WRITE(output_unit,PARAM2)
-   READ(input_unit,PARAM3) ; WRITE(output_unit,PARAM3)
-   READ(input_unit,PARAM4) ; WRITE(output_unit,PARAM4)
-   READ(input_unit,PARAM5) ; WRITE(output_unit,PARAM5)
-   READ(input_unit,PARAM6) ; WRITE(output_unit,PARAM6)
-   CLOSE(input_unit)
+   CALL set_default_parameters
+   CALL read_input_parameters
 
    WRITE(output_unit,*) "Check OpenMP"
 !$omp parallel

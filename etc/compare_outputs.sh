@@ -11,9 +11,12 @@ ref=$1
 test=$2
 status=0
 
-# Timer lines at the tail of output###.dat vary run to run; strip them.
+# In output###.dat, drop the parameter-echo header (everything before the
+# "Check OpenMP" line; its format changed with the key = value parser) and
+# the wall-clock timer lines at the tail, which vary run to run.
 mask() {
-    grep -Ev '^ (all      |initc    |pmove    |rad      |reduction\(rad\)|others   ):' "$1"
+    sed -n '/Check OpenMP/,$p' "$1" \
+        | grep -Ev '^ (all      |initc    |pmove    |rad      |reduction\(rad\)|others   ):'
 }
 
 for f in "$ref"/*.dat; do
