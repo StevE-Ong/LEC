@@ -73,3 +73,8 @@ examples/Data*/*.log
 
 # Orbit outputs (any run directory)
 orbt*q*.dat
+
+
+# Run log and photon spectrum outputs (any run directory)
+output*.dat
+phtne*.dat
