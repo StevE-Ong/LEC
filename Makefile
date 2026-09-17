@@ -40,10 +40,10 @@ SRC_FILES = \
 OBJS = $(patsubst src/%.F90,$(OBJDIR)/%.o,$(SRC_FILES))
 
 # Compilation Flags
-# -fconvert=big-endian is REQUIRED: TABLE/vac11.dat is big-endian unformatted.
+# is REQUIRED: TABLE/vac11.dat is big-endian unformatted.
 # is required on GCC >= 10 (MPI_ALLREDUCE calls pass
 # -mcmodel=medium is required by the large static tables in random_common.
-FLAGS = -O3 -fopenmp -fopt-info -mcmodel=medium -fconvert=big-endian \
+FLAGS = -O3 -fopenmp -fopt-info -mcmodel=medium \
         -g -fbacktrace -fbounds-check
 
 D = -D

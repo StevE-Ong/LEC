@@ -12,9 +12,11 @@ SUBROUTINE setprm
    USE R_common
    USE out_common
    USE omp_lib
+   USE mpi
    IMPLICIT NONE
    CHARACTER(LEN=9) :: qed_file = 'vac11.dat'
    CHARACTER(LEN=100) :: table_location
+   CHARACTER(LEN=200) :: table_dir
 
    VL = 3.d0*1.0d8              ! light speed           [m/s]
    EL = 2.74d0*1.0d3*dsqrt(SL)  ! peak electric field   [V/m]
@@ -153,22 +155,57 @@ SUBROUTINE setprm
 !     diffD ; classical differential cross section
 !     diffR ;   quantum differential cross section
 
-   CALL getcwd(cwd)
-   table_location = TRIM(cwd)//'/TABLE/'//TRIM(ADJUSTL(qed_file))
-
-   IF(myrank.EQ.0) THEN
+!     Locate the QED table, in priority order:
+!       1. $LEC_TABLE_DIR/vac11.dat   (environment variable)
+!       2. <data_dir>/TABLE/vac11.dat (run directory)
+!       3. ./TABLE/vac11.dat          (current working directory)
+   CALL get_environment_variable('LEC_TABLE_DIR', table_dir)
+   IF(LEN_TRIM(table_dir).GT.0) THEN
+      table_location = TRIM(table_dir)//'/'//TRIM(ADJUSTL(qed_file))
       INQUIRE(file=TRIM(table_location),exist=exists)
-      IF(.NOT.exists) THEN
-         WRITE(*,*) '*** ERROR ***'
-         WRITE(*,*) 'Unable to find QED tables in the ',&
-         &'directory "' // TRIM(table_location) // '"'
-      END IF
+   ELSE
+      exists = .FALSE.
+   END IF
+   IF(.NOT.exists) THEN
+      table_location = TRIM(ADJUSTL(data_dir))//'/TABLE/'&
+      &//TRIM(ADJUSTL(qed_file))
+      INQUIRE(file=TRIM(table_location),exist=exists)
+   END IF
+   IF(.NOT.exists) THEN
+      CALL getcwd(cwd)
+      table_location = TRIM(cwd)//'/TABLE/'//TRIM(ADJUSTL(qed_file))
+      INQUIRE(file=TRIM(table_location),exist=exists)
    END IF
 
-   OPEN(table_unit,file=table_location,form='unformatted')
+   IF(.NOT.exists) THEN
+      IF(myrank.EQ.0) THEN
+         WRITE(*,*) '*** ERROR ***'
+         WRITE(*,*) 'Unable to find the QED table ', TRIM(qed_file)
+         WRITE(*,*) 'Tried: $LEC_TABLE_DIR, '&
+         &// TRIM(ADJUSTL(data_dir)) // '/TABLE/, ./TABLE/'
+         WRITE(*,*) 'Set LEC_TABLE_DIR or run from the LEC root.'
+      END IF
+      CALL MPI_ABORT(MPI_COMM_WORLD,1,ierr)
+   END IF
+
+!     The table is big-endian unformatted; convert= keeps this working
+!     without a compiler-wide -fconvert flag (gfortran-only).
+   OPEN(table_unit,file=table_location,form='unformatted'&
+   &,convert='big_endian')
    READ(table_unit) totalR,totalC,totalS,totalT
    READ(table_unit) diffC,diffQ,diffD,diffR
    CLOSE(table_unit)
+
+!     Sanity check: a wrong-endianness read produces absurd magnitudes
+   IF((MAXVAL(ABS(totalR)).GT.1.d100)&
+   &.OR.(totalR(1).NE.totalR(1))) THEN
+      IF(myrank.EQ.0) THEN
+         WRITE(*,*) '*** ERROR ***'
+         WRITE(*,*) 'QED table read garbage - endianness problem?'
+         WRITE(*,*) TRIM(table_location)
+      END IF
+      CALL MPI_ABORT(MPI_COMM_WORLD,1,ierr)
+   END IF
 
    IF(QED.EQ.1) THEN
       totalRC = totalR/totalC

@@ -33,7 +33,6 @@ PROGRAM main
    PI = 4.D0*DATAN(1.D0)
    PI2 = PI*2.D0
 
-   CALL getcwd(cwd)
    IF(myrank.EQ.0) THEN
       OPEN(unit=datadir_unit,status='OLD',file=TRIM(data_dir_file)&
       &,iostat=ierr)

@@ -54,8 +54,8 @@ make clean DIR="$TARGET_DIR" > /dev/null 2>&1 || true
 make DIR="$TARGET_DIR" > "$TARGET_DIR/compile.log" 2>&1
 echo -e "${GREEN}✓${NC} Build complete ($TARGET_DIR/compile.log)"
 
-# 3. Run. NOTE: must run from the repo root until the TABLE path is made
-#    relocatable — the binary resolves TABLE/vac11.dat relative to the CWD.
+# 3. Run. The QED table
+#    is found via LEC_TABLE_DIR (set below), the run dir, or ./TABLE/.
 export LEC_TABLE_DIR="${LEC_TABLE_DIR:-$SCRIPT_DIR/TABLE}"
 echo -e "${YELLOW}Running...${NC}"
 echo "$TARGET_DIR" | mpirun -np "$NPROCS" "$TARGET_DIR/bin/LEC" 2>&1 | tee "$TARGET_DIR/run.log"
