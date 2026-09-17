@@ -1,51 +1,51 @@
-MODULE radiation_common
-   USE io_common
-   USE constants_common
-   USE mpi
-   IMPLICIT NONE
-CONTAINS
+module radiation_common
+   use io_common
+   use constants_common
+   use mpi
+   implicit none
+contains
 !-------------------------
-SUBROUTINE radiation
+subroutine radiation
 !-------------------------
-   USE random_common
-   USE sim_common
-   USE mpi_common
-   USE R_common
-   USE out_common
-   USE omp_lib
-   USE mpi
-   IMPLICIT NONE
-   INTEGER :: LP,IPTSS,IPTFF,i,j,k,L,ii,Lall
-   REAL(dp),DIMENSION(:),ALLOCATABLE :: total
-   REAL(dp),DIMENSION(:,:),ALLOCATABLE :: diff1,diff2
+   use random_common
+   use sim_common
+   use mpi_common
+   use r_common
+   use out_common
+   use omp_lib
+   use mpi
+   implicit none
+   integer :: lp,iptss,iptff,i,j,k,l,ii,lall
+   real(dp),dimension(:),allocatable :: total
+   real(dp),dimension(:,:),allocatable :: diff1,diff2
 
-   IF(myrank.EQ.0) WRITE(*,*) "calculating radiation"
+   if(myrank.eq.0) write(*,*) "calculating radiation"
 
-   ALLOCATE(wmit3(icpu),vmit3(icpu))
-   ALLOCATE(emit3(emitgrid,icpu))
-   ALLOCATE(fmit3(emitgrid,icpu))
-   ALLOCATE(emitT3(emitgrid)) ; ALLOCATE(fmitT3(emitgrid))
-   ALLOCATE(emitTT(emitgrid)) ; ALLOCATE(fmitTT(emitgrid))
-   ALLOCATE(total(emitgrid))
-   ALLOCATE(diff1(0:3000 + 1,200))
-   ALLOCATE(diff2(0:3000 + 1,200))
+   allocate(wmit3(icpu),vmit3(icpu))
+   allocate(emit3(emitgrid,icpu))
+   allocate(fmit3(emitgrid,icpu))
+   allocate(emitt3(emitgrid)) ; allocate(fmitt3(emitgrid))
+   allocate(emittt(emitgrid)) ; allocate(fmittt(emitgrid))
+   allocate(total(emitgrid))
+   allocate(diff1(0:3000 + 1,200))
+   allocate(diff2(0:3000 + 1,200))
 
-   IF(QED.EQ.1) THEN
-      total = totalR
-      diff1 = diffR
-      diff2 = diffQ
-   ELSE IF(QED.EQ.0) THEN
-      total = totalC
-      diff1 = diffD
-      diff2 = diffC
-   END IF
+   if(qed.eq.1) then
+      total = totalr
+      diff1 = diffr
+      diff2 = diffq
+   else if(qed.eq.0) then
+      total = totalc
+      diff1 = diffd
+      diff2 = diffc
+   end if
 
 !     Distribute electron energy reduction onto emission energy spectrum
-   CALL system_clock(tcurr0)
+   call system_clock(tcurr0)
 !$omp workshare
-   ENEh = 1.0d0*Em
-   ENEd = ENEh/emitgrid
-   Lall = int(ksmax/icpu)
+   eneh = 1.0d0*em
+   ened = eneh/emitgrid
+   lall = int(ksmax/icpu)
    emit3 = 0.d0 ; fmit3 = 0.d0
    wmit3 = 0.d0 ; vmit3 = 0.d0
 !$omp end workshare
@@ -55,411 +55,411 @@ SUBROUTINE radiation
 !     diffD ; classical differential cross section
 !     diffR ;   quantum differential cross section
 
-!$omp parallel do private(LP,IPTSS,IPTFF,j,L,Xi &
-!$omp   ,ENE,Um,hh,kk,ff,FF1,gg,k,ENE0,Xe,TTT,PXS) &
-!$omp shared(we0i,phtn,PKsout,total,wight &
-!$omp   ,emit3,fmit3,diffR,diffQ,wmit3,vmit3)
-   DO LP = 1,icpu             ! parallelization loop
-      IPTSS = (LP - 1)*Lall + 1
-      IPTFF = LP*Lall
-      DO j = IPTSS,IPTFF         ! timestep loop
-         DO L = 1,itotal            ! particle loop
-            Xi = phtn(1,j,L)        ! quantum PARAMETER
-            ENE = phtn(2,j,L)       ! energy
-            Um = phtn(4,j,L)*Pksout ! energy defference
-            hh = phtn(5,j,L)*Pksout ! energy defference
-            IF(XI.GT.0.001d0) THEN
-               kk = MIN(IDNINT(log(XI*1000.d0)*we0i + 1.5d0),200)
+!$omp parallel do private(lp,iptss,iptff,j,l,xi &
+!$omp   ,ene,um,hh,kk,ff,ff1,gg,k,ene0,xe,ttt,pxs) &
+!$omp shared(we0i,phtn,pksout,total,wight &
+!$omp   ,emit3,fmit3,diffr,diffq,wmit3,vmit3)
+   do lp = 1,icpu             ! parallelization loop
+      iptss = (lp - 1)*lall + 1
+      iptff = lp*lall
+      do j = iptss,iptff         ! timestep loop
+         do l = 1,itotal            ! particle loop
+            xi = phtn(1,j,l)        ! quantum PARAMETER
+            ene = phtn(2,j,l)       ! energy
+            um = phtn(4,j,l)*pksout ! energy defference
+            hh = phtn(5,j,l)*pksout ! energy defference
+            if(xi.gt.0.001d0) then
+               kk = min(idnint(log(xi*1000.d0)*we0i + 1.5d0),200)
 !          Integration of total cross section
                ff = total(kk)*3000.d0
 !          Coefficient
-               FF1 = ENE/3000.d0
-               gg = Um/ff*ENEd/FF1*wight(L)
-               DO k = 1,emitgrid
-                  ENE0 = (DBLE(k) - 0.5d0)*ENEd
-                  ii = IDNINT(ENE0/ENE*3000.d0 + 0.5d0)
-                  Xe = ENE0/ENE*3000.d0 + 0.5d0 - DBLE(ii)
-                  IF(ii.GT.2999) EXIT
-                  TTT = diff1(ii,kk) + Xe*(diff1(ii + 1,kk) - diff1(ii,kk))
-                  PXS = diff2(ii,kk) + Xe*(diff2(ii + 1,kk) - diff2(ii,kk))
-                  emit3(k,LP) = emit3(k,LP) + TTT*gg/ENE
-                  fmit3(k,LP) = fmit3(k,LP) + PXS*gg
-               END DO
-            END IF
-            wmit3(LP) = wmit3(LP) + Um*wight(L)
-            vmit3(LP) = vmit3(LP) + hh*wight(L)
-         END DO
-      END DO
-   END DO
+               ff1 = ene/3000.d0
+               gg = um/ff*ened/ff1*wight(l)
+               do k = 1,emitgrid
+                  ene0 = (dble(k) - 0.5d0)*ened
+                  ii = idnint(ene0/ene*3000.d0 + 0.5d0)
+                  xe = ene0/ene*3000.d0 + 0.5d0 - dble(ii)
+                  if(ii.gt.2999) exit
+                  ttt = diff1(ii,kk) + xe*(diff1(ii + 1,kk) - diff1(ii,kk))
+                  pxs = diff2(ii,kk) + xe*(diff2(ii + 1,kk) - diff2(ii,kk))
+                  emit3(k,lp) = emit3(k,lp) + ttt*gg/ene
+                  fmit3(k,lp) = fmit3(k,lp) + pxs*gg
+               end do
+            end if
+            wmit3(lp) = wmit3(lp) + um*wight(l)
+            vmit3(lp) = vmit3(lp) + hh*wight(l)
+         end do
+      end do
+   end do
 !$omp end parallel do
 
-!$omp parallel do private(i,k,Tm,ff) &
-!$omp       shared(emit3,fmit3,emitT3,fmitT3)
-   DO i = 1,emitgrid
-      Tm = 0.d0
+!$omp parallel do private(i,k,tm,ff) &
+!$omp       shared(emit3,fmit3,emitt3,fmitt3)
+   do i = 1,emitgrid
+      tm = 0.d0
       ff = 0.d0
-      DO k = 1,icpu,4
-         Tm = Tm + emit3(i,k) + emit3(i,k + 1)&
+      do k = 1,icpu,4
+         tm = tm + emit3(i,k) + emit3(i,k + 1)&
          &+ emit3(i,k + 2) + emit3(i,k + 3)
          ff = ff + fmit3(i,k) + fmit3(i,k + 1)&
          &+ fmit3(i,k + 2) + fmit3(i,k + 3)
-      END DO
-      emitT3(i) = Tm
-      fmitT3(i) = ff
-   END DO
+      end do
+      emitt3(i) = tm
+      fmitt3(i) = ff
+   end do
 !$omp end parallel do
 
-   wmitT3 = 0.d0
-   vmitT3 = 0.d0
+   wmitt3 = 0.d0
+   vmitt3 = 0.d0
 !$omp parallel do private(k) shared(wmit3,vmit3) &
-!$omp          reduction(+:wmitT3,vmitT3)
-   DO k = 1,icpu,4
-      wmitT3 = wmitT3 + wmit3(k) + wmit3(k + 1)&
+!$omp          reduction(+:wmitt3,vmitt3)
+   do k = 1,icpu,4
+      wmitt3 = wmitt3 + wmit3(k) + wmit3(k + 1)&
       &+ wmit3(k + 2) + wmit3(k + 3)
-      vmitT3 = vmitT3 + vmit3(k) + vmit3(k + 1)&
+      vmitt3 = vmitt3 + vmit3(k) + vmit3(k + 1)&
       &+ vmit3(k + 2) + vmit3(k + 3)
-   END DO
+   end do
 !$omp end parallel do
 
-   CALL system_clock(tcurr1)
+   call system_clock(tcurr1)
    tcurr = tcurr + tcurr1 - tcurr0
 
-   IF(kstep.NE.ksmax) RETURN
+   if(kstep.ne.ksmax) return
 
-   CALL system_clock(trdct0)
+   call system_clock(trdct0)
 !     Summation in MPI processes
-   vmitT3  = ABS(vmitT3)
-   CALL mpi_allreduce(emitT3,emitTT,emitgrid,mpi_real8&
+   vmitt3  = abs(vmitt3)
+   call mpi_allreduce(emitt3,emittt,emitgrid,mpi_real8&
    &,mpi_sum,mpi_comm_world,ierr)
-   CALL mpi_allreduce(fmitT3,fmitTT,emitgrid,mpi_real8&
+   call mpi_allreduce(fmitt3,fmittt,emitgrid,mpi_real8&
    &,mpi_sum,mpi_comm_world,ierr)
-   CALL mpi_allreduce(wmitT3,wmitTT,1,mpi_real8&
+   call mpi_allreduce(wmitt3,wmittt,1,mpi_real8&
    &,mpi_sum,mpi_comm_world,ierr)
-   CALL mpi_allreduce(vmitT3,vmitTT,1,mpi_real8&
+   call mpi_allreduce(vmitt3,vmittt,1,mpi_real8&
    &,mpi_sum,mpi_comm_world,ierr)
-   CALL system_clock(trdct1)
+   call system_clock(trdct1)
    trdct = trdct + trdct1 - trdct0
 
 !     End distribute onto emission energy spectum
 
-   WRITE(output_unit,*) "energy reduction(EM work) [J]",&
-   &vmitTT*enum*0.511d6*1.6d-19
-   WRITE(output_unit,*) "energy reduction (radiation) [J]",&
-   &wmitTT*enum*0.511d6*1.6d-19
+   write(output_unit,*) "energy reduction(EM work) [J]",&
+   &vmittt*enum*0.511d6*1.6d-19
+   write(output_unit,*) "energy reduction (radiation) [J]",&
+   &wmittt*enum*0.511d6*1.6d-19
 
 !     Output photon spectrum data
 
    const = pin/rin*shot*enum
-   IF(myrank.EQ.0) THEN
-      WRITE(fo_name2,444) TRIM(data_file)//'phtne',jobno
-      OPEN (phtne_unit,file=fo_name2,form='formatted',status='unknown')
-      DO i = 1,emitgrid
-         ENE0 = (DBLE(i)-0.5d0)*ENEd
-         WRITE(phtne_unit,*) ENE0*0.511d6, emitTT(i)*const, fmitTT(i)*const
-      END DO
-      CLOSE(phtne_unit)
-   END IF
+   if(myrank.eq.0) then
+      write(fo_name2,444) trim(data_file)//'phtne',jobno
+      open (phtne_unit,file=fo_name2,form='formatted',status='unknown')
+      do i = 1,emitgrid
+         ene0 = (dble(i)-0.5d0)*ened
+         write(phtne_unit,*) ene0*0.511d6, emittt(i)*const, fmittt(i)*const
+      end do
+      close(phtne_unit)
+   end if
 
    ff = 0.d0
 !$omp parallel do private(i) shared(fmit3) reduction(+:ff)
-   DO i = 1,emitgrid
-      ff = ff + fmitTT(i)*enum
-   END DO
+   do i = 1,emitgrid
+      ff = ff + fmittt(i)*enum
+   end do
 !$omp end parallel do
 
-   WRITE(output_unit,*) "total reduction energy [J]", ff*0.511d6*1.6d-19
+   write(output_unit,*) "total reduction energy [J]", ff*0.511d6*1.6d-19
 
-   DEALLOCATE(wmit3,vmit3)
-   DEALLOCATE(emitTT,fmitTT)
-   DEALLOCATE(emit3,fmit3,fmitT3)
-   DEALLOCATE(total,diff1,diff2)
-444 FORMAT(A,I3.3,'.dat')
-   RETURN
-END SUBROUTINE radiation
+   deallocate(wmit3,vmit3)
+   deallocate(emittt,fmittt)
+   deallocate(emit3,fmit3,fmitt3)
+   deallocate(total,diff1,diff2)
+444 format(a,i3.3,'.dat')
+   return
+end subroutine radiation
 !----------------------
-SUBROUTINE phemit
+subroutine phemit
 !----------------------
-   USE random_common
-   USE sim_common
-   USE mpi
-   IMPLICIT NONE
-   REAL(dp) :: det1,det2,redcomp,ss,random
+   use random_common
+   use sim_common
+   use mpi
+   implicit none
+   real(dp) :: det1,det2,redcomp,ss,random
 
-   redcomp = comp/(2.d0*PI)
-   det1 = 1.d0/(PI*dsqrt(3.d0))
+   redcomp = comp/(2.d0*pi)
+   det1 = 1.d0/(pi*dsqrt(3.d0))
    det2 = 1.d0/(137.d0*redcomp) ! probability coefficient
 
-   ff = totalS(kk)*3000
-   ss = totalS(kk)*det1*det2*Rt*VL*1.d0/ENE0
+   ff = totals(kk)*3000
+   ss = totals(kk)*det1*det2*rt*vl*1.d0/ene0
 
-   IF(ss.GE.1.d-3) THEN
-      WRITE(*,*) " W*dt > 1 --- Probability of emission > 1"
-      WRITE(*,*) " Please reduce time step, "
-      WRITE(*,*) " i.e. increase div in input.dat"
+   if(ss.ge.1.d-3) then
+      write(*,*) " W*dt > 1 --- Probability of emission > 1"
+      write(*,*) " Please reduce time step, "
+      write(*,*) " i.e. increase div in input.dat"
       photon = -1
       stop
-   END IF
+   end if
 
    rand = random()
 
-   IF(rand.LT.ss) THEN
-      emmits = .TRUE.
-   ELSE
-      emmits = .FALSE.
-   END IF
+   if(rand.lt.ss) then
+      emmits = .true.
+   else
+      emmits = .false.
+   end if
 
-   RETURN
-END SUBROUTINE phemit
+   return
+end subroutine phemit
 !----------------------
-SUBROUTINE qmemit
+subroutine qmemit
 !----------------------
-   USE random_common
-   USE sim_common
-   USE mpi_common
-   USE mpi
-   IMPLICIT NONE
-   INTEGER :: k,ii
-   REAL(dp) :: gg1,ss,random
-   REAL(dp),DIMENSION(6001) :: W
+   use random_common
+   use sim_common
+   use mpi_common
+   use mpi
+   implicit none
+   integer :: k,ii
+   real(dp) :: gg1,ss,random
+   real(dp),dimension(6001) :: w
 
    rand = random()
 
-   ENEd = 0.5d0
+   ened = 0.5d0
 
-   DO k = 1,6000
-      ii = IDNINT((k - 0.5d0)*ENEd + 0.5d0)
-      ss = (k - 0.5d0)*ENEd + 0.5d0 - DBLE(ii)
-      IF(ii.GT.2999) exit
-      TTT = diffR(ii,kk)&
-      &+ ss*(diffR(ii + 1,kk) - diffR(ii,kk))
-      W(k + 1) = W(k) + TTT*ENEd/ff
-      gg1 = W(k + 1)
+   do k = 1,6000
+      ii = idnint((k - 0.5d0)*ened + 0.5d0)
+      ss = (k - 0.5d0)*ened + 0.5d0 - dble(ii)
+      if(ii.gt.2999) exit
+      ttt = diffr(ii,kk)&
+      &+ ss*(diffr(ii + 1,kk) - diffr(ii,kk))
+      w(k + 1) = w(k) + ttt*ened/ff
+      gg1 = w(k + 1)
 
-      IF(gg1.GE.rand) THEN
-         ENN = k + (rand - W(k))/(W(k + 1) - W(k))
-         EXIT
-      END IF
-   END DO
+      if(gg1.ge.rand) then
+         enn = k + (rand - w(k))/(w(k + 1) - w(k))
+         exit
+      end if
+   end do
 
-   RETURN
-END SUBROUTINE qmemit
+   return
+end subroutine qmemit
 !------------------------
-SUBROUTINE qedemmit
+subroutine qedemmit
 !------------------------
-   USE sim_common
-   USE mpi_common
-   USE R_common
-   USE P_common
-   USE omp_lib
-   USE laser_common
-   USE mpi
-   IMPLICIT NONE
-   INTEGER :: LP,IPTSS,IPTFF,i,itotal0
-   LOGICAL :: move_photons
-   IF(.NOT.ASSOCIATED(species_list)) THEN
-      ALLOCATE(species_list(1))
+   use sim_common
+   use mpi_common
+   use r_common
+   use p_common
+   use omp_lib
+   use laser_common
+   use mpi
+   implicit none
+   integer :: lp,iptss,iptff,i,itotal0
+   logical :: move_photons
+   if(.not.associated(species_list)) then
+      allocate(species_list(1))
       species_list(1)%name = photon_species
       species_list(1)%mass = -1.d0
       species_list(1)%charge = 0.d0
       species_list(1)%weight = 1.d0
       species_list(1)%count = -1
-      NULLIFY(species_list(1)%next)
-      NULLIFY(species_list(1)%prev)
+      nullify(species_list(1)%next)
+      nullify(species_list(1)%prev)
       species_list(1)%attached_list%count = 0
       species_list(1)%attached_list%id_update = 0
-      NULLIFY(species_list(1)%attached_list%head)
-      NULLIFY(species_list(1)%attached_list%tail)
-      NULLIFY(species_list(1)%attached_list%next)
-      NULLIFY(species_list(1)%attached_list%prev)
-   END IF
+      nullify(species_list(1)%attached_list%head)
+      nullify(species_list(1)%attached_list%tail)
+      nullify(species_list(1)%attached_list%next)
+      nullify(species_list(1)%attached_list%prev)
+   end if
 
-   move_photons = .TRUE.
+   move_photons = .true.
 
-   IF(QED.EQ.0) THEN
-      WRITE(*,*) "QED must be turned on"
-      WRITE(*,*) "set QED = 1 in input.dat"
-      STOP
-   END IF
+   if(qed.eq.0) then
+      write(*,*) "QED must be turned on"
+      write(*,*) "set QED = 1 in input.dat"
+      stop
+   end if
 
-   itotal0 = INT(itotal/icpu + 1)
+   itotal0 = int(itotal/icpu + 1)
 
 !$omp do
-   DO LP = 1,icpu
-      IPTSS = itotal0*(LP - 1) + 1
-      IPTFF = MIN(itotal0*LP,itotal)
-      DO i = IPTSS,IPTFF      ! particle loop
-         DT1 = PQM*DT*0.5d0
-         Xe = Re(1,i)
-         Ye = Re(2,i)
-         Ze = Re(3,i)
-         Vx0 = Re(4,i)
-         Vy0 = Re(5,i)
-         Vz0 = Re(6,i)
-         ENE00 = dsqrt(1.d0 + Vx0**2 + Vy0**2 + Vz0**2)
+   do lp = 1,icpu
+      iptss = itotal0*(lp - 1) + 1
+      iptff = min(itotal0*lp,itotal)
+      do i = iptss,iptff      ! particle loop
+         dt1 = pqm*dt*0.5d0
+         xe = re(1,i)
+         ye = re(2,i)
+         ze = re(3,i)
+         vx0 = re(4,i)
+         vy0 = re(5,i)
+         vz0 = re(6,i)
+         ene00 = dsqrt(1.d0 + vx0**2 + vy0**2 + vz0**2)
 
-         IF(shape.EQ.0)THEN
-            CALL gaussian
-         ELSE
-            CALL parax
-         END IF
+         if(shape.eq.0)then
+            call gaussian
+         else
+            call parax
+         end if
 
-         VX = VX0 + AVEX*DT1
-         VY = VY0 + AVEY*DT1
-         VZ = VZ0 + AVEZ*DT1
-         gg = DT1/SQRT(1.0 + VX*VX + VY*VY + VZ*VZ)
+         vx = vx0 + avex*dt1
+         vy = vy0 + avey*dt1
+         vz = vz0 + avez*dt1
+         gg = dt1/sqrt(1.0 + vx*vx + vy*vy + vz*vz)
 
-         BXT = AVBX*gg
-         BYT = AVBY*gg
-         BZT = AVBZ*gg
+         bxt = avbx*gg
+         byt = avby*gg
+         bzt = avbz*gg
 
-         PXS = VX +(VY*BZT - VZ*BYT)
-         PYS = VY +(VZ*BXT - VX*BZT)
-         PZS = VZ +(VX*BYT - VY*BXT)
+         pxs = vx +(vy*bzt - vz*byt)
+         pys = vy +(vz*bxt - vx*bzt)
+         pzs = vz +(vx*byt - vy*bxt)
 
-         ff = 2.0/(1.0+(BXT*BXT + BYT*BYT + BZT*BZT))
-         VX = VX + AVEX*DT1 + ff*(PYS*BZT - PZS*BYT)
-         VY = VY + AVEY*DT1 + ff*(PZS*BXT - PXS*BZT)
-         VZ = VZ + AVEZ*DT1 + ff*(PXS*BYT - PYS*BXT)
+         ff = 2.0/(1.0+(bxt*bxt + byt*byt + bzt*bzt))
+         vx = vx + avex*dt1 + ff*(pys*bzt - pzs*byt)
+         vy = vy + avey*dt1 + ff*(pzs*bxt - pxs*bzt)
+         vz = vz + avez*dt1 + ff*(pxs*byt - pys*bxt)
 
-         ENE0 = dsqrt(1.d0 + VX*VX  + VY*VY + VZ*VZ)
-         GAMMI = 1.d0/ENE0
-         Wx0 = Vx*GAMMI
-         Wy0 = Vy*GAMMI
-         Wz0 = Vz*GAMMI
+         ene0 = dsqrt(1.d0 + vx*vx  + vy*vy + vz*vz)
+         gammi = 1.d0/ene0
+         wx0 = vx*gammi
+         wy0 = vy*gammi
+         wz0 = vz*gammi
 
-         DTI = 1.0d0/DT
-         BXT = (Vx - Vx0)*DTI ! fVx
-         BYT = (Vy - Vy0)*DTI ! fVy
-         BZT = (Vz - Vz0)*DTI ! fVz
+         dti = 1.0d0/dt
+         bxt = (vx - vx0)*dti ! fVx
+         byt = (vy - vy0)*dti ! fVy
+         bzt = (vz - vz0)*dti ! fVz
 
-         Vx0 = Vx
-         Vy0 = Vy
-         Vz0 = Vz
+         vx0 = vx
+         vy0 = vy
+         vz0 = vz
 
-         ff = BXT*BXT + BYT*BYT + BZT*BZT
-         gg = BXT*Wx0 + BYT*Wy0 + BZT*Wz0
+         ff = bxt*bxt + byt*byt + bzt*bzt
+         gg = bxt*wx0 + byt*wy0 + bzt*wz0
 
-         XI = Alf2*ENE0*sqrt(abs(ff - gg**2))*0.66667d0
-         IF(XI.GT.0.001d0) THEN
-            kk = MIN(IDNINT(log(XI*1000.d0)*we0i + 1.5d0),200)
-            ENEh = Alf*totalRC(kk)
+         xi = alf2*ene0*sqrt(abs(ff - gg**2))*0.66667d0
+         if(xi.gt.0.001d0) then
+            kk = min(idnint(log(xi*1000.d0)*we0i + 1.5d0),200)
+            eneh = alf*totalrc(kk)
 !   Calculates whether emission should occur or not
-            CALL phemit
-            IF(emmits) THEN
-               CALL qmemit
-               ENN = ENN/6000.d0
+            call phemit
+            if(emmits) then
+               call qmemit
+               enn = enn/6000.d0
 !   Update electron momentum due to recoil
-               uu = dsqrt(Vx0*Vx0 + Vy0*Vy0 + Vz0*Vz0)
-               recoil = (uu - ENN*ENE0)/uu
-               Vx = Vx0*(1 - ENN) !recoil
-               Vy = Vy0*(1 - ENN) !recoil
-               Vz = Vz0*(1 - ENN) !recoil
-            ELSE
-               ENEh = Alf
-               Vx = Vx0
-               Vy = Vy0
-               Vz = Vz0
-            END IF
-         ELSE
-            ENEh = Alf
-            Vx = Vx0
-            Vy = Vy0
-            Vz = Vz0
-         END IF
+               uu = dsqrt(vx0*vx0 + vy0*vy0 + vz0*vz0)
+               recoil = (uu - enn*ene0)/uu
+               vx = vx0*(1 - enn) !recoil
+               vy = vy0*(1 - enn) !recoil
+               vz = vz0*(1 - enn) !recoil
+            else
+               eneh = alf
+               vx = vx0
+               vy = vy0
+               vz = vz0
+            end if
+         else
+            eneh = alf
+            vx = vx0
+            vy = vy0
+            vz = vz0
+         end if
 
-         IF(produce_photon) CALL create_photon(wight(i))
-         IF(move_photons) CALL push_photons
+         if(produce_photon) call create_photon(wight(i))
+         if(move_photons) call push_photons
 
-         ENE = SQRT(1.d0 + VX*VX + VY*VY + VZ*VZ)
-         GAMMI = 1.d0/ENE
-         TTT = AVEX*(Vx*GAMMI)*dt&
-         &+ AVEY*(Vy*GAMMI)*dt&
-         &+ AVEZ*(Vz*GAMMI)*dt
-         Re(1,i) = Xe + Vx*GAMMI*dt
-         Re(2,i) = Ye + Vy*GAMMI*dt
-         Re(3,i) = Ze + Vz*GAMMI*dt
-         Re(4,i) = Vx
-         Re(5,i) = Vy
-         Re(6,i) = Vz
-         Re(7,i) = TTT
-         Re(8,i) = (ENE00 - ENE) - TTT
-         Re(9,i) = ENN*ENE0 !ENE0 - ENE
-         Re(10,i) = Xi
-         Re(11,i) = ENE
-      END DO
-   END DO
+         ene = sqrt(1.d0 + vx*vx + vy*vy + vz*vz)
+         gammi = 1.d0/ene
+         ttt = avex*(vx*gammi)*dt&
+         &+ avey*(vy*gammi)*dt&
+         &+ avez*(vz*gammi)*dt
+         re(1,i) = xe + vx*gammi*dt
+         re(2,i) = ye + vy*gammi*dt
+         re(3,i) = ze + vz*gammi*dt
+         re(4,i) = vx
+         re(5,i) = vy
+         re(6,i) = vz
+         re(7,i) = ttt
+         re(8,i) = (ene00 - ene) - ttt
+         re(9,i) = enn*ene0 !ENE0 - ENE
+         re(10,i) = xi
+         re(11,i) = ene
+      end do
+   end do
 !$omp end do
-   RETURN
-END SUBROUTINE qedemmit
+   return
+end subroutine qedemmit
 !----------------------
-SUBROUTINE angdis
+subroutine angdis
 !----------------------
-   USE random_common
-   USE sim_common
-   USE mpi_common
-   USE R_common
-   USE out_common
-   USE omp_lib
-   USE mpi
-   IMPLICIT NONE
-   INTEGER :: LP,IPTSS,IPTFF,i,j,k,L,ii,Lall
-   INTEGER,PARAMETER :: ang = 1024
-   REAL(dp) :: thetay,thetaz,ang2
-   REAL(dp),DIMENSION(:,:),ALLOCATABLE :: emitT2,emitTT2
-   REAL(dp),DIMENSION(:,:,:),ALLOCATABLE :: emit2
+   use random_common
+   use sim_common
+   use mpi_common
+   use r_common
+   use out_common
+   use omp_lib
+   use mpi
+   implicit none
+   integer :: lp,iptss,iptff,i,j,k,l,ii,lall
+   integer,parameter :: ang = 1024
+   real(dp) :: thetay,thetaz,ang2
+   real(dp),dimension(:,:),allocatable :: emitt2,emittt2
+   real(dp),dimension(:,:,:),allocatable :: emit2
 
-   ang2 = DBLE(ang/2)
-   ALLOCATE(emit2(ang,ang,icpu))
-   ALLOCATE(emitT2(ang,ang))
-   ALLOCATE(emitTT2(ang,ang))
+   ang2 = dble(ang/2)
+   allocate(emit2(ang,ang,icpu))
+   allocate(emitt2(ang,ang))
+   allocate(emittt2(ang,ang))
 
-   IF(myrank.EQ.0) WRITE(*,*) "Calculating angular distribution..."
+   if(myrank.eq.0) write(*,*) "Calculating angular distribution..."
 
 !$omp workshare
-   Lall = int(ksmax/icpu)
+   lall = int(ksmax/icpu)
    emit2 = 0.d0
 !$omp end workshare
 
-!$omp parallel do private(LP,IPTSS,IPTFF,j,L,Xi &
-!$omp   ,Um,TmY,TmZ,ii,jj) &
-!$omp shared(phtn,PKsout,wight,emit2)
-   DO LP = 1,icpu
-      IPTSS = (LP - 1)*Lall + 1
-      IPTFF = LP*Lall
-      DO j = IPTSS,IPTFF
-         DO L = 1,itotal
-            Xi = phtn(1,j,L)        ! quantum PARAMETER
-            TmY = phtn(3,j,L)
-            TmZ = phtn(6,j,L)
-            Um = phtn(4,j,L)*Pksout ! energy defference
-            IF(XI.GT.0.001) THEN
-               ii = MIN(IDNINT(TmZ/(pi)*ang2 + 0.5d0 + ang2),ang)
-               jj = MIN(IDNINT(TmY/(pi)*ang2 + 0.5d0 + ang2),ang)
-               emit2(ii,jj,LP) = emit2(ii,jj,LP) + Um*wight(L)
-            END IF
-         END DO
-      END DO
-   END DO
+!$omp parallel do private(lp,iptss,iptff,j,l,xi &
+!$omp   ,um,tmy,tmz,ii,jj) &
+!$omp shared(phtn,pksout,wight,emit2)
+   do lp = 1,icpu
+      iptss = (lp - 1)*lall + 1
+      iptff = lp*lall
+      do j = iptss,iptff
+         do l = 1,itotal
+            xi = phtn(1,j,l)        ! quantum PARAMETER
+            tmy = phtn(3,j,l)
+            tmz = phtn(6,j,l)
+            um = phtn(4,j,l)*pksout ! energy defference
+            if(xi.gt.0.001) then
+               ii = min(idnint(tmz/(pi)*ang2 + 0.5d0 + ang2),ang)
+               jj = min(idnint(tmy/(pi)*ang2 + 0.5d0 + ang2),ang)
+               emit2(ii,jj,lp) = emit2(ii,jj,lp) + um*wight(l)
+            end if
+         end do
+      end do
+   end do
 !$omp end parallel do
 
-!$omp parallel do private(j,i,Tm,k) shared(emit2,emitT2)
-   DO j = 1,ang
-      DO i = 1,ang
-         Tm = 0.d0
-         DO k = 1,icpu,4
-            Tm = Tm + emit2(i,j,k ) + emit2(i,j,k + 1)&
+!$omp parallel do private(j,i,tm,k) shared(emit2,emitt2)
+   do j = 1,ang
+      do i = 1,ang
+         tm = 0.d0
+         do k = 1,icpu,4
+            tm = tm + emit2(i,j,k ) + emit2(i,j,k + 1)&
             &+ emit2(i,j,k + 2) + emit2(i,j,k + 3)
-         END DO
-         emitT2(i,j) = Tm
-      END DO
-   END DO
+         end do
+         emitt2(i,j) = tm
+      end do
+   end do
 !$omp end parallel do
 
 !     Summation in MPI processes
 
-   IF(kstep.NE.ksmax) RETURN
+   if(kstep.ne.ksmax) return
 
-   CALL mpi_allreduce(emitT2,emitTT2,ang*ang,mpi_real8&
+   call mpi_allreduce(emitt2,emittt2,ang*ang,mpi_real8&
    &,mpi_sum,mpi_comm_world,ierr)
 
 !     End distribute onto emission energy spectum
@@ -467,23 +467,23 @@ SUBROUTINE angdis
 !     Output photon spectrum data
    const = pin/rin*shot*enum
 
-   IF(myrank.EQ.0) THEN
-      WRITE(fo_name2,444) TRIM(data_file)//'phtnTe', jobno
-      OPEN (angdist_unit,file=fo_name2,form='formatted',status='unknown')
-      DO j = 1,ang
-         DO i = 1,ang
-            thetaz=(i - 0.5 - INT(ang2))/INT(ang2)*(pi)
-            thetay=(j - 0.5 - INT(ang2))/INT(ang2)*(pi)
-            WRITE(angdist_unit,666) thetaz, thetay, emitTT2(i,j)
-         END DO
-      END DO
-      CLOSE(angdist_unit)
-   END IF
+   if(myrank.eq.0) then
+      write(fo_name2,444) trim(data_file)//'phtnTe', jobno
+      open (angdist_unit,file=fo_name2,form='formatted',status='unknown')
+      do j = 1,ang
+         do i = 1,ang
+            thetaz=(i - 0.5 - int(ang2))/int(ang2)*(pi)
+            thetay=(j - 0.5 - int(ang2))/int(ang2)*(pi)
+            write(angdist_unit,666) thetaz, thetay, emittt2(i,j)
+         end do
+      end do
+      close(angdist_unit)
+   end if
 
-   DEALLOCATE(emit2,emitT2,emitTT2)
+   deallocate(emit2,emitt2,emittt2)
 
-444 FORMAT(A,I3.3,'.dat')
-666 FORMAT(3(E14.4,1X))
-   RETURN
-END SUBROUTINE angdis
-END MODULE radiation_common
+444 format(a,i3.3,'.dat')
+666 format(3(e14.4,1x))
+   return
+end subroutine angdis
+end module radiation_common

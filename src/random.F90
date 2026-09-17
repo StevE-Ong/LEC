@@ -4,50 +4,50 @@
 ! (3) Two 16-bit multiply-with-carry generators, period 597273182964842497>2^59
 !  Overall period>2^123;
 !
-FUNCTION random()
-   USE constants_common
-   IMPLICIT NONE
-   INTEGER(kind=4) :: kiss,x,y,z,w
-   REAL(dp) :: random
-   COMMON /kisscom/x,y,z,w
+function random()
+   use constants_common
+   implicit none
+   integer(kind=4) :: kiss,x,y,z,w
+   real(dp) :: random
+   common /kisscom/x,y,z,w
 !
    x = 69069*x + 1327217885
-   y = IEOR(y,ISHFT(y,13))
-   y = IEOR(y,ISHFT(y,-17))
-   y = IEOR(y,ISHFT(y,5))
-   z = 18000*IAND(z,65535) + ISHFT(z,-16)
-   w = 30903*IAND(w,65535) + ISHFT(w,-16)
-   kiss = x + y + ISHFT(z,16) + w
-   random = (DBLE(kiss) + 2147483648.d0)/4294967296.d0
-   RETURN
-END
+   y = ieor(y,ishft(y,13))
+   y = ieor(y,ishft(y,-17))
+   y = ieor(y,ishft(y,5))
+   z = 18000*iand(z,65535) + ishft(z,-16)
+   w = 30903*iand(w,65535) + ishft(w,-16)
+   kiss = x + y + ishft(z,16) + w
+   random = (dble(kiss) + 2147483648.d0)/4294967296.d0
+   return
+end
 !-------------------------------
-SUBROUTINE rand_init(seed)
+subroutine rand_init(seed)
 !-------------------------------
-   USE constants_common
-   IMPLICIT NONE
-   INTEGER,INTENT(IN) :: seed
-   INTEGER,PARAMETER :: init_x = 123456789
-   INTEGER,PARAMETER :: init_y = 362436069
-   INTEGER,PARAMETER :: init_z = 521288629
-   INTEGER,PARAMETER :: init_w = 916191069
+   use constants_common
+   implicit none
+   integer,intent(in) :: seed
+   integer,parameter :: init_x = 123456789
+   integer,parameter :: init_y = 362436069
+   integer,parameter :: init_z = 521288629
+   integer,parameter :: init_w = 916191069
    ! Discarded after seeding: the first KISS outputs are nearly linear in
    ! the seed, which correlates ranks seeded with seed*(1+myrank).
-   INTEGER,PARAMETER :: n_warmup = 64
-   INTEGER(kind=4) :: x,y,z,w
-   COMMON /kisscom/x,y,z,w
-   REAL(dp) :: random, discard
-   INTEGER :: i
+   integer,parameter :: n_warmup = 64
+   integer(kind=4) :: x,y,z,w
+   common /kisscom/x,y,z,w
+   real(dp) :: random, discard
+   integer :: i
 !
    x = init_x + seed
    y = init_y + seed
    z = init_z + seed
    w = init_w + seed
-   DO i = 1,n_warmup
+   do i = 1,n_warmup
       discard = random()
-   END DO
+   end do
 
-END SUBROUTINE
+end subroutine
 !
 !     Uncomment the following section to test the random number generator
 !     gfortran random.f ; for mpi processes, use mpif90 random.f

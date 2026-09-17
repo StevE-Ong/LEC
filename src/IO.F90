@@ -1,35 +1,36 @@
-MODULE io_common
-   USE constants_common
-   IMPLICIT NONE
+module io_common
+   use constants_common
+   implicit none
    ! Named I/O unit numbers (values unchanged from the historical literals).
-   ! orbit files use orbit_unit_base+1 .. orbit_unit_base+7; outorbit writes
-   ! to orbit_unit_base+i.
-   INTEGER,PARAMETER :: input_unit     = 8   ! input.dat
-   INTEGER,PARAMETER :: output_unit    = 9   ! output###.dat run log
-   INTEGER,PARAMETER :: orbit_unit_base = 9  ! orbt1q..orbt7q -> 10..16
-   INTEGER,PARAMETER :: phtne_unit     = 19  ! photon spectrum
-   INTEGER,PARAMETER :: avgene_unit    = 20  ! average energy
-   INTEGER,PARAMETER :: angdist_unit   = 21  ! angular distribution
-   INTEGER,PARAMETER :: hist_unit      = 31  ! energy histogram
-   INTEGER,PARAMETER :: hist2d_unit    = 32  ! 2d momentum histogram
-   INTEGER,PARAMETER :: loadfile_unit  = 33  ! load_particle.dat / Bethe-Heitler
-   INTEGER,PARAMETER :: pair_unit      = 34  ! pairTT / dist_ph / photon
-   INTEGER,PARAMETER :: datadir_unit   = 41  ! USE_DATA_DIRECTORY file
-   INTEGER,PARAMETER :: table_unit     = 96  ! TABLE/vac11.dat
-CONTAINS
+   ! Orbit files orbt1q..orbt7q use orbit_unit_base+1 .. orbit_unit_base+7.
+   integer, parameter :: input_unit      = 8   ! input.dat
+   integer, parameter :: output_unit     = 9   ! output###.dat run log
+   integer, parameter :: orbit_unit_base = 9   ! orbt1q..orbt7q -> 10..16
+   integer, parameter :: n_orbit_files   = 7
+   integer, parameter :: phtne_unit      = 19  ! photon spectrum
+   integer, parameter :: avgene_unit     = 20  ! average energy
+   integer, parameter :: angdist_unit    = 21  ! angular distribution
+   integer, parameter :: hist_unit       = 31  ! energy histogram
+   integer, parameter :: hist2d_unit     = 32  ! 2d momentum histogram
+   integer, parameter :: loadfile_unit   = 33  ! load_particle.dat / Bethe-Heitler
+   integer, parameter :: pair_unit       = 34  ! pairTT / dist_ph / photon
+   integer, parameter :: datadir_unit    = 41  ! USE_DATA_DIRECTORY file
+   integer, parameter :: table_unit      = 96  ! TABLE/vac11.dat
+contains
 !-----------------------------------------------------------------
-SUBROUTINE set_default_parameters
+subroutine set_default_parameters
 !-----------------------------------------------------------------
 !  Defaults chosen so that an empty input.dat reproduces the
 !  historical reference case (Data/input.dat as of the NAMELIST era).
-   USE sim_common
-   USE out_common
+   use sim_common
+   use out_common
+   implicit none
    jobno   = 1
    ksmax   = 10000000
    div     = 64.d0
    div2    = 40.d0
-   SL      = 1.0d21          ! laser intensity        [W/cm2]
-   Ev      = 100.d6          ! electron kinetic energy [eV]
+   sl      = 1.0d21          ! laser intensity        [W/cm2]
+   ev      = 100.d6          ! electron kinetic energy [eV]
    pw      = 1.0d-6          ! laser wavelength        [m]
    pp      = 25.d-6          ! pulse length            [m]
    sp      = 2.0d-6          ! waist radius (1/e2)     [m]
@@ -43,257 +44,339 @@ SUBROUTINE set_default_parameters
    sigmax  = 0.1d0
    sigmay  = 0.01d0
    sigmaz  = 0.01d0
-   iconR   = 1               ! 0 Lorentz, 1 Sokolov, 2 LL, 3 stochastic
-   QED     = 1
+   pusher  = 'sokolov'
+   qed     = 1
    ipl     = 0               ! 0 linear, 1 circular
    shape   = 0               ! 0 Gaussian, 1 paraxial 5th order
-   OutRad  = 1
-   OutPairs = 0
+   calculate_radiation = .true.
+   outpairs = 0
    photons = 0
    loadpar = 0
    loadseed = 33587
    qedseed = 0
    background = 0.d0
-END SUBROUTINE set_default_parameters
+end subroutine set_default_parameters
 !-----------------------------------------------------------------
-SUBROUTINE read_input_parameters
+subroutine read_input_parameters
 !-----------------------------------------------------------------
 !  Reads the run directory (USE_DATA_DIRECTORY file or stdin),
 !  parses input.dat as "key = value" lines (# comments), opens the
 !  run log and echoes the resolved parameters into it.
-   USE sim_common
-   USE mpi_common
-   USE out_common
-   USE mpi
-   IMPLICIT NONE
-   CHARACTER(LEN=512) :: line
-   CHARACTER(LEN=100) :: keyword, value_str
-   INTEGER :: ios
+   use sim_common
+   use mpi_common
+   use out_common
+   use mpi
+   implicit none
+   character(len=512) :: line
+   character(len=100) :: keyword, value_str
+   integer :: ios
 
-   IF(myrank.EQ.0) THEN
-      OPEN(unit=datadir_unit,status='OLD',file=TRIM(data_dir_file)&
-      &,iostat=ierr)
-      IF(ierr.EQ.0) THEN
-         READ(datadir_unit,'(A)') data_dir
-         CLOSE(datadir_unit)
-         WRITE(*,*) 'Using data directory "'&
-         &// TRIM(data_dir) // '"'
-      ELSE
-         WRITE(*,*) 'Specify output directory'
-         READ(*,'(A)') data_dir
-      END IF
-   END IF
+   if (myrank == 0) then
+      open(unit=datadir_unit, status='old', file=trim(data_dir_file), iostat=ierr)
+      if (ierr == 0) then
+         read(datadir_unit,'(a)') data_dir
+         close(datadir_unit)
+         write(*,*) 'Using data directory "' // trim(data_dir) // '"'
+      else
+         write(*,*) 'Specify output directory'
+         read(*,'(a)') data_dir
+      end if
+   end if
 
-   CALL MPI_BCAST(data_dir,LEN(data_dir),MPI_CHARACTER,0,MPI_COMM_WORLD,ierr)
+   call mpi_bcast(data_dir, len(data_dir), mpi_character, 0, mpi_comm_world, ierr)
 
-   input_file = TRIM(ADJUSTL(data_dir))//'/'&
-   &// TRIM(ADJUSTL(filename))
+   input_file = trim(adjustl(data_dir)) // '/' // trim(adjustl(filename))
+   data_file  = trim(adjustl(data_dir)) // '/'
 
-   data_file = TRIM(ADJUSTL(data_dir))//'/'
+   inquire(file=input_file, exist=exists)
+   if (.not. exists) then
+      if (myrank == 0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) 'Input deck file "' // trim(input_file) // '" Does not exist.'
+         write(*,*) 'Create the file and rerun the code.'
+      end if
+      call mpi_abort(mpi_comm_world, 1, ierr)
+   end if
 
-   INQUIRE(file=input_file,exist=exists)
-   IF(.NOT.exists) THEN
-      IF(myrank.EQ.0) THEN
-         WRITE(*,*) '*** ERROR ***'
-         WRITE(*,*) 'Input deck file "' // TRIM(input_file)&
-         &// '" Does not exist.'
-         WRITE(*,*) 'Create the file and rerun the code.'
-      END IF
-      CALL MPI_ABORT(MPI_COMM_WORLD,1,ierr)
-   END IF
+   if (myrank == 0) write(*,*) 'Output directory: ', trim(data_file)
 
-   IF(myrank.EQ.0) THEN
-      WRITE(*,*) 'Output directory: ', TRIM(data_file)
-   END IF
+   open(input_unit, status='old', file=trim(input_file), form='formatted')
+   do
+      read(input_unit,'(a)',iostat=ios) line
+      if (ios /= 0) exit
+      if (len_trim(line) == 0) cycle
+      line = adjustl(line)
+      if (line(1:1) == '#') cycle
+      if (line(1:1) == '&') then
+         if (myrank == 0) then
+            write(*,*) '*** ERROR ***'
+            write(*,*) 'input.dat still uses the old NAMELIST format.'
+            write(*,*) 'Convert it with:'
+            write(*,*) '  etc/convert_namelist_input.py old.dat input.dat'
+         end if
+         call mpi_abort(mpi_comm_world, 1, ierr)
+      end if
+      call parse_input_line(line, keyword, value_str)
+      if (len_trim(keyword) == 0) cycle
+      call assign_parameter(keyword, value_str)
+   end do
+   close(input_unit)
 
-   OPEN(input_unit,status='old',file=TRIM(input_file),form='formatted')
-   DO
-      READ(input_unit,'(A)',iostat=ios) line
-      IF(ios.NE.0) EXIT
-      IF(LEN_TRIM(line).EQ.0) CYCLE
-      line = ADJUSTL(line)
-      IF(line(1:1).EQ.'#') CYCLE
-      IF(line(1:1).EQ.'&') THEN
-         IF(myrank.EQ.0) THEN
-            WRITE(*,*) '*** ERROR ***'
-            WRITE(*,*) 'input.dat still uses the old NAMELIST format.'
-            WRITE(*,*) 'Convert it with:'
-            WRITE(*,*) '  etc/convert_namelist_input.py old.dat input.dat'
-         END IF
-         CALL MPI_ABORT(MPI_COMM_WORLD,1,ierr)
-      END IF
-      CALL parse_input_line(line, keyword, value_str)
-      IF(LEN_TRIM(keyword).EQ.0) CYCLE
-      CALL assign_parameter(keyword, value_str)
-   END DO
-   CLOSE(input_unit)
+   call check_parameters
 
    jobno = jobno + myrank
-   WRITE(fo_name2,444) TRIM(ADJUSTL(data_file))//'output', jobno
-   OPEN(output_unit,file=fo_name2,form='formatted')
-   CALL echo_parameters
+   write(fo_name2,'(a,i3.3,a)') trim(adjustl(data_file)) // 'output', jobno, '.dat'
+   open(output_unit, file=fo_name2, form='formatted')
+   call echo_parameters
 
-   IF(myrank.EQ.0) WRITE(*,*) 'Input parameters read successfully'
-444 FORMAT(A,I3.3,'.dat')
-END SUBROUTINE read_input_parameters
+   if (myrank == 0) write(*,*) 'Input parameters read successfully'
+end subroutine read_input_parameters
 !-----------------------------------------------------------------
-SUBROUTINE parse_input_line(line, keyword, value_str)
+subroutine parse_input_line(line, keyword, value_str)
 !-----------------------------------------------------------------
-   CHARACTER(LEN=*),INTENT(IN)  :: line
-   CHARACTER(LEN=*),INTENT(OUT) :: keyword, value_str
-   INTEGER :: eq_pos
+   character(len=*), intent(in)  :: line
+   character(len=*), intent(out) :: keyword, value_str
+   integer :: eq_pos
 
-   eq_pos = INDEX(line,'=')
-   IF(eq_pos.GT.0) THEN
-      keyword   = ADJUSTL(line(1:eq_pos - 1))
-      value_str = ADJUSTL(line(eq_pos + 1:))
-   ELSE
+   eq_pos = index(line, '=')
+   if (eq_pos > 0) then
+      keyword   = adjustl(line(1:eq_pos - 1))
+      value_str = adjustl(line(eq_pos + 1:))
+   else
       keyword   = ''
       value_str = ''
-   END IF
-END SUBROUTINE parse_input_line
+   end if
+end subroutine parse_input_line
 !-----------------------------------------------------------------
-SUBROUTINE assign_parameter(keyword, value_str)
+subroutine assign_parameter(keyword, value_str)
 !-----------------------------------------------------------------
-!  Old NAMELIST-era short names are accepted as aliases.
-   USE sim_common
-   USE mpi_common
-   USE out_common
-   IMPLICIT NONE
-   CHARACTER(LEN=*),INTENT(IN) :: keyword, value_str
-   INTEGER :: ios
+!  Keys are case-insensitive. Old NAMELIST-era short names are accepted
+!  as aliases; the old integer pusher_model / output_radiation values are
+!  translated.
+   use sim_common
+   use mpi_common
+   use out_common
+   implicit none
+   character(len=*), intent(in) :: keyword, value_str
+   integer :: ios, ival
 
-   SELECT CASE (TRIM(keyword))
-   CASE('job_number','jobno')
-      READ(value_str,*,iostat=ios) jobno
-   CASE('max_steps','ksmax')
-      READ(value_str,*,iostat=ios) ksmax
-   CASE('div')
-      READ(value_str,*,iostat=ios) div
-   CASE('div2')
-      READ(value_str,*,iostat=ios) div2
-   CASE('laser_intensity','SL')
-      READ(value_str,*,iostat=ios) SL
-   CASE('electron_energy','Ev')
-      READ(value_str,*,iostat=ios) Ev
-   CASE('laser_wavelength','pw')
-      READ(value_str,*,iostat=ios) pw
-   CASE('pulse_length','pp')
-      READ(value_str,*,iostat=ios) pp
-   CASE('spot_size','sp')
-      READ(value_str,*,iostat=ios) sp
-   CASE('beam_size','alpha')
-      READ(value_str,*,iostat=ios) alpha
-   CASE('electron_number','enum')
-      READ(value_str,*,iostat=ios) enum
-   CASE('energy_bin','bin')
-      READ(value_str,*,iostat=ios) bin
-   CASE('num_shots','shot')
-      READ(value_str,*,iostat=ios) shot
-   CASE('incident_angle','inc_ang')
-      READ(value_str,*,iostat=ios) inc_ang
-   CASE('initial_position','xinit')
-      READ(value_str,*,iostat=ios) xinit
-   CASE('mass_ratio','rmass')
-      READ(value_str,*,iostat=ios) rmass
-   CASE('beam_sigma_x','sigmax')
-      READ(value_str,*,iostat=ios) sigmax
-   CASE('beam_sigma_y','sigmay')
-      READ(value_str,*,iostat=ios) sigmay
-   CASE('beam_sigma_z','sigmaz')
-      READ(value_str,*,iostat=ios) sigmaz
-   CASE('pusher_model','iconR')
-      READ(value_str,*,iostat=ios) iconR
-   CASE('enable_qed','QED')
-      READ(value_str,*,iostat=ios) QED
-   CASE('polarization','ipl')
-      READ(value_str,*,iostat=ios) ipl
-   CASE('pulse_shape','shape')
-      READ(value_str,*,iostat=ios) shape
-   CASE('output_radiation','OutRad')
-      READ(value_str,*,iostat=ios) OutRad
-   CASE('output_pairs','OutPairs')
-      READ(value_str,*,iostat=ios) OutPairs
-   CASE('produce_photons','photons')
-      READ(value_str,*,iostat=ios) photons
-   CASE('load_particles','loadpar')
-      READ(value_str,*,iostat=ios) loadpar
-   CASE('load_seed','loadseed')
-      READ(value_str,*,iostat=ios) loadseed
-   CASE('qed_seed','qedseed')
-      READ(value_str,*,iostat=ios) qedseed
-   CASE('background_field','background')
-      READ(value_str,*,iostat=ios) background
-   CASE DEFAULT
-      IF(myrank.EQ.0)&
-      &WRITE(*,*) 'WARNING: unknown parameter: ', TRIM(keyword)
-   END SELECT
-END SUBROUTINE assign_parameter
+   select case (to_lower(trim(keyword)))
+   case ('job_number', 'jobno')
+      read(value_str,*,iostat=ios) jobno
+   case ('max_steps', 'ksmax')
+      read(value_str,*,iostat=ios) ksmax
+   case ('div')
+      read(value_str,*,iostat=ios) div
+   case ('div2')
+      read(value_str,*,iostat=ios) div2
+   case ('laser_intensity', 'sl')
+      read(value_str,*,iostat=ios) sl
+   case ('electron_energy', 'ev')
+      read(value_str,*,iostat=ios) ev
+   case ('laser_wavelength', 'pw')
+      read(value_str,*,iostat=ios) pw
+   case ('pulse_length', 'pp')
+      read(value_str,*,iostat=ios) pp
+   case ('spot_size', 'sp')
+      read(value_str,*,iostat=ios) sp
+   case ('beam_size', 'alpha')
+      read(value_str,*,iostat=ios) alpha
+   case ('electron_number', 'enum')
+      read(value_str,*,iostat=ios) enum
+   case ('energy_bin', 'bin')
+      read(value_str,*,iostat=ios) bin
+   case ('num_shots', 'shot')
+      read(value_str,*,iostat=ios) shot
+   case ('incident_angle', 'inc_ang')
+      read(value_str,*,iostat=ios) inc_ang
+   case ('initial_position', 'xinit')
+      read(value_str,*,iostat=ios) xinit
+   case ('mass_ratio', 'rmass')
+      read(value_str,*,iostat=ios) rmass
+   case ('beam_sigma_x', 'sigmax')
+      read(value_str,*,iostat=ios) sigmax
+   case ('beam_sigma_y', 'sigmay')
+      read(value_str,*,iostat=ios) sigmay
+   case ('beam_sigma_z', 'sigmaz')
+      read(value_str,*,iostat=ios) sigmaz
+   case ('pusher')
+      read(value_str,*,iostat=ios) pusher
+      pusher = to_lower(pusher)
+   case ('pusher_model', 'iconr')
+      read(value_str,*,iostat=ios) ival
+      select case (ival)
+      case (0) ; pusher = 'lorentz'
+      case (1) ; pusher = 'sokolov'
+      case (2) ; pusher = 'landau_lifshitz'
+      case (3) ; pusher = 'stochastic'
+      case default ; pusher = 'invalid'
+      end select
+   case ('enable_qed', 'qed')
+      read(value_str,*,iostat=ios) qed
+   case ('polarization', 'ipl')
+      read(value_str,*,iostat=ios) ipl
+   case ('pulse_shape', 'shape')
+      read(value_str,*,iostat=ios) shape
+   case ('calculate_radiation', 'output_radiation', 'outrad')
+      calculate_radiation = parse_logical(value_str)
+   case ('output_pairs', 'outpairs')
+      read(value_str,*,iostat=ios) outpairs
+   case ('produce_photons', 'photons')
+      read(value_str,*,iostat=ios) photons
+   case ('load_particles', 'loadpar')
+      read(value_str,*,iostat=ios) loadpar
+   case ('load_seed', 'loadseed')
+      read(value_str,*,iostat=ios) loadseed
+   case ('qed_seed', 'qedseed')
+      read(value_str,*,iostat=ios) qedseed
+   case ('background_field', 'background')
+      read(value_str,*,iostat=ios) background
+   case default
+      if (myrank == 0) write(*,*) 'WARNING: unknown parameter: ', trim(keyword)
+   end select
+end subroutine assign_parameter
 !-----------------------------------------------------------------
-SUBROUTINE echo_parameters
+subroutine check_parameters
+!-----------------------------------------------------------------
+   use sim_common
+   use mpi_common
+   use mpi
+   implicit none
+   select case (trim(pusher))
+   case ('lorentz', 'sokolov', 'landau_lifshitz', 'stochastic')
+   case default
+      if (myrank == 0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) 'Unknown pusher "', trim(pusher), '". Use one of:'
+         write(*,*) '  Lorentz, Sokolov, Landau_Lifshitz, Stochastic'
+      end if
+      call mpi_abort(mpi_comm_world, 1, ierr)
+   end select
+end subroutine check_parameters
+!-----------------------------------------------------------------
+subroutine echo_parameters
 !-----------------------------------------------------------------
 !  Echo the resolved parameter set into the run log (output###.dat).
-   USE sim_common
-   USE out_common
-   IMPLICIT NONE
-   WRITE(output_unit,*) 'Resolved input parameters:'
-   WRITE(output_unit,100) 'job_number', jobno
-   WRITE(output_unit,100) 'max_steps', ksmax
-   WRITE(output_unit,101) 'div', div
-   WRITE(output_unit,101) 'div2', div2
-   WRITE(output_unit,101) 'laser_intensity', SL
-   WRITE(output_unit,101) 'electron_energy', Ev
-   WRITE(output_unit,101) 'laser_wavelength', pw
-   WRITE(output_unit,101) 'pulse_length', pp
-   WRITE(output_unit,101) 'spot_size', sp
-   WRITE(output_unit,101) 'beam_size', alpha
-   WRITE(output_unit,101) 'electron_number', enum
-   WRITE(output_unit,101) 'energy_bin', bin
-   WRITE(output_unit,100) 'num_shots', shot
-   WRITE(output_unit,101) 'incident_angle', inc_ang
-   WRITE(output_unit,101) 'initial_position', xinit
-   WRITE(output_unit,101) 'mass_ratio', rmass
-   WRITE(output_unit,101) 'beam_sigma_x', sigmax
-   WRITE(output_unit,101) 'beam_sigma_y', sigmay
-   WRITE(output_unit,101) 'beam_sigma_z', sigmaz
-   WRITE(output_unit,100) 'pusher_model', iconR
-   WRITE(output_unit,100) 'enable_qed', QED
-   WRITE(output_unit,100) 'polarization', ipl
-   WRITE(output_unit,100) 'pulse_shape', shape
-   WRITE(output_unit,100) 'output_radiation', OutRad
-   WRITE(output_unit,100) 'output_pairs', OutPairs
-   WRITE(output_unit,100) 'produce_photons', photons
-   WRITE(output_unit,100) 'load_particles', loadpar
-   WRITE(output_unit,100) 'load_seed', loadseed
-   WRITE(output_unit,100) 'qed_seed', qedseed
-   WRITE(output_unit,101) 'background_field', background
-100 FORMAT(1X,A20,' = ',I12)
-101 FORMAT(1X,A20,' = ',ES12.4)
-END SUBROUTINE echo_parameters
+   use sim_common
+   use out_common
+   implicit none
+   write(output_unit,*) 'Resolved input parameters:'
+   write(output_unit,100) 'job_number', jobno
+   write(output_unit,100) 'max_steps', ksmax
+   write(output_unit,101) 'div', div
+   write(output_unit,101) 'div2', div2
+   write(output_unit,101) 'laser_intensity', sl
+   write(output_unit,101) 'electron_energy', ev
+   write(output_unit,101) 'laser_wavelength', pw
+   write(output_unit,101) 'pulse_length', pp
+   write(output_unit,101) 'spot_size', sp
+   write(output_unit,101) 'beam_size', alpha
+   write(output_unit,101) 'electron_number', enum
+   write(output_unit,101) 'energy_bin', bin
+   write(output_unit,100) 'num_shots', shot
+   write(output_unit,101) 'incident_angle', inc_ang
+   write(output_unit,101) 'initial_position', xinit
+   write(output_unit,101) 'mass_ratio', rmass
+   write(output_unit,101) 'beam_sigma_x', sigmax
+   write(output_unit,101) 'beam_sigma_y', sigmay
+   write(output_unit,101) 'beam_sigma_z', sigmaz
+   write(output_unit,103) 'pusher', trim(pusher)
+   write(output_unit,100) 'enable_qed', qed
+   write(output_unit,100) 'polarization', ipl
+   write(output_unit,100) 'pulse_shape', shape
+   write(output_unit,102) 'calculate_radiation', calculate_radiation
+   write(output_unit,100) 'output_pairs', outpairs
+   write(output_unit,100) 'produce_photons', photons
+   write(output_unit,100) 'load_particles', loadpar
+   write(output_unit,100) 'load_seed', loadseed
+   write(output_unit,100) 'qed_seed', qedseed
+   write(output_unit,101) 'background_field', background
+100 format(1x,a20,' = ',i12)
+101 format(1x,a20,' = ',es12.4)
+102 format(1x,a20,' = ',l12)
+103 format(1x,a20,' = ',a)
+end subroutine echo_parameters
 !-----------------------------------------------------------------
-SUBROUTINE welcome
+subroutine open_orbit_files
 !-----------------------------------------------------------------
-   USE mpi_common
-   USE sim_common
-   IF(myrank.NE.0) RETURN
-   WRITE(*,*) ' '//achar(27)//'[34m'
-   WRITE(*,*) ' '//achar(27)//'[1m'
-   WRITE(*,*) '       ###L      ########E    #######C      '
-   WRITE(*,*) '      ###L      ########E   ##########C        '
-   WRITE(*,*) '     ###L      ###E       ###C    ###C    '
-   WRITE(*,*) '    ###L      ########E  ###C            '
-   WRITE(*,*) '   ###L      ########E  ###C            '
-   WRITE(*,*) '  ###L      ###E       ###C    ###C    '
-   WRITE(*,*) ' #######L  ########E   ##########C    '
-   WRITE(*,*) '#LASER##  ELECTRON#    COLLISION     '
-   WRITE(*,*) ' '//achar(27)//'[32m'
-   WRITE(*,*) 'Welcome to Laser Electron Collision code (v-2.0.0)'
-   WRITE(*,*) ' '//achar(27)//'[0m'
-   WRITE(*,*) '*****************************************************'
-   WRITE(*,*) "The code is running on", NPROCS, " processors"
-   WRITE(*,*) "                      ", threads, " threads"
-   WRITE(*,*) '*****************************************************'
-   WRITE(*,*)
-   RETURN
-END SUBROUTINE welcome
-END MODULE io_common
+!  orbt<i>q<jobno>.dat for the sampled particles i = 1..7.
+   use out_common
+   implicit none
+   integer :: i
+   do i = 1, n_orbit_files
+      write(fo_name2,'(a,i0,a,i3.3,a)') trim(data_file) // 'orbt', i, 'q', jobno, '.dat'
+      open(orbit_unit_base + i, file=fo_name2, form='formatted', status='replace')
+   end do
+end subroutine open_orbit_files
+!-----------------------------------------------------------------
+subroutine close_orbit_files
+!-----------------------------------------------------------------
+   implicit none
+   integer :: i
+   do i = 1, n_orbit_files
+      close(orbit_unit_base + i)
+   end do
+end subroutine close_orbit_files
+!-----------------------------------------------------------------
+pure function to_lower(str) result(lower)
+!-----------------------------------------------------------------
+   character(len=*), intent(in) :: str
+   character(len=len(str)) :: lower
+   integer :: i, ic
+   lower = str
+   do i = 1, len(str)
+      ic = iachar(str(i:i))
+      if (ic >= iachar('A') .and. ic <= iachar('Z')) lower(i:i) = achar(ic + 32)
+   end do
+end function to_lower
+!-----------------------------------------------------------------
+function parse_logical(value_str) result(flag)
+!-----------------------------------------------------------------
+!  Accepts true/false, .true./.false., t/f and 1/0 (old integer flags).
+   use mpi_common, only: myrank
+   character(len=*), intent(in) :: value_str
+   logical :: flag
+   character(len=len(value_str)) :: word
+   integer :: ios, ival
+
+   read(value_str,*,iostat=ios) word
+   word = to_lower(word)
+   select case (trim(word))
+   case ('true', '.true.', 't', '1')
+      flag = .true.
+   case ('false', '.false.', 'f', '0')
+      flag = .false.
+   case default
+      read(word,*,iostat=ios) ival
+      flag = (ios == 0 .and. ival /= 0)
+      if (ios /= 0 .and. myrank == 0) &
+         write(*,*) 'WARNING: cannot read logical value "', trim(value_str), '"; using false'
+   end select
+end function parse_logical
+!-----------------------------------------------------------------
+subroutine welcome
+!-----------------------------------------------------------------
+   use mpi_common
+   use sim_common
+   implicit none
+   if (myrank /= 0) return
+   write(*,*) ' '//achar(27)//'[34m'
+   write(*,*) ' '//achar(27)//'[1m'
+   write(*,*) '       ###L      ########E    #######C      '
+   write(*,*) '      ###L      ########E   ##########C        '
+   write(*,*) '     ###L      ###E       ###C    ###C    '
+   write(*,*) '    ###L      ########E  ###C            '
+   write(*,*) '   ###L      ########E  ###C            '
+   write(*,*) '  ###L      ###E       ###C    ###C    '
+   write(*,*) ' #######L  ########E   ##########C    '
+   write(*,*) '#LASER##  ELECTRON#    COLLISION     '
+   write(*,*) ' '//achar(27)//'[32m'
+   write(*,*) 'Welcome to Laser Electron Collision code (v-2.0.0)'
+   write(*,*) ' '//achar(27)//'[0m'
+   write(*,*) '*****************************************************'
+   write(*,*) "The code is running on", nprocs, " processors"
+   write(*,*) "                      ", threads, " threads"
+   write(*,*) '*****************************************************'
+   write(*,*)
+end subroutine welcome
+end module io_common

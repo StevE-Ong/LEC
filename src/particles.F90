@@ -1,30 +1,30 @@
-MODULE P_common
-   USE constants_common
-   TYPE particle
-      REAL(dp),DIMENSION(3) :: momentum
-      REAL(dp),DIMENSION(3) :: position
-      REAL(dp) :: weight
-      TYPE(particle),POINTER :: next, prev
-      REAL(dp) :: energy
-   END TYPE particle
+module p_common
+   use constants_common
+   type particle
+      real(dp),dimension(3) :: momentum
+      real(dp),dimension(3) :: position
+      real(dp) :: weight
+      type(particle),pointer :: next, prev
+      real(dp) :: energy
+   end type particle
 
-   TYPE particle_list
-      TYPE(particle),POINTER :: head
-      TYPE(particle),POINTER :: tail
-      INTEGER :: count
-      INTEGER :: id_update
-      TYPE(particle_list),POINTER :: next, prev
-   END TYPE particle_list
+   type particle_list
+      type(particle),pointer :: head
+      type(particle),pointer :: tail
+      integer :: count
+      integer :: id_update
+      type(particle_list),pointer :: next, prev
+   end type particle_list
 
-   TYPE particle_species
-      CHARACTER(LEN=10) :: name
-      TYPE(particle_species),POINTER :: next, prev
-      REAL(dp) :: mass, charge, weight
-      INTEGER :: count
-      TYPE(particle_list) :: attached_list
-   END TYPE particle_species
+   type particle_species
+      character(len=10) :: name
+      type(particle_species),pointer :: next, prev
+      real(dp) :: mass, charge, weight
+      integer :: count
+      type(particle_list) :: attached_list
+   end type particle_species
 
-   CHARACTER(LEN=20) :: photon_species
-   TYPE(particle_species), DIMENSION(:), POINTER :: species_list => NULL()
+   character(len=20) :: photon_species
+   type(particle_species), dimension(:), pointer :: species_list => null()
 
-END MODULE P_common
+end module p_common

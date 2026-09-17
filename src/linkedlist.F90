@@ -1,103 +1,103 @@
-MODULE partlist
-   USE P_common
-   IMPLICIT NONE
-   SAVE
-CONTAINS
+module partlist
+   use p_common
+   implicit none
+   save
+contains
 !---------------------------------------------
-   SUBROUTINE create(new_particle)
+   subroutine create(new_particle)
 !---------------------------------------------
-      USE P_common
-      TYPE(particle),POINTER :: new_particle
+      use p_common
+      type(particle),pointer :: new_particle
 
-      ALLOCATE(new_particle)
+      allocate(new_particle)
       new_particle%momentum = 0.d0
       new_particle%position = 0.d0
       new_particle%weight = 0.d0
 
-   END SUBROUTINE create
+   end subroutine create
 !--------------------------------------------------
-   SUBROUTINE add_to_list(partlist,new_particle)
+   subroutine add_to_list(partlist,new_particle)
 !--------------------------------------------------
-      USE P_common
-      TYPE(particle_list), INTENT(INOUT) :: partlist
-      TYPE(particle), POINTER :: new_particle
+      use p_common
+      type(particle_list), intent(inout) :: partlist
+      type(particle), pointer :: new_particle
 
-      IF (.NOT. ASSOCIATED(new_particle)) RETURN
-      NULLIFY(new_particle%next, new_particle%prev)
+      if (.not. associated(new_particle)) return
+      nullify(new_particle%next, new_particle%prev)
 
       ! Add particle count
       partlist%count = partlist%count + 1
       partlist%id_update = 1
-      IF(.NOT. ASSOCIATED(partlist%tail)) THEN
+      if(.not. associated(partlist%tail)) then
          ! partlist is empty
          partlist%head => new_particle
          partlist%tail => new_particle
-         RETURN
-      END IF
+         return
+      end if
 
       partlist%tail%next => new_particle
       new_particle%prev => partlist%tail
-      NULLIFY(new_particle%next)
+      nullify(new_particle%next)
       partlist%tail => new_particle
 
-   END SUBROUTINE add_to_list
-END MODULE partlist
+   end subroutine add_to_list
+end module partlist
 !--------------------------------------------------
-SUBROUTINE create_photon(photon_weight)
+subroutine create_photon(photon_weight)
 !--------------------------------------------------
-   USE sim_common
-   USE mpi_common
-   USE R_common
-   USE P_common
-   USE partlist
-   IMPLICIT NONE
-   REAL(dp),INTENT(IN) :: photon_weight
-   TYPE(particle),POINTER :: new_photon
+   use sim_common
+   use mpi_common
+   use r_common
+   use p_common
+   use partlist
+   implicit none
+   real(dp),intent(in) :: photon_weight
+   type(particle),pointer :: new_photon
 
-   CALL create(new_photon)
-   new_photon%position(1) = Xe
-   new_photon%position(2) = Ye
-   new_photon%position(3) = Ze
-   new_photon%momentum(1) = Vx0*ENN
-   new_photon%momentum(2) = Vy0*ENN
-   new_photon%momentum(3) = Vz0*ENN
-   new_photon%energy = ENN*ENE0
+   call create(new_photon)
+   new_photon%position(1) = xe
+   new_photon%position(2) = ye
+   new_photon%position(3) = ze
+   new_photon%momentum(1) = vx0*enn
+   new_photon%momentum(2) = vy0*enn
+   new_photon%momentum(3) = vz0*enn
+   new_photon%energy = enn*ene0
    new_photon%weight = photon_weight
-   CALL add_to_list(species_list(1)%attached_list&
+   call add_to_list(species_list(1)%attached_list&
    &,new_photon)
 !      IF(myrank.EQ.0) WRITE(*,*) species_list(1)%attached_list
-END SUBROUTINE create_photon
+end subroutine create_photon
 !--------------------------------------
-SUBROUTINE push_photons
+subroutine push_photons
 !--------------------------------------
-   USE io_common
-   USE P_common
-   USE sim_common
-   USE out_common
-   IMPLICIT NONE
+   use io_common
+   use p_common
+   use sim_common
+   use out_common
+   implicit none
 
-   REAL(dp) :: delta_x, delta_y, delta_z,photon_x,photon_y
-   TYPE(particle), POINTER :: current
-   REAL(dp) :: current_energy, dtfac, fac
+   real(dp) :: delta_x, delta_y, delta_z,photon_x,photon_y
+   type(particle), pointer :: current
+   real(dp) :: current_energy, dtfac, fac
 
-   WRITE(fo_name2,444) TRIM(data_file)//'photon',jobno
-   OPEN(pair_unit,file=fo_name2,form='formatted')
+   write(fo_name2,444) trim(data_file)//'photon',jobno
+   open(pair_unit,file=fo_name2,form='formatted')
 
 !      ! set current to point to head of list
    current => species_list(1)%attached_list%head
 
    ! loop over photons
-   DO WHILE(ASSOCIATED(current))
+   do while(associated(current))
 
       ! Note that this is the energy of a single REAL particle in the
       ! pseudoparticle, NOT the energy of the pseudoparticle
       current_energy = current%energy
 
       fac = dt
-      TT = dsqrt(Vx**2+Vy**2+Vz**2)
-      delta_x = Vx/TT*fac
-      delta_y = Vy/TT*fac
-      delta_z = Vz/TT*fac
+      tt = dsqrt(vx**2+vy**2+vz**2)
+      delta_x = vx/tt*fac
+      delta_y = vy/tt*fac
+      delta_z = vz/tt*fac
       current%position(1) = current%position(1) + delta_x
       current%position(2) = current%position(2) + delta_y
       current%position(3) = current%position(3) + delta_z
@@ -105,14 +105,14 @@ SUBROUTINE push_photons
       photon_x = current%position(1)
       photon_y = current%position(2)
 
-      IF(MOD(kstep,ksout).EQ.0) THEN
-         WRITE(pair_unit,666) photon_x*Rx, photon_y*Rx
-      END IF
+      if(mod(kstep,ksout).eq.0) then
+         write(pair_unit,666) photon_x*rx, photon_y*rx
+      end if
       current => current%next
-   END DO
+   end do
 
 
 
-444 format(A,I3.3,'.dat')
-666 format(11(E16.6,1X))
-END SUBROUTINE push_photons
+444 format(a,i3.3,'.dat')
+666 format(11(e16.6,1x))
+end subroutine push_photons

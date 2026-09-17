@@ -1,147 +1,113 @@
-PROGRAM main
-   USE random_common
-   USE sim_common
-   USE mpi_common
-   USE R_common
-   USE out_common
-   USE omp_lib
-   USE P_common
-   USE io_common
-   USE setup_common
-   USE pusher_common
-   USE radiation_common
-   USE pairs_common
-   USE diagnostic_common
-   USE mpi
-   IMPLICIT NONE
+program main
+   use random_common
+   use sim_common
+   use mpi_common
+   use r_common
+   use out_common
+   use omp_lib
+   use p_common
+   use io_common
+   use setup_common
+   use pusher_common
+   use radiation_common
+   use pairs_common
+   use diagnostic_common
+   use mpi
+   implicit none
 
-   CALL system_clock(tmall0)
-   CALL MPI_INIT(IERR)
-   CALL MPI_COMM_SIZE(MPI_COMM_WORLD,NPROCS,IERR)
-   CALL MPI_COMM_RANK(MPI_COMM_WORLD,MYRANK,IERR)    !initialize MPI
+   call system_clock(tmall0)
+   call mpi_init(ierr)
+   call mpi_comm_size(mpi_comm_world, nprocs, ierr)
+   call mpi_comm_rank(mpi_comm_world, myrank, ierr)
 
    tmove = 0 ; tcurr = 0 ; trdct = 0
    tmall = 0 ; tinit = 0
 
-   PI = 4.D0*DATAN(1.D0)
-   PI2 = PI*2.D0
+   pi = 4.d0*datan(1.d0)
+   pi2 = pi*2.d0
 
-   CALL set_default_parameters
-   CALL read_input_parameters
+   call set_default_parameters
+   call read_input_parameters
 
-   WRITE(output_unit,*) "Check OpenMP"
+   write(output_unit,*) "Check OpenMP"
 !$omp parallel
    threads = omp_get_num_threads()
-!$omp END parallel
-   WRITE(output_unit,*) "total number of threads=",threads
+!$omp end parallel
+   write(output_unit,*) "total number of threads=", threads
 
-   CALL welcome
-   CALL setprm       ! PARAMETER setup
+   call welcome
+   call setprm
 
-   CALL system_clock(tinit0)
-
-   CALL setbeam
-
-   WRITE(fo_name2,444) TRIM(data_file)//'orbt1q', jobno
-   OPEN (orbit_unit_base + 1,file=fo_name2,form='formatted',status='REPLACE')
-   WRITE(fo_name2,444) TRIM(data_file)//'orbt2q', jobno
-   OPEN (orbit_unit_base + 2,file=fo_name2,form='formatted',status='REPLACE')
-   WRITE(fo_name2,444) TRIM(data_file)//'orbt3q', jobno
-   OPEN (orbit_unit_base + 3,file=fo_name2,form='formatted',status='REPLACE')
-   WRITE(fo_name2,444) TRIM(data_file)//'orbt4q', jobno
-   OPEN (orbit_unit_base + 4,file=fo_name2,form='formatted',status='REPLACE')
-   WRITE(fo_name2,444) TRIM(data_file)//'orbt5q', jobno
-   OPEN (orbit_unit_base + 5,file=fo_name2,form='formatted',status='REPLACE')
-   WRITE(fo_name2,444) TRIM(data_file)//'orbt6q', jobno
-   OPEN (orbit_unit_base + 6,file=fo_name2,form='formatted',status='REPLACE')
-   WRITE(fo_name2,444) TRIM(data_file)//'orbt7q', jobno
-   OPEN (orbit_unit_base + 7,file=fo_name2,form='formatted',status='REPLACE')
-   CALL system_clock(tinit)
+   call system_clock(tinit0)
+   call setbeam
+   call open_orbit_files
+   call system_clock(tinit)
    tinit = tinit - tinit0
 
-!     orbit calculation
+   ! time loop
+   t = -wp*xinit
+   do kstep = 1, ksmax
+      t = t + dt
+      call system_clock(tmove0)
 
-   T = -wp*xinit
-   kstep = 0
+      select case (trim(pusher))
+      case ('lorentz')
+         call lorentz
+      case ('sokolov')
+         call sokolov
+      case ('landau_lifshitz')
+         call landau_lifshitz
+      case ('stochastic')
+         call qedemmit
+      end select
 
-1000 CONTINUE
-   KSTEP = KSTEP + 1
-   T = T + dt
-   CALL system_clock(tmove0)
+      call outorbit
+      call system_clock(tmove1)
+      tmove = tmove + (tmove1 - tmove0)
 
-   IF(iconR.EQ.0) CALL Lorentz           ! Lorentz force
+      if (calculate_radiation) call outphtn
 
-   IF(iconR.EQ.1) CALL Sokolov           ! Sokolov
+      if (alpha > 0.d0) then
+         if (mod(kstep, ksout) == 0) call avgene
+         if (kstep == ksmax) then
+            call histogram
+            call histogram2d
+         end if
+      end if
 
-   IF(iconR.EQ.2) CALL Landau_Lifshitz   ! Landau-Lifshitz
+      if (mod(kstep, 1000) == 0 .and. myrank == 0) &
+         write(*,*) "Iteration =", kstep, "; Time step =", rt*kstep
+   end do
+   ! Post-processing below tests kstep == ksmax (the do variable is ksmax+1 here).
+   kstep = ksmax
 
-   IF(iconR.EQ.3) CALL qedemmit        ! Stochastic
+   call close_orbit_files
+   deallocate(re, rh)
 
-   CALL outorbit                               ! Output extracted electron orbit
+   if (calculate_radiation) then
+      if (trim(pusher) == 'stochastic') then
+         call photon_his
+      else
+         call radiation
+      end if
+      deallocate(phtn)
+   end if
 
-   CALL system_clock(tmove1)
-   tmove = tmove + (tmove1 - tmove0)
+   if (outpairs == 1) call pairs
 
-   IF(OutRad.EQ.1) CALL outphtn          ! Store data for emission calculation
+   deallocate(wight0, wight)
 
-   IF((MOD(kstep,ksout).EQ.0)&
-   &.AND.(alpha.GT.0.d0)  ) CALL avgene ! Calculate average energy
-
-   IF((MOD(kstep,ksmax).EQ.0)&
-   &.AND.(alpha.GT.0.d0)  ) CALL histogram
-
-   IF((MOD(kstep,ksmax).EQ.0)&
-   &.AND.(alpha.GT.0.d0)  ) CALL histogram2d
-
-   IF((MOD(kstep,1000).EQ.0)&
-   &.AND.(myrank.EQ.0))&
-   &WRITE(*,*) "Iteration =", kstep,"; Time step =", Rt*kstep
-
-   IF(kstep.GE.ksmax) GO TO 2500
-   GO TO 1000                                           ! END time loop
-
-   CLOSE(orbit_unit_base + 1) ; CLOSE(orbit_unit_base + 2) ; CLOSE(orbit_unit_base + 3)
-   CLOSE(orbit_unit_base + 4) ; CLOSE(orbit_unit_base + 5) ; CLOSE(orbit_unit_base + 6)
-   CLOSE(orbit_unit_base + 7) ;       CLOSE(avgene_unit)
-
-2500 CONTINUE
-   DEALLOCATE(RE,RH)
-
-   IF(OutRad.EQ.1) THEN
-      IF(iconR.EQ.3) THEN
-         CALL photon_his
-      ELSE
-         CALL radiation
-      END IF
-      DEALLOCATE(phtn)
-   END IF
-
-   IF(OutPairs.EQ.1) CALL pairs
-
-   DEALLOCATE(wight0,wight)
-
-333 FORMAT(A,I2.2,'_',I2.2,'.dat')
-444 FORMAT(A,I3.3,'.dat')
-555 FORMAT(A,I2.2,'_',I2.2,'_',I2.2,'.dat')
-666 FORMAT(11(E16.6,1X))
-
-9999 CONTINUE
-
-   CALL system_clock(tmall,t_rate,t_max)
+   call system_clock(tmall, t_rate, t_max)
    tmall = tmall - tmall0
-   WRITE(output_unit,*) "all      :", DBLE(tmall)/DBLE(t_rate)
-   WRITE(output_unit,*) "initc    :", DBLE(tinit)/DBLE(t_rate)
-   WRITE(output_unit,*) "pmove    :", DBLE(tmove)/DBLE(t_rate)
-   WRITE(output_unit,*) "rad      :", DBLE(tcurr)/DBLE(t_rate)
-   WRITE(output_unit,*) "reduction(rad):", DBLE(trdct)/DBLE(t_rate)
-   WRITE(output_unit,*) "others   :", DBLE(tmall - tinit - tmove - tcurr&
-   &-trdct)/DBLE(t_rate)
-   CLOSE(output_unit)
-   CALL MPI_FINALIZE(IERR)
+   write(output_unit,*) "all      :", dble(tmall)/dble(t_rate)
+   write(output_unit,*) "initc    :", dble(tinit)/dble(t_rate)
+   write(output_unit,*) "pmove    :", dble(tmove)/dble(t_rate)
+   write(output_unit,*) "rad      :", dble(tcurr)/dble(t_rate)
+   write(output_unit,*) "reduction(rad):", dble(trdct)/dble(t_rate)
+   write(output_unit,*) "others   :", dble(tmall - tinit - tmove - tcurr - trdct)/dble(t_rate)
+   close(output_unit)
+   call mpi_finalize(ierr)
 
-   IF(myrank.EQ.0)&
-   &WRITE(*,*)&
-   &"Final runtime =", tmall/t_rate, "seconds"
+   if (myrank == 0) write(*,*) "Final runtime =", tmall/t_rate, "seconds"
 
-   STOP
-END PROGRAM main
+end program main

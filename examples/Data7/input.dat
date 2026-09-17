@@ -29,9 +29,9 @@ beam_sigma_y     = 0.01d0
 beam_sigma_z     = 0.01d0
 
 # --- Physical processes ---
-pusher_model     = 3           # 0 Lorentz, 1 Sokolov, 2 reduced LL, 3 stochastic
+pusher           = Stochastic # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
 enable_qed       = 3
 polarization     = 0           # 0 linear, 1 circular
 pulse_shape      = 0           # 0 Gaussian, 1 paraxial 5th order
-output_radiation = 1
+calculate_radiation = true
 output_pairs     = 1

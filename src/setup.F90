@@ -1,147 +1,148 @@
-MODULE setup_common
-   USE io_common
-   USE constants_common
-   IMPLICIT NONE
-CONTAINS
+module setup_common
+   use io_common
+   use constants_common
+   implicit none
+contains
 !----------------------
-SUBROUTINE setprm
+subroutine setprm
 !----------------------
-   USE random_common
-   USE sim_common
-   USE mpi_common
-   USE R_common
-   USE out_common
-   USE omp_lib
-   USE mpi
-   IMPLICIT NONE
-   CHARACTER(LEN=9) :: qed_file = 'vac11.dat'
-   CHARACTER(LEN=512) :: table_location
-   CHARACTER(LEN=512) :: table_dir
+   use random_common
+   use sim_common
+   use mpi_common
+   use r_common
+   use out_common
+   use omp_lib
+   use mpi
+   implicit none
+   character(len=9) :: qed_file = 'vac11.dat'
+   character(len=512) :: table_location
+   character(len=512) :: table_dir
 
-   VL = 3.d0*1.0d8              ! light speed           [m/s]
-   EL = 2.74d0*1.0d3*dsqrt(SL)  ! peak electric field   [V/m]
-   BL = 9.28d0*1.0d-2*dsqrt(SL) ! peak magnetic field   [Gauss]
-   Rm = 1.7d0*1.0d1/BL          ! typical Larmor radius [m]
-   Rd1 = Rm/div                 ! grid size             [m]
-   Rd2 = pw/div2
-   Rd = MIN(Rd1,Rd2)
-   Rx = Rm                      ! unit scale            [m]
-   Rt = 0.5d0*Rd/VL             ! time step             [s]
-   Rt2 = Rt*div                 ! unit time             [s]
-   dx = DBLE(1.d0/div)*Rd/Rd1   ! normalized grid size
+   vl = 3.d0*1.0d8              ! light speed           [m/s]
+   el = 2.74d0*1.0d3*dsqrt(sl)  ! peak electric field   [V/m]
+   bl = 9.28d0*1.0d-2*dsqrt(sl) ! peak magnetic field   [Gauss]
+   rm = 1.7d0*1.0d1/bl          ! typical Larmor radius [m]
+   rd1 = rm/div                 ! grid size             [m]
+   rd2 = pw/div2
+   rd = min(rd1,rd2)
+   rx = rm                      ! unit scale            [m]
+   rt = 0.5d0*rd/vl             ! time step             [s]
+   rt2 = rt*div                 ! unit time             [s]
+   dx = dble(1.d0/div)*rd/rd1   ! normalized grid size
    dt = 0.5d0*dx                ! normalized time step
-   Em = Ev/(0.511d6*rmass)      ! nomalized beam energy
-   Vx = dsqrt((Em + 1.d0)**2 - 1.d0)! normalized 4 - velocity (+x)
-   Wx = Vx/(Em + 1.d0)          ! normalized 3 - velocity (+x)
-   Vy = 0.d0                    ! normalized 4 - velocity (+y)
-   Vz = 0.d0                    ! normalized 4 - velocity (+z)
-   ppt = pp/VL
-   ww = pw/Rd*dx                ! normalized wavelength
+   em = ev/(0.511d6*rmass)      ! nomalized beam energy
+   vx = dsqrt((em + 1.d0)**2 - 1.d0)! normalized 4 - velocity (+x)
+   wx = vx/(em + 1.d0)          ! normalized 3 - velocity (+x)
+   vy = 0.d0                    ! normalized 4 - velocity (+y)
+   vz = 0.d0                    ! normalized 4 - velocity (+z)
+   ppt = pp/vl
+   ww = pw/rd*dx                ! normalized wavelength
    wk = pi2/ww                  ! normalized wave number
-   wp = pp/Rd*dx                ! normalized pulse length
-   ws = sp/Rd*dx                ! normalized waist radius
+   wp = pp/rd*dx                ! normalized pulse length
+   ws = sp/rd*dx                ! normalized waist radius
    wpi = 1.d0/wp
    wsi = 1.d0/ws
    pin = bin/(0.511d6*rmass)    ! normalized bin size
-   rin = Em/emitgrid            ! reference bin size
-   wb = alpha/Rd*dx             ! normalized transverse beam size
-   PQM = -1.d0/rmass
+   rin = em/emitgrid            ! reference bin size
+   wb = alpha/rd*dx             ! normalized transverse beam size
+   pqm = -1.d0/rmass
 
-   IF(loadpar.NE.0) use_load_particle = .TRUE.
-   IF(loadseed.NE.0) use_load_seed = .TRUE.
-   IF(qedseed.NE.0) use_qed_seed = .TRUE.
-   IF(background.NE.0) use_background_field = .TRUE.
-   IF(photons.NE.0) produce_photon = .TRUE.
+   if(loadpar.ne.0) use_load_particle = .true.
+   if(loadseed.ne.0) use_load_seed = .true.
+   if(qedseed.ne.0) use_qed_seed = .true.
+   if(background.ne.0) use_background_field = .true.
+   if(photons.ne.0) produce_photon = .true.
 
-   WRITE(output_unit,*) " "
-   WRITE(output_unit,*) "Parameters for pulse laser"
-   WRITE(output_unit,*) " "
-   IF(ipl.EQ.0) THEN
-      WRITE(output_unit,*) "Laser polarization: linear"
+   write(output_unit,*) " "
+   write(output_unit,*) "Parameters for pulse laser"
+   write(output_unit,*) " "
+   if(ipl.eq.0) then
+      write(output_unit,*) "Laser polarization: linear"
       polar = 0.d0
-   ELSE
-      WRITE(output_unit,*) "Laser polarization: circular"
+   else
+      write(output_unit,*) "Laser polarization: circular"
       polar = 1.d0
-   END IF
-   WRITE(output_unit,*) " "
-   IF(shape.EQ.0) WRITE(output_unit,*) "0th order Gaussian beam"
-   IF(shape.EQ.1) WRITE(output_unit,*) "5th order Paraxial approximation"
-   WRITE(output_unit,*) " "
-   WRITE(output_unit,*) "Laser Intensity           [W/cm2]", SL
-   WRITE(output_unit,*) "Peak electric field         [V/m]", EL
-   WRITE(output_unit,*) "Peak magnetic field       [Gauss]", BL
-   WRITE(output_unit,*) "Larmor radius for light speed [m]", Rm
-   WRITE(output_unit,*) "laser wavelength              [m]", pw
-   WRITE(output_unit,*) "pulse length                  [m]", pp
-   WRITE(output_unit,*) "pulse duration                [s]", ppt
-   WRITE(output_unit,*) "pulse duration (FWHM)         [s]", ppt*1.1774d0
-   WRITE(output_unit,*) "waist radius (1/e2)           [m]", sp
+   end if
+   write(output_unit,*) " "
+   if(shape.eq.0) write(output_unit,*) "0th order Gaussian beam"
+   if(shape.eq.1) write(output_unit,*) "5th order Paraxial approximation"
+   write(output_unit,*) " "
+   write(output_unit,*) "Laser Intensity           [W/cm2]", sl
+   write(output_unit,*) "Peak electric field         [V/m]", el
+   write(output_unit,*) "Peak magnetic field       [Gauss]", bl
+   write(output_unit,*) "Larmor radius for light speed [m]", rm
+   write(output_unit,*) "laser wavelength              [m]", pw
+   write(output_unit,*) "pulse length                  [m]", pp
+   write(output_unit,*) "pulse duration                [s]", ppt
+   write(output_unit,*) "pulse duration (FWHM)         [s]", ppt*1.1774d0
+   write(output_unit,*) "waist radius (1/e2)           [m]", sp
 
-   IF(use_load_particle) THEN
-      WRITE(output_unit,*) "Load particles from: load_particle.dat"
+   if(use_load_particle) then
+      write(output_unit,*) "Load particles from: load_particle.dat"
       sigmax = 0.d0 ; sigmay = 0.d0 ; sigmaz = 0.d0
-      GO TO 5555
-   END IF
-   WRITE(output_unit,*) " "
-   WRITE(output_unit,*) "Parameters for electron beam"
-   WRITE(output_unit,*) "initial kinetic energy [eV]", Ev
-   WRITE(output_unit,*) "initital momentum    [p/mc]", Vx
-   WRITE(output_unit,*) "initital 3 - velocity [v/c]", Wx
-   IF(alpha.GT.0) THEN
-      WRITE(output_unit,*) "momentum spread x [%]", sigmax*100
-      WRITE(output_unit,*) "momentum spread y [%]", sigmay*100
-      WRITE(output_unit,*) "momentum spread z [%]", sigmaz*100
-   END IF
-   WRITE(output_unit,*) "number of shot",shot
-5555 CONTINUE
-   WRITE(output_unit,*) " "
-   WRITE(output_unit,*) "Parameters for computation"
-   WRITE(output_unit,*) " "
-   WRITE(output_unit,*) "Larmor radius/grid separation      ", div
-   WRITE(output_unit,*) "Laser wavelength/grid separation   ", div2
-   WRITE(output_unit,*) "grid separation,Rd1,Rd2         [m]", Rd1, Rd2
-   WRITE(output_unit,*) "grid separation,Rd=MIN(Rd1,Rd2) [m]", Rd
-   WRITE(output_unit,*) "physical time step interval     [s]", Rt
-   WRITE(output_unit,*) "physical unit time              [s]", Rt2
-   WRITE(output_unit,*) "energy bin size of spectrum    [eV]", bin
+      go to 5555
+   end if
+   write(output_unit,*) " "
+   write(output_unit,*) "Parameters for electron beam"
+   write(output_unit,*) "initial kinetic energy [eV]", ev
+   write(output_unit,*) "initital momentum    [p/mc]", vx
+   write(output_unit,*) "initital 3 - velocity [v/c]", wx
+   if(alpha.gt.0) then
+      write(output_unit,*) "momentum spread x [%]", sigmax*100
+      write(output_unit,*) "momentum spread y [%]", sigmay*100
+      write(output_unit,*) "momentum spread z [%]", sigmaz*100
+   end if
+   write(output_unit,*) "number of shot",shot
+5555 continue
+   write(output_unit,*) " "
+   write(output_unit,*) "Parameters for computation"
+   write(output_unit,*) " "
+   write(output_unit,*) "Larmor radius/grid separation      ", div
+   write(output_unit,*) "Laser wavelength/grid separation   ", div2
+   write(output_unit,*) "grid separation,Rd1,Rd2         [m]", rd1, rd2
+   write(output_unit,*) "grid separation,Rd=MIN(Rd1,Rd2) [m]", rd
+   write(output_unit,*) "physical time step interval     [s]", rt
+   write(output_unit,*) "physical unit time              [s]", rt2
+   write(output_unit,*) "energy bin size of spectrum    [eV]", bin
 
    palf = 6.2d-24
-   alf  = palf*dt/Rt
+   alf  = palf*dt/rt
    alf2 = alf*137.d0*9.d0/4.d0
-   comp = palf*137.d0*VL*3.d0*PI
-   WRITE(output_unit,*) "coefficient for radiation [s]", palf
-   WRITE(output_unit,*) "Compton wavelength        [m]", comp
-   IF(iconR.EQ.0) THEN
-      WRITE(output_unit,*) " "
-      WRITE(output_unit,*) "Particle pusher: Lorentz"
-      WRITE(output_unit,*) " "
-   ELSE IF(iconR.EQ.1) THEN
-      WRITE(output_unit,*) " "
-      WRITE(output_unit,*) "Particle pusher: Sokolov"
-      IF(QED.EQ.1) WRITE(output_unit,*) "QED_assisted"
-   ELSE IF(iconR.EQ.2) THEN
-      WRITE(output_unit,*) " "
-      WRITE(output_unit,*) "Particle pusher: reduced Landau Lifshitz"
-      IF(QED.EQ.1) WRITE(output_unit,*) "QED_assisted"
-   ELSE IF(iconR.EQ.3) THEN
-      WRITE(output_unit,*) " "
-      WRITE(output_unit,*) "Particle pusher: Lorentz"
-      WRITE(output_unit,*) "        USE QED: Stochastic"
-   END IF
+   comp = palf*137.d0*vl*3.d0*pi
+   write(output_unit,*) "coefficient for radiation [s]", palf
+   write(output_unit,*) "Compton wavelength        [m]", comp
+   select case (trim(pusher))
+   case ('lorentz')
+      write(output_unit,*) " "
+      write(output_unit,*) "Particle pusher: Lorentz"
+      write(output_unit,*) " "
+   case ('sokolov')
+      write(output_unit,*) " "
+      write(output_unit,*) "Particle pusher: Sokolov"
+      if (qed == 1) write(output_unit,*) "QED_assisted"
+   case ('landau_lifshitz')
+      write(output_unit,*) " "
+      write(output_unit,*) "Particle pusher: reduced Landau Lifshitz"
+      if (qed == 1) write(output_unit,*) "QED_assisted"
+   case ('stochastic')
+      write(output_unit,*) " "
+      write(output_unit,*) "Particle pusher: Lorentz"
+      write(output_unit,*) "        USE QED: Stochastic"
+   end select
 
-   IF(QED.EQ.0)  WRITE(output_unit,*) "Classical"
-   WRITE(output_unit,*) " "
+   if(qed.eq.0)  write(output_unit,*) "Classical"
+   write(output_unit,*) " "
 
-   WRITE(output_unit,*) "max time step",ksmax
+   write(output_unit,*) "max time step",ksmax
    ksout = 1
-   ksoutP = 1
-   IF(ksmax.GE.10000) ksout = ksmax/10000
-   IF(ksmax.GE.1000000) ksoutP = ksmax/1000000
-   Pksout = DBLE(ksoutP)
+   ksoutp = 1
+   if(ksmax.ge.10000) ksout = ksmax/10000
+   if(ksmax.ge.1000000) ksoutp = ksmax/1000000
+   pksout = dble(ksoutp)
 !     Setup for theoretical cross sections
 
-   EmaxV = 1000.d0
-   we0 = (log(EmaxV) - log(0.001d0))/199.0
+   emaxv = 1000.d0
+   we0 = (log(emaxv) - log(0.001d0))/199.0
    we0i = 1.d0/we0
 
 !     radiation & pair production in strong-field
@@ -159,352 +160,352 @@ SUBROUTINE setprm
 !       1. $LEC_TABLE_DIR/vac11.dat   (environment variable)
 !       2. <data_dir>/TABLE/vac11.dat (run directory)
 !       3. ./TABLE/vac11.dat          (current working directory)
-   CALL get_environment_variable('LEC_TABLE_DIR', table_dir)
-   IF(LEN_TRIM(table_dir).GT.0) THEN
-      table_location = TRIM(table_dir)//'/'//TRIM(ADJUSTL(qed_file))
-      INQUIRE(file=TRIM(table_location),exist=exists)
-   ELSE
-      exists = .FALSE.
-   END IF
-   IF(.NOT.exists) THEN
-      table_location = TRIM(ADJUSTL(data_dir))//'/TABLE/'&
-      &//TRIM(ADJUSTL(qed_file))
-      INQUIRE(file=TRIM(table_location),exist=exists)
-   END IF
-   IF(.NOT.exists) THEN
-      CALL getcwd(cwd)
-      table_location = TRIM(cwd)//'/TABLE/'//TRIM(ADJUSTL(qed_file))
-      INQUIRE(file=TRIM(table_location),exist=exists)
-   END IF
+   call get_environment_variable('LEC_TABLE_DIR', table_dir)
+   if(len_trim(table_dir).gt.0) then
+      table_location = trim(table_dir)//'/'//trim(adjustl(qed_file))
+      inquire(file=trim(table_location),exist=exists)
+   else
+      exists = .false.
+   end if
+   if(.not.exists) then
+      table_location = trim(adjustl(data_dir))//'/TABLE/'&
+      &//trim(adjustl(qed_file))
+      inquire(file=trim(table_location),exist=exists)
+   end if
+   if(.not.exists) then
+      call getcwd(cwd)
+      table_location = trim(cwd)//'/TABLE/'//trim(adjustl(qed_file))
+      inquire(file=trim(table_location),exist=exists)
+   end if
 
-   IF(.NOT.exists) THEN
-      IF(myrank.EQ.0) THEN
-         WRITE(*,*) '*** ERROR ***'
-         WRITE(*,*) 'Unable to find the QED table ', TRIM(qed_file)
-         WRITE(*,*) 'Tried: $LEC_TABLE_DIR, '&
-         &// TRIM(ADJUSTL(data_dir)) // '/TABLE/, ./TABLE/'
-         WRITE(*,*) 'Set LEC_TABLE_DIR or run from the LEC root.'
-      END IF
-      CALL MPI_ABORT(MPI_COMM_WORLD,1,ierr)
-   END IF
+   if(.not.exists) then
+      if(myrank.eq.0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) 'Unable to find the QED table ', trim(qed_file)
+         write(*,*) 'Tried: $LEC_TABLE_DIR, '&
+         &// trim(adjustl(data_dir)) // '/TABLE/, ./TABLE/'
+         write(*,*) 'Set LEC_TABLE_DIR or run from the LEC root.'
+      end if
+      call mpi_abort(mpi_comm_world,1,ierr)
+   end if
 
 !     The table is big-endian unformatted; convert= keeps this working
 !     without a compiler-wide -fconvert flag (gfortran-only).
-   OPEN(table_unit,file=table_location,form='unformatted'&
+   open(table_unit,file=table_location,form='unformatted'&
    &,convert='big_endian')
-   READ(table_unit) totalR,totalC,totalS,totalT
-   READ(table_unit) diffC,diffQ,diffD,diffR
-   CLOSE(table_unit)
+   read(table_unit) totalr,totalc,totals,totalt
+   read(table_unit) diffc,diffq,diffd,diffr
+   close(table_unit)
 
 !     Sanity check: a wrong-endianness read produces absurd magnitudes
-   IF((MAXVAL(ABS(totalR)).GT.1.d100)&
-   &.OR.(totalR(1).NE.totalR(1))) THEN
-      IF(myrank.EQ.0) THEN
-         WRITE(*,*) '*** ERROR ***'
-         WRITE(*,*) 'QED table read garbage - endianness problem?'
-         WRITE(*,*) TRIM(table_location)
-      END IF
-      CALL MPI_ABORT(MPI_COMM_WORLD,1,ierr)
-   END IF
+   if((maxval(abs(totalr)).gt.1.d100)&
+   &.or.(totalr(1).ne.totalr(1))) then
+      if(myrank.eq.0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) 'QED table read garbage - endianness problem?'
+         write(*,*) trim(table_location)
+      end if
+      call mpi_abort(mpi_comm_world,1,ierr)
+   end if
 
-   IF(QED.EQ.1) THEN
-      totalRC = totalR/totalC
-   ELSE
-      totalRC = 1.d0
-   END IF
+   if(qed.eq.1) then
+      totalrc = totalr/totalc
+   else
+      totalrc = 1.d0
+   end if
 
-   IF((myrank.EQ.0).AND.use_load_particle)&
-   &WRITE(*,*) "Load particles from: load_particle.dat"
+   if((myrank.eq.0).and.use_load_particle)&
+   &write(*,*) "Load particles from: load_particle.dat"
 
-   IF((myrank.EQ.0).AND.(OutRad.EQ.1))&
-   &WRITE(*,*) 'Produce radiation'
+   if((myrank.eq.0).and.calculate_radiation)&
+   &write(*,*) 'Produce radiation'
 
-   IF((myrank.EQ.0).AND.(OutPairs.EQ.1))&
-   &WRITE(*,*) 'Produce pairs'
+   if((myrank.eq.0).and.(outpairs.eq.1))&
+   &write(*,*) 'Produce pairs'
 
-   RETURN
-END SUBROUTINE setprm
+   return
+end subroutine setprm
 !-----------------------
-SUBROUTINE setbeam
+subroutine setbeam
 !-----------------------
-   USE random_common
-   USE sim_common
-   USE mpi_common
-   USE R_common
-   USE omp_lib
-   USE out_common
-   USE diagnostic_common
-   IMPLICIT NONE
-   INTEGER :: i,j
-   REAL(dp) :: aa,random
+   use random_common
+   use sim_common
+   use mpi_common
+   use r_common
+   use omp_lib
+   use out_common
+   use diagnostic_common
+   implicit none
+   integer :: i,j
+   real(dp) :: aa,random
 !     Generate initial electron conditions for incident beam
 
    seed = 20200720
-   IF(use_load_seed) seed = loadseed
+   if(use_load_seed) seed = loadseed
    seed = seed*(1 + myrank)
-   CALL rand_init(seed)
-   WRITE(output_unit,*) " "
-   WRITE(output_unit,*) 'loading seed =', seed
-   WRITE(output_unit,*) " "
+   call rand_init(seed)
+   write(output_unit,*) " "
+   write(output_unit,*) 'loading seed =', seed
+   write(output_unit,*) " "
 
-   IF(alpha.NE.0.d0) THEN
+   if(alpha.ne.0.d0) then
       sampled = 39 ; sampled2 = sampled/2
       sampled3 = (sampled - 1)**2
 
-      ALLOCATE(Re(11,sampled3))
-      ALLOCATE(wight0(sampled3))
+      allocate(re(11,sampled3))
+      allocate(wight0(sampled3))
 
-      WRITE(output_unit,*) "transverse beam size   [m]", alpha
-      WRITE(output_unit,*) "electron number per shot  ", enum
-      WRITE(output_unit,*) "incident angle    [degree]", inc_ang
+      write(output_unit,*) "transverse beam size   [m]", alpha
+      write(output_unit,*) "electron number per shot  ", enum
+      write(output_unit,*) "incident angle    [degree]", inc_ang
       inc_ang = inc_ang/180.d0*pi
 
-      DO j = 1,sampled - 1
-         DO i = 1,sampled - 1
+      do j = 1,sampled - 1
+         do i = 1,sampled - 1
             kk = (j - 1)*(sampled - 1) + i
-            phaseX  = (DBLE(i - sampled2))/(sampled2 - 1)*0.707d0
-            phaseY  = (DBLE(j - sampled2))/(sampled2 - 1)*0.707d0
-            Re(1,kk) = wp*xinit
-            Re(2,kk) = phaseX*wb
-            Re(3,kk) = phaseY*wb
-            wight0(kk) = dexp(-phaseX**2 - phaseY**2)
+            phasex  = (dble(i - sampled2))/(sampled2 - 1)*0.707d0
+            phasey  = (dble(j - sampled2))/(sampled2 - 1)*0.707d0
+            re(1,kk) = wp*xinit
+            re(2,kk) = phasex*wb
+            re(3,kk) = phasey*wb
+            wight0(kk) = dexp(-phasex**2 - phasey**2)
 
-            IF(use_load_particle) CALL manual_load
+            if(use_load_particle) call manual_load
 
-            Re(4,kk) = Vx*(-1.d0) + sigmax*dcos(2.d0*pi*random())&
-            &*Vx*dsqrt(-2.d0*log(random()))
-            Re(5,kk) = sigmay*Vx*dcos(2.d0*pi*random())&
+            re(4,kk) = vx*(-1.d0) + sigmax*dcos(2.d0*pi*random())&
+            &*vx*dsqrt(-2.d0*log(random()))
+            re(5,kk) = sigmay*vx*dcos(2.d0*pi*random())&
             &*dsqrt(-2.d0*log(random()))
-            Re(6,kk) = sigmaz*Vx*dsin(2.d0*pi*random())&
+            re(6,kk) = sigmaz*vx*dsin(2.d0*pi*random())&
             &*dsqrt(-2.d0*log(random()))
-         END DO
-      END DO
+         end do
+      end do
 
       wight00 = 0.d0
-      DO i = 1,sampled3
+      do i = 1,sampled3
          wight00 = wight00 + wight0(i)
-      END DO
+      end do
       wight0 = wight0/wight00
 
-      DO i = 1,sampled3
-         Xe = Re(1,i)
-         Ye = Re(2,i)
-         Vx0 = Xe*dcos(inc_ang) - Ye*dsin(inc_ang)
-         Vy0 = Xe*dsin(inc_ang) + Ye*dcos(inc_ang)
-         Re(1,i) = Vx0
-         Re(2,i) = Vy0
-      END DO
+      do i = 1,sampled3
+         xe = re(1,i)
+         ye = re(2,i)
+         vx0 = xe*dcos(inc_ang) - ye*dsin(inc_ang)
+         vy0 = xe*dsin(inc_ang) + ye*dcos(inc_ang)
+         re(1,i) = vx0
+         re(2,i) = vy0
+      end do
 
-      DO i = 1,sampled3
-         Vx0 = Re(4,i)
-         Vy0 = Re(5,i)
-         Re(4,i) = Vx0*dcos(inc_ang) - Vy0*dsin(inc_ang)
-         Re(5,i) = Vx0*dsin(inc_ang) + Vy0*dcos(inc_ang)
-      END DO
+      do i = 1,sampled3
+         vx0 = re(4,i)
+         vy0 = re(5,i)
+         re(4,i) = vx0*dcos(inc_ang) - vy0*dsin(inc_ang)
+         re(5,i) = vx0*dsin(inc_ang) + vy0*dcos(inc_ang)
+      end do
 
-      itotal = INT(sampled3/DBLE(nprocs))
-      ALLOCATE(Rh(11,itotal))
-      ALLOCATE(wight(itotal))
+      itotal = int(sampled3/dble(nprocs))
+      allocate(rh(11,itotal))
+      allocate(wight(itotal))
       jj = myrank*itotal
-      WRITE(output_unit,*) "myrank                            ", myrank
-      WRITE(output_unit,*) "total process number, nprocs      ", nprocs
-      WRITE(output_unit,*) "calculated particle number, itotal", itotal
-      WRITE(output_unit,*) "calculated particle number from",&
+      write(output_unit,*) "myrank                            ", myrank
+      write(output_unit,*) "total process number, nprocs      ", nprocs
+      write(output_unit,*) "calculated particle number, itotal", itotal
+      write(output_unit,*) "calculated particle number from",&
       &jj + 1, "to", jj + itotal
-      DO i = 1,itotal
-         Rh(1,i) = Re(1,i + jj)
-         Rh(2,i) = Re(2,i + jj)
-         Rh(3,i) = Re(3,i + jj)
-         Rh(4,i) = Re(4,i + jj)
-         Rh(5,i) = Re(5,i + jj)
-         Rh(6,i) = Re(6,i + jj)
+      do i = 1,itotal
+         rh(1,i) = re(1,i + jj)
+         rh(2,i) = re(2,i + jj)
+         rh(3,i) = re(3,i + jj)
+         rh(4,i) = re(4,i + jj)
+         rh(5,i) = re(5,i + jj)
+         rh(6,i) = re(6,i + jj)
          wight(i)= wight0(i + jj)
-      END DO
-      Re = Rh
-      CALL histogram
-      CALL histogram2d
-   ELSE
+      end do
+      re = rh
+      call histogram
+      call histogram2d
+   else
       sampled3 = 0
       enum = 1.d0
-      WRITE(output_unit,*) "single electron"
-      WRITE(output_unit,*) "electron number per shot = 1  "
-      ALLOCATE(Re(11,1),Rh(11,1))
-      ALLOCATE(wight0(1),wight(1))
+      write(output_unit,*) "single electron"
+      write(output_unit,*) "electron number per shot = 1  "
+      allocate(re(11,1),rh(11,1))
+      allocate(wight0(1),wight(1))
       itotal = 1
       jj = 0
-      Xe = wp*xinit
-      Ye = 0.d0
-      Ze = 0.d0
+      xe = wp*xinit
+      ye = 0.d0
+      ze = 0.d0
       inc_ang = inc_ang/180.d0*pi
-      Re(1,1)  = Xe*dcos(inc_ang) - Ye*dsin(inc_ang)
-      Re(2,1)  = Xe*dsin(inc_ang) + Ye*dcos(inc_ang)
-      Re(3,1)  = Ze
-      Re(4,1)  = Vx*(-1.d0)*dcos(inc_ang)
-      Re(5,1)  = Vx*(-1.d0)*dsin(inc_ang)
-      Re(6,1)  = 0.d0
+      re(1,1)  = xe*dcos(inc_ang) - ye*dsin(inc_ang)
+      re(2,1)  = xe*dsin(inc_ang) + ye*dcos(inc_ang)
+      re(3,1)  = ze
+      re(4,1)  = vx*(-1.d0)*dcos(inc_ang)
+      re(5,1)  = vx*(-1.d0)*dsin(inc_ang)
+      re(6,1)  = 0.d0
       wight(1) = 1.d0
-   END IF
+   end if
 
-   DO i = 1,7
-      Ne7(i) = (itotal/8)*i + 1
-      WRITE(output_unit,*) "sampling electron number", i, Ne7(i)
-   END DO
+   do i = 1,7
+      ne7(i) = (itotal/8)*i + 1
+      write(output_unit,*) "sampling electron number", i, ne7(i)
+   end do
 
-   i = INT(sampled3/2) + 1
+   i = int(sampled3/2) + 1
    j = i/itotal + 1
-   WRITE(output_unit,*) "rank number with head-on collision", j - 1
-   IF((jj + 1.LE.i).and.(jj + itotal.GE.i)) THEN
-      WRITE(output_unit,*) "head-on collision case myrank =", myrank
-      WRITE(output_unit,*) "adjust head-on collision case to Ne7(1)"
-      Ne7(1) = i - jj
-   END IF
+   write(output_unit,*) "rank number with head-on collision", j - 1
+   if((jj + 1.le.i).and.(jj + itotal.ge.i)) then
+      write(output_unit,*) "head-on collision case myrank =", myrank
+      write(output_unit,*) "adjust head-on collision case to Ne7(1)"
+      ne7(1) = i - jj
+   end if
 
-   if(OutRad.EQ.1) THEN
-      ALLOCATE(phtn(6,ksmax,itotal))
+   if(calculate_radiation) then
+      allocate(phtn(6,ksmax,itotal))
       phtn = 0.d0
-   END IF
+   end if
 
-   IF(myrank.EQ.0) THEN
-      WRITE(*,*) "Set beam OK"
-      WRITE(*,*) "Total particle", itotal*nprocs
-   END IF
+   if(myrank.eq.0) then
+      write(*,*) "Set beam OK"
+      write(*,*) "Total particle", itotal*nprocs
+   end if
 
-   IF(iconR.EQ.3) THEN
+   if(trim(pusher) == 'stochastic') then
       seed = 20201129
-      IF(use_qed_seed) seed = qedseed
+      if(use_qed_seed) seed = qedseed
       seed = seed*(1 + myrank)
-      CALL rand_init(seed)
-      WRITE(output_unit,*) " "
-      WRITE(output_unit,*) 'QED seed =', seed
-      WRITE(output_unit,*) " "
-   END IF
+      call rand_init(seed)
+      write(output_unit,*) " "
+      write(output_unit,*) 'QED seed =', seed
+      write(output_unit,*) " "
+   end if
 
-444 FORMAT(A,I4.4,'.dat')
-666 FORMAT(3(E14.4,1X))
-   RETURN
-END SUBROUTINE setbeam
+444 format(a,i4.4,'.dat')
+666 format(3(e14.4,1x))
+   return
+end subroutine setbeam
 !---------------------------
-SUBROUTINE manual_load
+subroutine manual_load
 !---------------------------
-   USE random_common
-   USE sim_common
-   USE out_common
-   IMPLICIT NONE
-   INTEGER :: k,ii
-   INTEGER :: ip
-   INTEGER,PARAMETER :: np_local = 2339, ngrid = 3000
-   REAL(dp) :: gg1,ss,energy,random,energy_max
-   REAL(dp),DIMENSION(ngrid + 1) :: W
-   REAL(dp),DIMENSION(np_local) :: Ex_axis, dist_fn
+   use random_common
+   use sim_common
+   use out_common
+   implicit none
+   integer :: k,ii
+   integer :: ip
+   integer,parameter :: np_local = 2339, ngrid = 3000
+   real(dp) :: gg1,ss,energy,random,energy_max
+   real(dp),dimension(ngrid + 1) :: w
+   real(dp),dimension(np_local) :: ex_axis, dist_fn
 
-   OPEN(loadfile_unit,file=TRIM(data_file)//&
+   open(loadfile_unit,file=trim(data_file)//&
    &'load_particle.dat',status='OLD')
 
-   DO ip = 1,np_local
-      READ(loadfile_unit,*) Ex_axis(ip), dist_fn(ip)
-      Ex_axis(ip) = Ex_axis(ip)/0.511d6
+   do ip = 1,np_local
+      read(loadfile_unit,*) ex_axis(ip), dist_fn(ip)
+      ex_axis(ip) = ex_axis(ip)/0.511d6
       dist_fn(ip) = dist_fn(ip)*ngrid/256
-   END DO
+   end do
 
-   CLOSE(loadfile_unit)
-   energy_max = MAXVAL(Ex_axis)
+   close(loadfile_unit)
+   energy_max = maxval(ex_axis)
    rand = random()
 
-   W = 0.d0
-   DO k = 1,ngrid
-      ii = IDNINT((k - 0.5d0)*np_local/ngrid + 0.5d0)
-      IF(ii.GT.(np_local - 1)) EXIT
-      ss = (k - 0.5d0)*np_local/ngrid + 0.5d0 - DBLE(ii)
-      TTT = dist_fn(ii) + ss*(dist_fn(ii + 1) - dist_fn(ii))
-      W(k + 1) = W(k) + TTT*np_local/ngrid
-      gg1 = W(k + 1)
-      IF(rand.LT.gg1) THEN
-         ENN = k + (rand - W(k))/(W(k + 1) - W(k))
-         EXIT
-      END IF
-   END DO
+   w = 0.d0
+   do k = 1,ngrid
+      ii = idnint((k - 0.5d0)*np_local/ngrid + 0.5d0)
+      if(ii.gt.(np_local - 1)) exit
+      ss = (k - 0.5d0)*np_local/ngrid + 0.5d0 - dble(ii)
+      ttt = dist_fn(ii) + ss*(dist_fn(ii + 1) - dist_fn(ii))
+      w(k + 1) = w(k) + ttt*np_local/ngrid
+      gg1 = w(k + 1)
+      if(rand.lt.gg1) then
+         enn = k + (rand - w(k))/(w(k + 1) - w(k))
+         exit
+      end if
+   end do
 
-   energy = ENN*energy_max/DBLE(ngrid)
+   energy = enn*energy_max/dble(ngrid)
    p_x = dsqrt((energy + 1.d0)**2 - 1.d0)
-   Vx = p_x
-   Em = energy_max
+   vx = p_x
+   em = energy_max
 
-   RETURN
-END SUBROUTINE manual_load
+   return
+end subroutine manual_load
 !-------------------------
-SUBROUTINE pair_init
+subroutine pair_init
 !-------------------------
 !   cross section of Bremsstrahlung & pair production (Bethe-Heitler)
-   USE random_common
-   USE mpi_common
-   USE out_common
-   IMPLICIT NONE
-   INTEGER :: i,j
-   REAL(dp) :: pi,pi2
-   REAL(dp) :: totalmin,totalmin2,corrct
-   REAL(dp) :: kx,k0,dk,kk,k,E0,p0,E,p,eL,ec,ee,ppi,p3i,p3j
-   REAL(dp) :: D1,D2,D3,D4,D5,Fd,Fd0,Fd1,v0,v1,cor0,cor1,cor2
-   REAL(dp) :: ele,red,totL
-   REAL(dp),DIMENSION(LE0,LPx) :: resultH
-   REAL(dp),DIMENSION(LE0,LPx) :: resultI
-   REAL(dp),DIMENSION(LE0,LPx) :: resultJ
-   REAL(dp),DIMENSION(LE0,LPx) :: resultK
+   use random_common
+   use mpi_common
+   use out_common
+   implicit none
+   integer :: i,j
+   real(dp) :: pi,pi2
+   real(dp) :: totalmin,totalmin2,corrct
+   real(dp) :: kx,k0,dk,kk,k,e0,p0,e,p,el,ec,ee,ppi,p3i,p3j
+   real(dp) :: d1,d2,d3,d4,d5,fd,fd0,fd1,v0,v1,cor0,cor1,cor2
+   real(dp) :: ele,red,totl
+   real(dp),dimension(le0,lpx) :: resulth
+   real(dp),dimension(le0,lpx) :: resulti
+   real(dp),dimension(le0,lpx) :: resultj
+   real(dp),dimension(le0,lpx) :: resultk
 
-   PI  = 4.D0*DATAN(1.D0)
-   PI2 = PI*2.D0
+   pi  = 4.d0*datan(1.d0)
+   pi2 = pi*2.d0
 
-   totalmin = log(183.d0/Zcm3)
-   totalmin2 = 0.925d0*(Zcom/137.d0)**2 ! for high Z
+   totalmin = log(183.d0/zcm3)
+   totalmin2 = 0.925d0*(zcom/137.d0)**2 ! for high Z
 !     totalmin2 = 1.200d0*(Zcom/137.d0)**2 ! for  low Z
-   dp1 = (log(Emax)-log(2.0d0))/BPx
-   corrct = 0.6d0/82.d0*Zcom
+   dp1 = (log(emax)-log(2.0d0))/bpx
+   corrct = 0.6d0/82.d0*zcom
 
-   DO j = 1,LPx
-      kx = dexp(dp1*DBLE(j-1))*2.d0   ! initial photonn energy in x
+   do j = 1,lpx
+      kx = dexp(dp1*dble(j-1))*2.d0   ! initial photonn energy in x
       k0 = dsqrt(kx**2)
-      dk =(k0 - 2.d0)/DBLE(LE0)       ! minus 2*mc^2
+      dk =(k0 - 2.d0)/dble(le0)       ! minus 2*mc^2
       kk = 1.d0/(k0*k0*k0)
-      IF(k0.LE.2.d0) CYCLE
-      DO i = 1,LE0
-         k = dk*(DBLE(i)-0.5d0) ! ratio of emission positron energy
-         E0 = k + 1.d0          ! positron energy
-         p0 = sqrt(E0**2-1.d0)  ! positron momentum
+      if(k0.le.2.d0) cycle
+      do i = 1,le0
+         k = dk*(dble(i)-0.5d0) ! ratio of emission positron energy
+         e0 = k + 1.d0          ! positron energy
+         p0 = sqrt(e0**2-1.d0)  ! positron momentum
 
-         E = k0 - E0
-         p = sqrt(E**2-1.d0)
+         e = k0 - e0
+         p = sqrt(e**2-1.d0)
 
-         eL = 2.d0*log((E*E0 + p*p0 + 1.d0)/k0) ! L
-         ec = 2.d0*log(E0 + P0)                 ! E+
-         ee = 2.d0*log(E + p)                   ! E-
+         el = 2.d0*log((e*e0 + p*p0 + 1.d0)/k0) ! L
+         ec = 2.d0*log(e0 + p0)                 ! E+
+         ee = 2.d0*log(e + p)                   ! E-
 
          ppi = 1.d0/(p0*p)
          p3i = 1.d0/(p0**3)
          p3j = 1.d0/(p**3)
 
-         D1 = -4.d0/3.d0 - 2.d0*E*E0*(p**2 + p0**2)*ppi**2
-         D2 = ec*E*p3i + ee*E0*p3j - ee*ec*ppi
-         D3 = (8.d0/3.d0*E*E0*ppi)
-         D4 = (k0**2*(ppi**3))*((E0*E)**2 + (p0*p)**2)
-         D5 = (0.5d0*k0*ppi)*((E0*E - p0**2)*ec*p3i&
-         &+(E0*E - p**2)*ee*p3j + 2.d0*k0*E0*E*(ppi**2))
-         Fd = (p0*p*kk*(D1 + D2 + eL*(D4 - D3 - D5)))*(k0 - 2.d0)
+         d1 = -4.d0/3.d0 - 2.d0*e*e0*(p**2 + p0**2)*ppi**2
+         d2 = ec*e*p3i + ee*e0*p3j - ee*ec*ppi
+         d3 = (8.d0/3.d0*e*e0*ppi)
+         d4 = (k0**2*(ppi**3))*((e0*e)**2 + (p0*p)**2)
+         d5 = (0.5d0*k0*ppi)*((e0*e - p0**2)*ec*p3i&
+         &+(e0*e - p**2)*ee*p3j + 2.d0*k0*e0*e*(ppi**2))
+         fd = (p0*p*kk*(d1 + d2 + el*(d4 - d3 - d5)))*(k0 - 2.d0)
 
-         resultH(i,j) = Fd
+         resulth(i,j) = fd
 
 !   Relativistic & screening
 
-         eL = (E**2 + E0**2 + (2.d0/3.d0)*E*E0)*totalmin
-         ec = E*E0/9.d0
-         Fd0 = 4.d0*kk*(eL - ec)*(k0 - 2.d0)
+         el = (e**2 + e0**2 + (2.d0/3.d0)*e*e0)*totalmin
+         ec = e*e0/9.d0
+         fd0 = 4.d0*kk*(el - ec)*(k0 - 2.d0)
 
-         resultI(i,j) = Fd0
+         resulti(i,j) = fd0
 
 !   Coulomb correction for relativistic case
 
-         eL = (E**2 + E0**2 + (2.d0/3.d0)*E*E0)*totalmin2
-         Fd1 = -2.d0*kk*eL*(k0 - 2.d0)
+         el = (e**2 + e0**2 + (2.d0/3.d0)*e*e0)*totalmin2
+         fd1 = -2.d0*kk*el*(k0 - 2.d0)
 
-         resultJ(i,j) = Fd1 + Fd0
+         resultj(i,j) = fd1 + fd0
 
 !   Coulomb correction for non relativistic case
 
@@ -514,77 +515,77 @@ SUBROUTINE pair_init
          cor1 = corrct/v1
          cor2 = pi2*pi2*cor0*cor1/(dexp(pi2*cor0) - 1.d0)&
          &/(1.d0 - dexp(-pi2*cor1))
-         resultK(i,j) = Fd*cor2
-      END DO
-   END DO
+         resultk(i,j) = fd*cor2
+      end do
+   end do
 
-   resultL = 0.d0
-   DO j = 1,LPx
-      kx = dexp(dp1*DBLE(j - 1))*2.d0  ! initial photonn energy in x
+   resultl = 0.d0
+   do j = 1,lpx
+      kx = dexp(dp1*dble(j - 1))*2.d0  ! initial photonn energy in x
       k0 = dsqrt(kx**2)
-      dk = (k0 - 2.d0)/DBLE(LE0)       ! minus 2*mc^2
+      dk = (k0 - 2.d0)/dble(le0)       ! minus 2*mc^2
       kk = 1.d0/(k0*k0*k0)
 
-      DO i = 1,LE0
-         k = dk*(DBLE(i)-0.5d0)  ! ratio of emission positron energy
-         E0 = k + 1.d0           ! positron energy
-         p0 = sqrt(E0**2 - 1.d0) ! positron momentum
+      do i = 1,le0
+         k = dk*(dble(i)-0.5d0)  ! ratio of emission positron energy
+         e0 = k + 1.d0           ! positron energy
+         p0 = sqrt(e0**2 - 1.d0) ! positron momentum
 
-         E = k0 - E0
-         p = sqrt(E**2 - 1.d0)
+         e = k0 - e0
+         p = sqrt(e**2 - 1.d0)
 
-         eL = MIN(E,E0)
-         ee = E*E0/k0
-         IF((ee.GT.8.d0).AND.(ee.LT.24.d0)) THEN
+         el = min(e,e0)
+         ee = e*e0/k0
+         if((ee.gt.8.d0).and.(ee.lt.24.d0)) then
             ele =(ee - 8.d0)/16.d0
-            red = (1.d0 - ele)*resultH(i,j) + ele*resultJ(i,j)
-            resultL(i,j) = red
-         ELSE IF(ee.GE.24.d0) THEN
-            resultL(i,j) = resultJ(i,j)
-         ELSE IF((eL.GT.0.1d0).AND.(eL.LT.0.6d0)) THEN
-            ele =( eL - 0.1d0)/0.5d0
-            red = (1.d0 - ele)*resultK(i,j) + ele*resultH(i,j)
-            resultL(i,j) = red
-         ELSE IF(eL.LE.0.1d0) THEN
-            resultL(i,j) = resultK(i,j)
-         ELSE
-            resultL(i,j) = resultH(i,j)
-         END IF
-      END DO
-   END DO
+            red = (1.d0 - ele)*resulth(i,j) + ele*resultj(i,j)
+            resultl(i,j) = red
+         else if(ee.ge.24.d0) then
+            resultl(i,j) = resultj(i,j)
+         else if((el.gt.0.1d0).and.(el.lt.0.6d0)) then
+            ele =( el - 0.1d0)/0.5d0
+            red = (1.d0 - ele)*resultk(i,j) + ele*resulth(i,j)
+            resultl(i,j) = red
+         else if(el.le.0.1d0) then
+            resultl(i,j) = resultk(i,j)
+         else
+            resultl(i,j) = resulth(i,j)
+         end if
+      end do
+   end do
 
-   DO j = 1,LPx
-      kx = dexp(dp1*DBLE(j - 1))*2.d0  ! initial photonn energy in x
+   do j = 1,lpx
+      kx = dexp(dp1*dble(j - 1))*2.d0  ! initial photonn energy in x
       k0 = dsqrt(kx**2)
-      dk = (k0 - 2.d0)/DBLE(LE0)       ! MINus 2*mc^2
-      totL = 0.d0
-      DO i = 1,LE0
-         IF(k0.GT.2.d0) THEN
+      dk = (k0 - 2.d0)/dble(le0)       ! MINus 2*mc^2
+      totl = 0.d0
+      do i = 1,le0
+         if(k0.gt.2.d0) then
             k = dk/(k0 - 2.d0)
-            totL = totL + resultL(i,j)*k
-         END IF
-      END DO
-      totalH(j) = totL
-   END DO
+            totl = totl + resultl(i,j)*k
+         end if
+      end do
+      totalh(j) = totl
+   end do
 !
-   DO j = 1,LPx
-      totL = 0.d0
-      DO i = 1,LE0
-         totL = totL + resultL(i,j)/DBLE(LE0)
-      END DO
-      totalH2(j) = totL
-   END DO
+   do j = 1,lpx
+      totl = 0.d0
+      do i = 1,le0
+         totl = totl + resultl(i,j)/dble(le0)
+      end do
+      totalh2(j) = totl
+   end do
 
-   IF(myrank.EQ.0) THEN
-      WRITE(fo_name2,444) TRIM(data_file)//'Bethe-Heitler', jobno
-      OPEN (loadfile_unit,file=fo_name2,form='formatted',status='unknown')
+   if(myrank.eq.0) then
+      write(fo_name2,444) trim(data_file)//'Bethe-Heitler', jobno
+      open (loadfile_unit,file=fo_name2,form='formatted',status='unknown')
 !
-      DO i = 1,LPx
-         WRITE(loadfile_unit,*) i, totalH(i), totalH2(i)
-      END DO
-      CLOSE(loadfile_unit)
-   END IF
-444 FORMAT(A,I4.4,'.dat')
-   RETURN
-END SUBROUTINE pair_init
-END MODULE setup_common
+      do i = 1,lpx
+         write(loadfile_unit,*) i, totalh(i), totalh2(i)
+      end do
+      close(loadfile_unit)
+   end if
+444 format(a,i4.4,'.dat')
+   return
+end subroutine pair_init
+end module setup_common

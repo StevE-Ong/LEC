@@ -65,7 +65,7 @@ The QED table is found via `$LEC_TABLE_DIR`, then `<run dir>/TABLE/`, then `./TA
 
 ## Input (`input.dat`)
 
-`key = value` per line, `#` comments, all keys optional (defaults in `set_default_parameters` reproduce `Data/input.dat`). Parsed by `read_input_parameters` / `parse_input_line` / `assign_parameter` in `src/IO.F90`, same pattern as postPIC. Old NAMELIST short names (`ksmax`, `SL`, `iconR`, ...) are accepted as aliases. A deck that still starts with `&PARAM` aborts; convert with `etc/convert_namelist_input.py`. When adding a parameter, update `set_default_parameters`, `assign_parameter`, `echo_parameters`, the converter's `KEYMAP` if it has an old name, `Data/input.dat`, and `docs/source/running.rst`.
+`key = value` per line, `#` comments, all keys optional (defaults in `set_default_parameters` reproduce `Data/input.dat`). Parsed by `read_input_parameters` / `parse_input_line` / `assign_parameter` in `src/IO.F90`, same pattern as postPIC. Keys and text values are case-insensitive (values such as `pusher` are lowercased on read). Old NAMELIST short names (`ksmax`, `SL`, `iconR`, ...) are accepted as aliases; `iconR`/`pusher_model` integers map to pusher names and `OutRad` 0/1 maps to `calculate_radiation`. `check_parameters` aborts on an unknown pusher. A deck that still starts with `&PARAM` aborts; convert with `etc/convert_namelist_input.py`. When adding a parameter, update `set_default_parameters`, `assign_parameter`, `echo_parameters`, the converter's `KEYMAP` if it has an old name, `Data/input.dat`, and `docs/source/running.rst`.
 
 ## Code architecture
 
@@ -94,14 +94,14 @@ State is almost entirely module globals (a legacy of the F77 origin): most proce
 
 ### Main loop (`src/main.F90`)
 
-`set_default_parameters` → `read_input_parameters` → `welcome` → `setprm` → `setbeam` → open `orbt1q..orbt7q`, then per step:
+`set_default_parameters` → `read_input_parameters` → `welcome` → `setprm` → `setbeam` → `open_orbit_files`, then `do kstep = 1, ksmax`:
 
-1. Push with the pusher selected by `iconR`: `lorentz` (0), `Sokolov` (1), `Landau_Lifshitz` (2), `qedemmit` (3, stochastic). Each writes `Re(1:11,i)`: position, momentum, work, energy loss, `Xi`, energy.
+1. Push with the routine selected by `pusher` (`select case`): `lorentz`, `sokolov`, `landau_lifshitz`, or `qedemmit` for `stochastic`. Each writes `Re(1:11,i)`: position, momentum, work, energy loss, `Xi`, energy.
 2. `outorbit` writes the 7 sampled particles (`Ne7`) every `ksout` steps.
-3. `outphtn` stores emission data into `phtn(6, step, particle)` if `OutRad = 1`.
+3. `outphtn` stores emission data into `phtn(6, step, particle)` if `calculate_radiation`.
 4. `avgene` / `histogram` / `histogram2d` for beams (`alpha > 0`).
 
-After the loop: `radiation` (or `photon_his` for the stochastic pusher) builds spectra, then `pairs` if `OutPairs = 1`.
+After the loop `kstep` is reset to `ksmax` (post-processing tests `kstep == ksmax`), then: `radiation` (or `photon_his` for the stochastic pusher) builds spectra, then `pairs` if `OutPairs = 1`.
 
 ### Normalisation (`setprm`)
 
@@ -126,6 +126,10 @@ etc/compare_outputs.sh examples/Data_baseline_short $S
 ```
 
 The golden `.dat` outputs are gitignored and kept locally; `MD5SUMS` is tracked. If the local golden files are missing, regenerate them from a trusted commit and check them against `MD5SUMS` (`md5sum -c`, ignoring `input.dat` and the masked header and timer lines of `output001.dat`). `compare_outputs.sh` masks the parameter-echo header and wall-clock timers in `output###.dat`.
+
+## Code style
+
+Fortran code is lowercase (keywords, identifiers, `!$omp` directives). String literals keep their case (file names such as `orbt1q001.dat`, `USE_DATA_DIRECTORY`, printed text) and so do comments and `#ifdef` lines (cpp macros are case-sensitive). Prefer structured `do`/`exit` and `select case` over labels and `go to`; build filenames with inline formats (`'(a,i3.3,a)'`) rather than labelled `format` statements.
 
 ## Known quirks — do not "fix" casually
 

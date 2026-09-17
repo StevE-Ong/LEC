@@ -1,97 +1,97 @@
-MODULE pairs_common
-   USE io_common
-   USE constants_common
-   USE mpi
-   IMPLICIT NONE
-CONTAINS
+module pairs_common
+   use io_common
+   use constants_common
+   use mpi
+   implicit none
+contains
 !---------------------
-SUBROUTINE pairs
+subroutine pairs
 !---------------------
-   USE random_common
-   USE sim_common
-   USE mpi_common
-   USE R_common
-   USE out_common
-   USE omp_lib
-   USE setup_common
-   USE mpi
-   IMPLICIT NONE
-   INTEGER :: LP,IPTSS,IPTFF,i,k,ii,Lall
+   use random_common
+   use sim_common
+   use mpi_common
+   use r_common
+   use out_common
+   use omp_lib
+   use setup_common
+   use mpi
+   implicit none
+   integer :: lp,iptss,iptff,i,k,ii,lall
 
-   IF(OutRad.EQ.0) RETURN
+   if(.not.calculate_radiation) return
 
 !     setup for theoretical cross sections
-   CALL pair_init
+   call pair_init
 
-   IF(myrank.EQ.0) WRITE(*,*) "Convert Pairs"
+   if(myrank.eq.0) write(*,*) "Convert Pairs"
 
-   ALLOCATE(qmit3(emitgrid,30))
-   ALLOCATE(qmitT3(emitgrid) )
-   ALLOCATE(qmitTT(emitgrid) )
+   allocate(qmit3(emitgrid,30))
+   allocate(qmitt3(emitgrid) )
+   allocate(qmittt(emitgrid) )
 
-   ENEh = 1.d0*Em
-   ENEd = ENEh/emitgrid
-   Lall = emitgrid/30
+   eneh = 1.d0*em
+   ened = eneh/emitgrid
+   lall = emitgrid/30
    qmit3 = 0.d0
-   DO LP = 1,30
-      IPTSS = (LP - 1)*Lall + 1
-      IPTFF = LP*Lall
-      DO i = IPTSS,IPTFF
-         ENE0 = (DBLE(i) - 0.5d0)*ENEd
-         IF(ENE0.GE.2.d0) THEN
-            kk = min(IDNINT(log(ENE0*0.5d0)/dp1 + 1.d0),LPx)
-            ff = totalH(kk)
-            ENE = (1.d0 - dexp(-3.d-5*ff))*emitT3(i)
+   do lp = 1,30
+      iptss = (lp - 1)*lall + 1
+      iptff = lp*lall
+      do i = iptss,iptff
+         ene0 = (dble(i) - 0.5d0)*ened
+         if(ene0.ge.2.d0) then
+            kk = min(idnint(log(ene0*0.5d0)/dp1 + 1.d0),lpx)
+            ff = totalh(kk)
+            ene = (1.d0 - dexp(-3.d-5*ff))*emitt3(i)
 !          Integration of total cross section
-            ff = totalH2(kk)*1000.d0
+            ff = totalh2(kk)*1000.d0
 !          coefficient
-            FF1 = ENE0/1000.d0
-            gg = ENE/ff*ENEd/FF1
+            ff1 = ene0/1000.d0
+            gg = ene/ff*ened/ff1
 
-            DO k = 1,emitgrid
-               ENEA = (DBLE(k)-0.5d0)*ENEd
-               ii = IDNINT(ENEA/ENE0*1000.d0 + 0.5d0)
-               Xe = ENEA/ENE0*1000.d0 + 0.5d0 - DBLE(ii)
-               IF(ii.GE.1000) EXIT
-               IF(ii.GE.1) THEN
-                  TTT = resultL(ii,kk)&
-                  &+ Xe*(resultL(ii + 1,kk) - resultL(ii,kk))
-                  qmit3(k,LP) = qmit3(k,LP) + TTT*gg
-               END IF
-            END DO
-         END IF
-      END DO
-   END DO
+            do k = 1,emitgrid
+               enea = (dble(k)-0.5d0)*ened
+               ii = idnint(enea/ene0*1000.d0 + 0.5d0)
+               xe = enea/ene0*1000.d0 + 0.5d0 - dble(ii)
+               if(ii.ge.1000) exit
+               if(ii.ge.1) then
+                  ttt = resultl(ii,kk)&
+                  &+ xe*(resultl(ii + 1,kk) - resultl(ii,kk))
+                  qmit3(k,lp) = qmit3(k,lp) + ttt*gg
+               end if
+            end do
+         end if
+      end do
+   end do
 
-   DO i = 1,emitgrid
+   do i = 1,emitgrid
       ff = 0.d0
-      DO k = 1,30
+      do k = 1,30
          ff = ff + qmit3(i,k)
-      END DO
-      qmitT3(i)=ff
-   END DO
+      end do
+      qmitt3(i)=ff
+   end do
 
 !     End convert to the positron track data using material filter
 !     Summation in MPI processes
-   CALL mpi_allreduce(qmitT3,qmitTT,emitgrid,mpi_real8&
+   call mpi_allreduce(qmitt3,qmittt,emitgrid,mpi_real8&
    &,mpi_sum,mpi_comm_world,ierr)
 
 !     Output positron spectrum data
 
    const = pin/rin*shot*enum
-   IF(myrank.EQ.0) THEN
-      WRITE(fo_name2,444) TRIM(data_file)//'pairTT', jobno
-      OPEN (pair_unit,file=fo_name2,form='formatted',status='unknown')
-      DO i = 1,emitgrid
-         ENE0 = (DBLE(i)-0.5d0)*ENEd
-         WRITE(pair_unit,*) ENE0*0.511d6, qmitTT(i)*const
-      END DO
-   END IF
+   if(myrank.eq.0) then
+      write(fo_name2,444) trim(data_file)//'pairTT', jobno
+      open (pair_unit,file=fo_name2,form='formatted',status='unknown')
+      do i = 1,emitgrid
+         ene0 = (dble(i)-0.5d0)*ened
+         write(pair_unit,*) ene0*0.511d6, qmittt(i)*const
+      end do
+   end if
 
-   CLOSE(pair_unit)
+   close(pair_unit)
 
-   DEALLOCATE(emitT3,qmit3,qmitT3,qmitTT)
-444 FORMAT(A,I3.3,'.dat')
-   RETURN
-END SUBROUTINE pairs
-END MODULE pairs_common
+   deallocate(emitt3,qmit3,qmitt3,qmittt)
+444 format(a,i3.3,'.dat')
+   return
+end subroutine pairs
+end module pairs_common

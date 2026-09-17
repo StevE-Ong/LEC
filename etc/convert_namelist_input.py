@@ -32,11 +32,11 @@ KEYMAP = [
     ("sigmax",     "beam_sigma_x",     "Configuration", ""),
     ("sigmay",     "beam_sigma_y",     "Configuration", ""),
     ("sigmaz",     "beam_sigma_z",     "Configuration", ""),
-    ("iconR",      "pusher_model",     "Physical processes", "0 Lorentz, 1 Sokolov, 2 reduced LL, 3 stochastic"),
+    ("iconR",      "pusher",           "Physical processes", "Lorentz, Sokolov, Landau_Lifshitz, Stochastic"),
     ("QED",        "enable_qed",       "Physical processes", ""),
     ("ipl",        "polarization",     "Physical processes", "0 linear, 1 circular"),
     ("shape",      "pulse_shape",      "Physical processes", "0 Gaussian, 1 paraxial 5th order"),
-    ("OutRad",     "output_radiation", "Physical processes", ""),
+    ("OutRad",     "calculate_radiation", "Physical processes", ""),
     ("OutPairs",   "output_pairs",     "Physical processes", ""),
     ("photons",    "produce_photons",  "Physical processes", ""),
     ("loadpar",    "load_particles",   "Particle loading and seeds", ""),
@@ -45,6 +45,19 @@ KEYMAP = [
     ("background", "background_field", "Particle loading and seeds", ""),
 ]
 OLD = {old.lower(): (old, new, sec, com) for old, new, sec, com in KEYMAP}
+
+# old integer codes -> new values
+PUSHERS = {"0": "Lorentz", "1": "Sokolov", "2": "Landau_Lifshitz", "3": "Stochastic"}
+
+
+def translate(old, val):
+    if old == "iconR":
+        if val not in PUSHERS:
+            raise SystemExit(f"error: unknown iconR value {val!r}")
+        return PUSHERS[val]
+    if old == "OutRad":
+        return "false" if val.strip() == "0" else "true"
+    return val
 
 
 def parse(text):
@@ -77,7 +90,7 @@ def render(values):
         if sec != section:
             out += ["", f"# --- {sec} ---"]
             section = sec
-        line = f"{new:<16} = {values[old.lower()]}"
+        line = f"{new:<16} = {translate(old, values[old.lower()])}"
         if com:
             line = f"{line:<30} # {com}"
         out.append(line)

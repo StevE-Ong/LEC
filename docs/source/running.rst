@@ -5,7 +5,7 @@ Input parameters
 
 This section describes the input parameters, output files, and examples. The input parameters are read from the file ``input.dat`` in the run directory (the default template is ``Data/input.dat``).
 
-``input.dat`` is a plain text file with one ``key = value`` per line. Lines starting with ``#`` and trailing ``# comments`` are ignored. Every key is optional: missing keys take the default value listed below. Fortran number literals such as ``1.0d21`` are accepted. Unknown keys produce a warning at start-up.
+``input.dat`` is a plain text file with one ``key = value`` per line. Lines starting with ``#`` and trailing ``# comments`` are ignored. Keys and text values are case-insensitive. Every key is optional: missing keys take the default value listed below. Fortran number literals such as ``1.0d21`` are accepted; logical values are ``true``/``false``. Unknown keys produce a warning at start-up.
 
 .. code-block:: bash
 
@@ -37,11 +37,11 @@ This section describes the input parameters, output files, and examples. The inp
    beam_sigma_z     = 0.01d0
 
    # --- Physical processes ---
-   pusher_model     = 1
+   pusher           = Sokolov    # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
    enable_qed       = 1
    polarization     = 0
    pulse_shape      = 0
-   output_radiation = 1
+   calculate_radiation = true
    output_pairs     = 0
    produce_photons  = 0
 
@@ -62,71 +62,71 @@ Earlier versions read six Fortran NAMELIST groups (``&PARAM1`` ... ``&PARAM6``).
 
    etc/convert_namelist_input.py old_input.dat input.dat
 
-The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so partially converted decks work too.
+The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so partially converted decks work too. ``iconR``/``pusher_model`` accept the old integer codes (0 Lorentz, 1 Sokolov, 2 Landau_Lifshitz, 3 Stochastic) and ``OutRad``/``output_radiation`` accept 0/1.
 
-+---------------+-------------+----------------------+---------------+
-| Old name      | Old group   | New key              | Default       |
-+===============+=============+======================+===============+
-| ``jobno``     | PARAM1      | ``job_number``       | 1             |
-+---------------+-------------+----------------------+---------------+
-| ``ksmax``     | PARAM1      | ``max_steps``        | 10000000      |
-+---------------+-------------+----------------------+---------------+
-| ``div``       | PARAM1      | ``div``              | 64.0          |
-+---------------+-------------+----------------------+---------------+
-| ``div2``      | PARAM1      | ``div2``             | 40.0          |
-+---------------+-------------+----------------------+---------------+
-| ``SL``        | PARAM2      | ``laser_intensity``  | 1.0e21        |
-+---------------+-------------+----------------------+---------------+
-| ``Ev``        | PARAM2      | ``electron_energy``  | 100.0e6       |
-+---------------+-------------+----------------------+---------------+
-| ``pw``        | PARAM2      | ``laser_wavelength`` | 1.0e-6        |
-+---------------+-------------+----------------------+---------------+
-| ``pp``        | PARAM2      | ``pulse_length``     | 25.0e-6       |
-+---------------+-------------+----------------------+---------------+
-| ``sp``        | PARAM2      | ``spot_size``        | 2.0e-6        |
-+---------------+-------------+----------------------+---------------+
-| ``alpha``     | PARAM3      | ``beam_size``        | 0.0           |
-+---------------+-------------+----------------------+---------------+
-| ``enum``      | PARAM3      | ``electron_number``  | 1.0           |
-+---------------+-------------+----------------------+---------------+
-| ``bin``       | PARAM3      | ``energy_bin``       | 1.0e6         |
-+---------------+-------------+----------------------+---------------+
-| ``shot``      | PARAM3      | ``num_shots``        | 1             |
-+---------------+-------------+----------------------+---------------+
-| ``inc_ang``   | PARAM3      | ``incident_angle``   | 0.0           |
-+---------------+-------------+----------------------+---------------+
-| ``xinit``     | PARAM4      | ``initial_position`` | 2.0           |
-+---------------+-------------+----------------------+---------------+
-| ``rmass``     | PARAM4      | ``mass_ratio``       | 1.0           |
-+---------------+-------------+----------------------+---------------+
-| ``sigmax``    | PARAM4      | ``beam_sigma_x``     | 0.1           |
-+---------------+-------------+----------------------+---------------+
-| ``sigmay``    | PARAM4      | ``beam_sigma_y``     | 0.01          |
-+---------------+-------------+----------------------+---------------+
-| ``sigmaz``    | PARAM4      | ``beam_sigma_z``     | 0.01          |
-+---------------+-------------+----------------------+---------------+
-| ``iconR``     | PARAM5      | ``pusher_model``     | 1             |
-+---------------+-------------+----------------------+---------------+
-| ``QED``       | PARAM5      | ``enable_qed``       | 1             |
-+---------------+-------------+----------------------+---------------+
-| ``ipl``       | PARAM5      | ``polarization``     | 0             |
-+---------------+-------------+----------------------+---------------+
-| ``shape``     | PARAM5      | ``pulse_shape``      | 0             |
-+---------------+-------------+----------------------+---------------+
-| ``OutRad``    | PARAM5      | ``output_radiation`` | 1             |
-+---------------+-------------+----------------------+---------------+
-| ``OutPairs``  | PARAM5      | ``output_pairs``     | 0             |
-+---------------+-------------+----------------------+---------------+
-| ``photons``   | PARAM5      | ``produce_photons``  | 0             |
-+---------------+-------------+----------------------+---------------+
-| ``loadpar``   | PARAM6      | ``load_particles``   | 0             |
-+---------------+-------------+----------------------+---------------+
-| ``loadseed``  | PARAM6      | ``load_seed``        | 33587         |
-+---------------+-------------+----------------------+---------------+
-| ``qedseed``   | PARAM6      | ``qed_seed``         | 0             |
-+---------------+-------------+----------------------+---------------+
-| ``background``| PARAM6      | ``background_field`` | 0.0           |
-+---------------+-------------+----------------------+---------------+
++----------------+-----------+-------------------------+----------+
+| Old name       | Old group | New key                 | Default  |
++================+===========+=========================+==========+
+| ``jobno``      | PARAM1    | ``job_number``          | 1        |
++----------------+-----------+-------------------------+----------+
+| ``ksmax``      | PARAM1    | ``max_steps``           | 10000000 |
++----------------+-----------+-------------------------+----------+
+| ``div``        | PARAM1    | ``div``                 | 64.0     |
++----------------+-----------+-------------------------+----------+
+| ``div2``       | PARAM1    | ``div2``                | 40.0     |
++----------------+-----------+-------------------------+----------+
+| ``SL``         | PARAM2    | ``laser_intensity``     | 1.0e21   |
++----------------+-----------+-------------------------+----------+
+| ``Ev``         | PARAM2    | ``electron_energy``     | 100.0e6  |
++----------------+-----------+-------------------------+----------+
+| ``pw``         | PARAM2    | ``laser_wavelength``    | 1.0e-6   |
++----------------+-----------+-------------------------+----------+
+| ``pp``         | PARAM2    | ``pulse_length``        | 25.0e-6  |
++----------------+-----------+-------------------------+----------+
+| ``sp``         | PARAM2    | ``spot_size``           | 2.0e-6   |
++----------------+-----------+-------------------------+----------+
+| ``alpha``      | PARAM3    | ``beam_size``           | 0.0      |
++----------------+-----------+-------------------------+----------+
+| ``enum``       | PARAM3    | ``electron_number``     | 1.0      |
++----------------+-----------+-------------------------+----------+
+| ``bin``        | PARAM3    | ``energy_bin``          | 1.0e6    |
++----------------+-----------+-------------------------+----------+
+| ``shot``       | PARAM3    | ``num_shots``           | 1        |
++----------------+-----------+-------------------------+----------+
+| ``inc_ang``    | PARAM3    | ``incident_angle``      | 0.0      |
++----------------+-----------+-------------------------+----------+
+| ``xinit``      | PARAM4    | ``initial_position``    | 2.0      |
++----------------+-----------+-------------------------+----------+
+| ``rmass``      | PARAM4    | ``mass_ratio``          | 1.0      |
++----------------+-----------+-------------------------+----------+
+| ``sigmax``     | PARAM4    | ``beam_sigma_x``        | 0.1      |
++----------------+-----------+-------------------------+----------+
+| ``sigmay``     | PARAM4    | ``beam_sigma_y``        | 0.01     |
++----------------+-----------+-------------------------+----------+
+| ``sigmaz``     | PARAM4    | ``beam_sigma_z``        | 0.01     |
++----------------+-----------+-------------------------+----------+
+| ``iconR``      | PARAM5    | ``pusher``              | Sokolov  |
++----------------+-----------+-------------------------+----------+
+| ``QED``        | PARAM5    | ``enable_qed``          | 1        |
++----------------+-----------+-------------------------+----------+
+| ``ipl``        | PARAM5    | ``polarization``        | 0        |
++----------------+-----------+-------------------------+----------+
+| ``shape``      | PARAM5    | ``pulse_shape``         | 0        |
++----------------+-----------+-------------------------+----------+
+| ``OutRad``     | PARAM5    | ``calculate_radiation`` | true     |
++----------------+-----------+-------------------------+----------+
+| ``OutPairs``   | PARAM5    | ``output_pairs``        | 0        |
++----------------+-----------+-------------------------+----------+
+| ``photons``    | PARAM5    | ``produce_photons``     | 0        |
++----------------+-----------+-------------------------+----------+
+| ``loadpar``    | PARAM6    | ``load_particles``      | 0        |
++----------------+-----------+-------------------------+----------+
+| ``loadseed``   | PARAM6    | ``load_seed``           | 33587    |
++----------------+-----------+-------------------------+----------+
+| ``qedseed``    | PARAM6    | ``qed_seed``            | 0        |
++----------------+-----------+-------------------------+----------+
+| ``background`` | PARAM6    | ``background_field``    | 0.0      |
++----------------+-----------+-------------------------+----------+
 
 Parameter reference
 -------------------
@@ -163,14 +163,14 @@ Parameter reference
 
 **beam_sigma_x, beam_sigma_y, beam_sigma_z** [*Float*] Electron momentum spreads in three directions. Ignored for a single electron.
 
-**pusher_model** [*Integer*] Particle pusher.
+**pusher** [*String*] Particle pusher (case-insensitive).
 
-   * ``0`` Lorentz force
-   * ``1`` Sokolov
-   * ``2`` Reduced Landau-Lifshitz
-   * ``3`` Stochastic
+   * ``Lorentz`` Lorentz force
+   * ``Sokolov`` Sokolov
+   * ``Landau_Lifshitz`` Reduced Landau-Lifshitz
+   * ``Stochastic`` Stochastic QED emission
 
-**enable_qed** [*Integer*] Use the QED-assisted model for Sokolov and reduced Landau-Lifshitz. ``enable_qed = 1`` is mandatory for the stochastic pusher.
+**enable_qed** [*Integer*] Use the QED-assisted model for Sokolov and reduced Landau-Lifshitz. ``enable_qed = 1`` is mandatory for ``pusher = Stochastic``.
 
 **polarization** [*Integer*] Laser polarisation.
 
@@ -188,7 +188,7 @@ Parameter reference
 
 **load_particles** [*Integer*] Load the particle energy distribution from ``load_particle.dat`` in the run directory (see subroutine ``manual_load``).
 
-**output_radiation** [*Integer*] Calculate radiation. When set to 1, the emission spectrum, photon number distribution and radiation angular distribution are calculated. This part consumes most of the simulation time.
+**calculate_radiation** [*Logical*] Calculate radiation. When ``true``, the emission spectrum, photon number distribution and radiation angular distribution are calculated. This part consumes most of the simulation time.
 
 **output_pairs** [*Integer*] Calculate Bethe-Heitler pair production. The Z of the converter nucleus is set in ``module random_common`` (``src/modules.F90``).
 
@@ -196,7 +196,7 @@ Parameter reference
 
 **load_seed** [*Integer*] Seed for loading the momentum distribution. If zero, the built-in default seed is used.
 
-**qed_seed** [*Integer*] Seed for the stochastic process (``pusher_model = 3``). If zero, the built-in default seed is used. To obtain different stochastic events for the same electron bunch, keep ``load_seed`` fixed and change ``qed_seed``.
+**qed_seed** [*Integer*] Seed for the stochastic process (``pusher = Stochastic``). If zero, the built-in default seed is used. To obtain different stochastic events for the same electron bunch, keep ``load_seed`` fixed and change ``qed_seed``.
 
 **background_field** [*Float*] Amplitude of an additional static background magnetic field.
 
@@ -221,9 +221,9 @@ The two decks differ only in the pusher (``examples/Data1/input.dat`` vs ``examp
    beam_size        = 0.0d0
    initial_position = 5.d0
    beam_sigma_x     = 0.01d0
-   pusher_model     = 0          # Data2: 1 (Sokolov)
+   pusher           = Lorentz    # Data2: Sokolov
    enable_qed       = 0
-   output_radiation = 1
+   calculate_radiation = true
 
 See the :ref:`input list <input parameters>` for all keys.
 
@@ -428,11 +428,11 @@ In this examples, we show the results of :math:`10^9` electrons colliding with t
    beam_sigma_x     = 0.1d0
    beam_sigma_y     = 0.01d0
    beam_sigma_z     = 0.01d0
-   pusher_model     = 1
+   pusher           = Sokolov
    enable_qed       = 0
-   output_radiation = 1
+   calculate_radiation = true
 
-The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``beam_sigma_x = 0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``pusher_model = 1, enable_qed = 0``), Sokolov (QED-assisted, ``pusher_model = 1, enable_qed = 1``), and Stochastic (``pusher_model = 3, enable_qed = 1``). For Stochastic, ``enable_qed = 1`` is mandatory.
+The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``beam_sigma_x = 0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``pusher = Sokolov, enable_qed = 0``), Sokolov (QED-assisted, ``pusher = Sokolov, enable_qed = 1``), and Stochastic (``pusher = Stochastic, enable_qed = 1``). For Stochastic, ``enable_qed = 1`` is mandatory.
 
 .. figure:: /figures/energies_beam.png
 
