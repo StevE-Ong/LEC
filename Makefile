@@ -20,13 +20,21 @@ OBJDIR = $(DIR)/obj
 LOADM = $(BINDIR)/LEC
 
 # Source Files — explicit, dependency-ordered list (module providers first).
-# LEC.f defines the shared modules (sim_common, mpi_common, ...) used by the
-# other files, so it must be compiled first. Do not reorder; do not use make -j.
+# modules.F90 provides the shared global-state modules and must come first;
+# main.F90 is last. Do not reorder; do not use make -j.
 SRC_FILES = \
-    src/LEC.F90 \
-    src/laser.F90 \
-    src/linkedlist.F90 \
+    src/modules.F90 \
+    src/particles.F90 \
     src/random.F90 \
+    src/linkedlist.F90 \
+    src/laser.F90 \
+    src/IO.F90 \
+    src/diagnostic.F90 \
+    src/setup.F90 \
+    src/push.F90 \
+    src/radiation.F90 \
+    src/pairs.F90 \
+    src/main.F90 \
 
 # Object Files — located in the object directory
 OBJS = $(patsubst src/%.F90,$(OBJDIR)/%.o,$(SRC_FILES))

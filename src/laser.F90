@@ -1,3 +1,6 @@
+MODULE laser_common
+   IMPLICIT NONE
+CONTAINS
 !---------------------
 SUBROUTINE parax
 !---------------------
@@ -96,7 +99,7 @@ SUBROUTINE parax
    END IF
 !
    RETURN
-END
+END SUBROUTINE parax
 
 !------------------------
 SUBROUTINE gaussian
@@ -128,4 +131,5 @@ SUBROUTINE gaussian
    END IF
 !
    RETURN
-END
+END SUBROUTINE gaussian
+END MODULE laser_common
