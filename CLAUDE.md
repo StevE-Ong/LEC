@@ -132,6 +132,6 @@ The golden `.dat` outputs are gitignored and kept locally; `MD5SUMS` is tracked.
 - `qedemmit`, `photon_his`, `wight` (weight), `orbt*q` file names: historical spellings used throughout.
 - `kk` is module-global on purpose: the pushers set it as the QED-table index that `phemit` / `qmemit` read.
 - Precision kind is `dp`, not postPIC's `wp`, because `wp` is a physics variable (normalised pulse length) in `sim_common`.
-- `src/random.F90`: the `COMMON /kisscom/` block is declared `INTEGER(4)` in `random()` but `REAL(4)` in `rand_init()`. This is a real bug, kept deliberately because fixing it changes the random stream (all stochastic results). Fix it only as a deliberate, statistically validated change.
+- `src/random.F90` (KISS): `rand_init` seeds the INTEGER(4) `/kisscom/` state and discards 64 draws. Before that fix the state was declared REAL(4) in `rand_init`, which rounded seeds (nearby seeds gave identical streams) and correlated ranks' first draws. Outputs of stochastic runs from before that commit are not reproducible with the current code; statistically they agree (see the commit message).
 - `angdis` is never called.
 - `examples/Data3..5/input.dat` contain unresolved git merge-conflict markers (the sides disagree on `OutRad` and `loadseed`); they are still in the old NAMELIST format.

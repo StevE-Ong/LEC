@@ -24,23 +24,28 @@ END
 !-------------------------------
 SUBROUTINE rand_init(seed)
 !-------------------------------
+   USE constants_common
    IMPLICIT NONE
    INTEGER,INTENT(IN) :: seed
    INTEGER,PARAMETER :: init_x = 123456789
    INTEGER,PARAMETER :: init_y = 362436069
    INTEGER,PARAMETER :: init_z = 521288629
    INTEGER,PARAMETER :: init_w = 916191069
-   ! FIXME: /kisscom/ is declared INTEGER(4) in random() but REAL(4) here,
-   ! so the seed is stored as a float and reinterpreted as an integer.
-   ! Kept as-is to preserve the RNG stream bit-for-bit; fix deferred to the
-   ! RNG-cleanup stage (deliberate stream change, statistical validation).
-   REAL(kind=4) :: x,y,z,w
+   ! Discarded after seeding: the first KISS outputs are nearly linear in
+   ! the seed, which correlates ranks seeded with seed*(1+myrank).
+   INTEGER,PARAMETER :: n_warmup = 64
+   INTEGER(kind=4) :: x,y,z,w
    COMMON /kisscom/x,y,z,w
+   REAL(dp) :: random, discard
+   INTEGER :: i
 !
    x = init_x + seed
    y = init_y + seed
    z = init_z + seed
    w = init_w + seed
+   DO i = 1,n_warmup
+      discard = random()
+   END DO
 
 END SUBROUTINE
 !
