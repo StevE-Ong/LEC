@@ -1,6 +1,42 @@
-&PARAM1  jobno=001,ksmax=10000000,div=128.d0,div2=40.d0	                  ,&END
-&PARAM2  SL=1.0d22,Ev=100.d6,pw=0.8d-6,pp=5.6d-6,sp=1.44d-6                ,&END
-&PARAM3  alpha=0.0d0,enum=1.0d0,bin=1.d6,shot=1,inc_ang = 0.d0           ,&END
-&PARAM4  xinit=5.d0,rmass=1.d0,sigmax=0.01d0,sigmay=0.01d0,sigmaz=0.01d0 ,&END
-&PARAM5  iconR=0,QED=0,ipl=0,shape=0,OutRad=1,OutPairs=0 	  ,&END
-&PARAM6  loadpar=0,loadseed=33587,qedseed=0 ,&END
+# LEC input deck — "key = value" lines, # for comments.
+# Converted from NAMELIST format by etc/convert_namelist_input.py.
+
+# --- Time and grid ---
+job_number       = 001
+max_steps        = 10000000
+div              = 128.d0      # Larmor radius / grid separation
+div2             = 40.d0       # laser wavelength / grid separation
+
+# --- Laser ---
+laser_intensity  = 1.0d22      # [W/cm2]
+laser_wavelength = 0.8d-6      # [m]
+pulse_length     = 5.6d-6      # [m]
+spot_size        = 1.44d-6     # waist radius (1/e2) [m]
+
+# --- Electron beam ---
+electron_energy  = 100.d6      # initial kinetic energy [eV]
+beam_size        = 0.0d0       # transverse beam size [m]; 0 = single electron
+electron_number  = 1.0d0       # electrons per shot
+energy_bin       = 1.d6        # spectrum energy bin [eV]
+num_shots        = 1
+incident_angle   = 0.d0        # [degree]
+
+# --- Configuration ---
+initial_position = 5.d0
+mass_ratio       = 1.d0
+beam_sigma_x     = 0.01d0
+beam_sigma_y     = 0.01d0
+beam_sigma_z     = 0.01d0
+
+# --- Physical processes ---
+pusher_model     = 0           # 0 Lorentz, 1 Sokolov, 2 reduced LL, 3 stochastic
+enable_qed       = 0
+polarization     = 0           # 0 linear, 1 circular
+pulse_shape      = 0           # 0 Gaussian, 1 paraxial 5th order
+output_radiation = 1
+output_pairs     = 0
+
+# --- Particle loading and seeds ---
+load_particles   = 0
+load_seed        = 33587
+qed_seed         = 0

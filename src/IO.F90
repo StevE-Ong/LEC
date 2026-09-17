@@ -117,8 +117,8 @@ SUBROUTINE read_input_parameters
          IF(myrank.EQ.0) THEN
             WRITE(*,*) '*** ERROR ***'
             WRITE(*,*) 'input.dat still uses the old NAMELIST format.'
-            WRITE(*,*) 'Convert it to "key = value" lines; see'
-            WRITE(*,*) 'docs (running.rst) for the migration table.'
+            WRITE(*,*) 'Convert it with:'
+            WRITE(*,*) '  etc/convert_namelist_input.py old.dat input.dat'
          END IF
          CALL MPI_ABORT(MPI_COMM_WORLD,1,ierr)
       END IF

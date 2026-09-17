@@ -30,18 +30,32 @@ This code includes the following features:
 To begin, the following dependencies are required:
 #### Dependencies:
 - fortran compiler (e.g. gfortran)
-- Massage Passing Interface, MPI (e.g. OpenMPI)
+- Message Passing Interface, MPI (e.g. OpenMPI)
 - OpenMP 
 
-#### Install via csh script:
+#### Build:
 ```
-./LEC.cmp
+make                  # -> bin/LEC   (make clean to remove build files)
 ```
 #### Running simulation:
 ```
 echo Data | mpirun -np 32 ./bin/LEC
 ```
-where `Data` is a folder contains the `input.dat` file. To set the number of threads `export OMP_NUM_THREADS=n`, where `n` is the number of thread. To run multiple simulations at one run, prepare `DataN` with each input and execute `./LEC_multirun.jcf`. Please modify this file for `N`. 
+where `Data` is a folder containing the `input.dat` file (`key = value` lines; see `Data/input.dat`). To set the number of threads, `export OMP_NUM_THREADS=n`. To run from outside the code directory, `export LEC_TABLE_DIR=/path/to/LEC/TABLE`.
+
+Build and run into a fresh directory in one step:
+```
+./run_full_simulation.sh -o /path/to/run_dir -n 4
+```
+To run a numbered series `Data1` ... `DataN`:
+```
+etc/multirun.sh -p /path/to/Data -s 1 -e N -n 32
+```
+#### Old input files
+Input decks in the old NAMELIST (`&PARAM1` ...) format are no longer read. Convert them with:
+```
+etc/convert_namelist_input.py old_input.dat input.dat
+```
 
 ## Developers
 Ong Jian Fuh

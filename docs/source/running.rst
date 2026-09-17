@@ -3,110 +3,229 @@
 Input parameters
 ================
 
+This section describes the input parameters, output files, and examples. The input parameters are read from the file ``input.dat`` in the run directory (the default template is ``Data/input.dat``).
+
+``input.dat`` is a plain text file with one ``key = value`` per line. Lines starting with ``#`` and trailing ``# comments`` are ignored. Every key is optional: missing keys take the default value listed below. Fortran number literals such as ``1.0d21`` are accepted. Unknown keys produce a warning at start-up.
+
+.. code-block:: bash
+
+   # --- Time and grid ---
+   job_number       = 1
+   max_steps        = 10000000
+   div              = 64.d0
+   div2             = 40.d0
+
+   # --- Laser ---
+   laser_intensity  = 1.0d21     # [W/cm2]
+   laser_wavelength = 1.0d-6     # [m]
+   pulse_length     = 25.d-6     # [m]
+   spot_size        = 2.0d-6     # [m]
+
+   # --- Electron beam ---
+   electron_energy  = 100.d6     # [eV]
+   beam_size        = 0.0d-6     # [m]; 0 = single electron
+   electron_number  = 1.0d0
+   energy_bin       = 1.d6       # [eV]
+   num_shots        = 1
+   incident_angle   = 0.d0       # [degree]
+
+   # --- Configuration ---
+   initial_position = 2.d0
+   mass_ratio       = 1.d0
+   beam_sigma_x     = 0.1d0
+   beam_sigma_y     = 0.01d0
+   beam_sigma_z     = 0.01d0
+
+   # --- Physical processes ---
+   pusher_model     = 1
+   enable_qed       = 1
+   polarization     = 0
+   pulse_shape      = 0
+   output_radiation = 1
+   output_pairs     = 0
+   produce_photons  = 0
+
+   # --- Particle loading and seeds ---
+   load_particles   = 0
+   load_seed        = 33587
+   qed_seed         = 0
+   background_field = 0
+
+.. _migration:
+
+Migrating from the NAMELIST format
+----------------------------------
+
+Earlier versions read six Fortran NAMELIST groups (``&PARAM1`` ... ``&PARAM6``). The code now stops with an error if it finds a NAMELIST deck. Convert an old deck with:
+
+.. code-block:: bash
+
+   etc/convert_namelist_input.py old_input.dat input.dat
+
+The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so partially converted decks work too.
+
++---------------+-------------+----------------------+---------------+
+| Old name      | Old group   | New key              | Default       |
++===============+=============+======================+===============+
+| ``jobno``     | PARAM1      | ``job_number``       | 1             |
++---------------+-------------+----------------------+---------------+
+| ``ksmax``     | PARAM1      | ``max_steps``        | 10000000      |
++---------------+-------------+----------------------+---------------+
+| ``div``       | PARAM1      | ``div``              | 64.0          |
++---------------+-------------+----------------------+---------------+
+| ``div2``      | PARAM1      | ``div2``             | 40.0          |
++---------------+-------------+----------------------+---------------+
+| ``SL``        | PARAM2      | ``laser_intensity``  | 1.0e21        |
++---------------+-------------+----------------------+---------------+
+| ``Ev``        | PARAM2      | ``electron_energy``  | 100.0e6       |
++---------------+-------------+----------------------+---------------+
+| ``pw``        | PARAM2      | ``laser_wavelength`` | 1.0e-6        |
++---------------+-------------+----------------------+---------------+
+| ``pp``        | PARAM2      | ``pulse_length``     | 25.0e-6       |
++---------------+-------------+----------------------+---------------+
+| ``sp``        | PARAM2      | ``spot_size``        | 2.0e-6        |
++---------------+-------------+----------------------+---------------+
+| ``alpha``     | PARAM3      | ``beam_size``        | 0.0           |
++---------------+-------------+----------------------+---------------+
+| ``enum``      | PARAM3      | ``electron_number``  | 1.0           |
++---------------+-------------+----------------------+---------------+
+| ``bin``       | PARAM3      | ``energy_bin``       | 1.0e6         |
++---------------+-------------+----------------------+---------------+
+| ``shot``      | PARAM3      | ``num_shots``        | 1             |
++---------------+-------------+----------------------+---------------+
+| ``inc_ang``   | PARAM3      | ``incident_angle``   | 0.0           |
++---------------+-------------+----------------------+---------------+
+| ``xinit``     | PARAM4      | ``initial_position`` | 2.0           |
++---------------+-------------+----------------------+---------------+
+| ``rmass``     | PARAM4      | ``mass_ratio``       | 1.0           |
++---------------+-------------+----------------------+---------------+
+| ``sigmax``    | PARAM4      | ``beam_sigma_x``     | 0.1           |
++---------------+-------------+----------------------+---------------+
+| ``sigmay``    | PARAM4      | ``beam_sigma_y``     | 0.01          |
++---------------+-------------+----------------------+---------------+
+| ``sigmaz``    | PARAM4      | ``beam_sigma_z``     | 0.01          |
++---------------+-------------+----------------------+---------------+
+| ``iconR``     | PARAM5      | ``pusher_model``     | 1             |
++---------------+-------------+----------------------+---------------+
+| ``QED``       | PARAM5      | ``enable_qed``       | 1             |
++---------------+-------------+----------------------+---------------+
+| ``ipl``       | PARAM5      | ``polarization``     | 0             |
++---------------+-------------+----------------------+---------------+
+| ``shape``     | PARAM5      | ``pulse_shape``      | 0             |
++---------------+-------------+----------------------+---------------+
+| ``OutRad``    | PARAM5      | ``output_radiation`` | 1             |
++---------------+-------------+----------------------+---------------+
+| ``OutPairs``  | PARAM5      | ``output_pairs``     | 0             |
++---------------+-------------+----------------------+---------------+
+| ``photons``   | PARAM5      | ``produce_photons``  | 0             |
++---------------+-------------+----------------------+---------------+
+| ``loadpar``   | PARAM6      | ``load_particles``   | 0             |
++---------------+-------------+----------------------+---------------+
+| ``loadseed``  | PARAM6      | ``load_seed``        | 33587         |
++---------------+-------------+----------------------+---------------+
+| ``qedseed``   | PARAM6      | ``qed_seed``         | 0             |
++---------------+-------------+----------------------+---------------+
+| ``background``| PARAM6      | ``background_field`` | 0.0           |
++---------------+-------------+----------------------+---------------+
+
+Parameter reference
+-------------------
+
+**job_number** [*Integer*] The job numbering. Each MPI rank writes files numbered ``job_number + rank``.
+
+**max_steps** [*Integer*] Maximum number of time steps.
+
+**div, div2** [*Float*] Cells per Larmor radius and per laser wavelength; the grid size is the smaller of the two.
+
+**laser_intensity** [*Float*] Laser intensity [:math:`\mathrm{W~cm^{-2}}`].
+
+**electron_energy** [*Float*] Electron energy [eV].
+
+**laser_wavelength** [*Float*] Laser wavelength [meter].
+
+**pulse_length** [*Float*] Laser pulse length [meter]. Pulse duration is :math:`\tau_\mathrm{L}=\mathrm{pulse\_length}/c`. Pulse duration at FWHM is :math:`\tau_\mathrm{L}\times 1.1774`
+
+**spot_size** [*Float*] Laser waist radius (at :math:`1/e^2`) [meter].
+
+**beam_size** [*Float*] Electron waist radius (at :math:`1/e^2`) [meter]. Set to 0 for a single electron. If larger than 0, electron energy distributions in 1D and 2D are written.
+
+**electron_number** [*Float*] Electron number in a bunch. Used for the radiation calculation. For a single electron, use 1.
+
+**energy_bin** [*Float*] Radiation spectrum bin size [eV].
+
+**num_shots** [*Integer*] Number of shots.
+
+**incident_angle** [*Float*] Incident angle of the electron with respect to the x-axis [degree].
+
+**initial_position** [*Float*] Initial position of the electron from the collision point. The collision happens at :math:`t=0`. The laser is one pulse length away from :math:`t=0`.
+
+**mass_ratio** [*Float*] Mass of the colliding particle in electron masses. ``mass_ratio = 206`` represents a muon.
+
+**beam_sigma_x, beam_sigma_y, beam_sigma_z** [*Float*] Electron momentum spreads in three directions. Ignored for a single electron.
+
+**pusher_model** [*Integer*] Particle pusher.
+
+   * ``0`` Lorentz force
+   * ``1`` Sokolov
+   * ``2`` Reduced Landau-Lifshitz
+   * ``3`` Stochastic
+
+**enable_qed** [*Integer*] Use the QED-assisted model for Sokolov and reduced Landau-Lifshitz. ``enable_qed = 1`` is mandatory for the stochastic pusher.
+
+**polarization** [*Integer*] Laser polarisation.
+
+   * ``0`` linear polarisation (LP)
+   * ``1`` circular polarisation (CP)
+
+**pulse_shape** [*Integer*] Laser spatial and temporal profile. The profiles are implemented in ``src/laser.F90``.
+
+   * ``0`` 0th order Gaussian beam
+   * ``1`` 5th order paraxial approximation
+
 .. admonition:: Note!
 
-   New ``PARAM`` may be added from time to time.
+   The temporal profile for 5th order paraxial approximation is not Gaussian. The temporal profile is :math:`g=\mathrm{sech}((t-x)/\tau_\mathrm{L})`.
 
-This section describes the details of the input parameters, output files, and examples. The code was written in ``fortran90``. The input parameters are contained in the file ``input.dat`` in the folder ``Data``.
+**load_particles** [*Integer*] Load the particle energy distribution from ``load_particle.dat`` in the run directory (see subroutine ``manual_load``).
 
-.. code-block:: fortran
+**output_radiation** [*Integer*] Calculate radiation. When set to 1, the emission spectrum, photon number distribution and radiation angular distribution are calculated. This part consumes most of the simulation time.
 
-   &PARAM1  jobno=001,ksmax=1000000,div=60.d0,div2=40.d0                      ,&END
-   &PARAM2  SL=1.0d22,Ev=10.d6,pw=0.8d-6,pp=5.6d-6,sp=1.44d-6                 ,&END
-   &PARAM3  alpha=0.0d-6,enum=1.0d9,bin=1.d6,shot=1,inc_ang = 0.d0            ,&END
-   &PARAM4  xinit=1.1d0,rmass=1.d0,sigmax=0.01d0,sigmay=0.01d0,sigmaz=0.01d0  ,&END
-   &PARAM5  iconR=2,QED=1,ipl=0,shape=0,OutRad=0,OutPairs=0                   ,&END
-   &PARAM6  loadpar=1,loadseed=33587,qedseed=0                                ,&END
+**output_pairs** [*Integer*] Calculate Bethe-Heitler pair production. The Z of the converter nucleus is set in ``module random_common`` (``src/modules.F90``).
 
-**jobno** [*Integer*] The job numbering.
+**produce_photons** [*Integer*] Track emitted photons as macro-particles (stochastic pusher only).
 
-**ksmax** [*Integer*] Maximum number of time step.
+**load_seed** [*Integer*] Seed for loading the momentum distribution. If zero, the built-in default seed is used.
 
-**div,div2** [*Float*] The number of division or cells per Lamor radius.
+**qed_seed** [*Integer*] Seed for the stochastic process (``pusher_model = 3``). If zero, the built-in default seed is used. To obtain different stochastic events for the same electron bunch, keep ``load_seed`` fixed and change ``qed_seed``.
 
-**SL** [*Float*] Laser intensity [:math:`\mathrm{W~cm^{-2}}`].
-
-**Ev** [*Float*] Electron energy [eV].
-
-**pw** [*Float*] Laser wavelength [meter].
-
-**pp** [*Float*] Laser pulse length [meter]. Pulse duration is :math:`\tau_\mathrm{L}=\mathrm{pp}/c`. Pulse duration at FWHM is :math:`\tau_\mathrm{L}\times 1.1744`
-
-**sp** [*Float*] Laser waist radius (at :math:`1/e^2`) [meter].
-
-**alpha** [*Float*] Electron waist radius (at :math:`1/e^2`) [meter]. Set to 0.0d-6 for a single electron. If set to a value larger than 0, electron energy distribution in 1D and 2D will be outputted.
-
-**enum** [*Float*] Electron number in a bunch. Used for radiation calculation. For single electron, ``enum=1.d0``
-
-**bin** [*Float*] Radiation spectrum bin size [eV].
-
-**shot** [*Integer*] Number of shot.
-
-**inc_ang** [*Float*] Incident angle of the electron with respect to the x-axis [degree].
-
-**xinit** [*Float*] Initial position of the electron from the collision point. The collision happens at :math:`t=0`. The laser is one pulse length away from :math:`t=0`.
-
-**rmass** [*Float*] The charge to mass ratio of the colliding particle. Setting to ``rmass=206`` represents muon.
-
-**sigma_{x,y,z}** [*Float*] Electron momentum energy spreads in three directions. This input is ignored for a single electron
-
-**iconR** [*Integer*] Specifying the particle pusher used.
-
-   * ``iconR=0`` Lorentz force
-   * ``iconR=1`` Sokolov
-   * ``iconR=2`` Reduced Landau-Liftshitz
-   * ``iconR=3`` Stochastic
-
-**QED** [*Integer*] Specifying whether to use QED for Sokolov and Reduced Landau-Liftshitz. ``QED=1`` is mandatory for Stochastic process.
-
-**ipl** [*Integer*] Specifying laser polarisation.
-
-   * ``ipl=0`` linear polarisation (LP)
-   * ``ipl=1`` circular polarisation (CP).
-
-**shape** [*Integer*] Laser spatial and temporal profile. Laser profile can be modified in *laser.f*.
-
-   * ``shape=0`` 0th order Gaussian beam.
-   * ``shape=1`` 5th order paraxial approximation.
-
-.. admonition:: Note!
-
-   The temporal profile for 5th order paraxial approximation is not Gaussian. The temporal profile is :math:`g=\mathrm{cosech}((t-x)/\tau_\mathrm{L})`.
-
-**loadpar** [*Integer*] Load particle energy distribution from external file. The default filename is ``dist_fn.dat``. To change the filename, please edit the subroutine ``manual_load``.
-
-**OutRad** [*Integer*] Specifying whether to calculate radiation. When setting ``OutRad=1``, emission spectrum, photon number distribution, radiation angular distribution will be calculated. This part consumes most of the simulation time.
-
-**OutPairs** [*Integer*] Specifying whether to calculate pair production. The code currently support the Bethe-Heitler pair production. The cross section for Bremsstrahlung and pair production will be calculated if ``OutPairs=1``. The Z component of nucleus for the specific converter is specify in ``module random_commom``.
-
-**loadseed**, [*Integer*] Specifying the user define seed for the loading of momentum distribution. If set to zero then the default seed in the code will be used.
-
-**qedseed**, [*Integer*] Specifying the user define seed for Stochastic process (``iconR=3``). If set to zero then the default seed in the code will be used. To obtain different stochastic event of the same electron bunch, keep ``loadseed`` fixed and change ``qedseed``.
+**background_field** [*Float*] Amplitude of an additional static background magnetic field.
 
 Output files
 ============
 
 Example of a single electron for ``Lorentz vs Sokolov``. The input parameters are in *examples/Data1(2)*
 
-.. code-block:: fortran
+The two decks differ only in the pusher (``examples/Data1/input.dat`` vs ``examples/Data2/input.dat``):
 
-   &PARAM1  jobno=001,ksmax=10000000,div=128.d0,div2=40.d0	            ,&END
-   &PARAM2  SL=1.0d22,Ev=100.d6,pw=0.8d-6,pp=5.6d-6,sp=1.44d-6              ,&END
-   &PARAM3  alpha=0.0d0,enum=1.0d0,bin=1.d6,shot=1,inc_ang = 0.d0           ,&END
-   &PARAM4  xinit=5.d0,rmass=1.d0,sigmax=0.01d0,sigmay=0.01d0,sigmaz=0.01d0 ,&END
-   &PARAM5  iconR=0,QED=0,ipl=0,shape=0,load=0,OutRad=1,OutPairs=0 	    ,&END
+.. code-block:: bash
 
-.. code-block:: fortran
+   job_number       = 1          # Data2: 2
+   max_steps        = 10000000
+   div              = 128.d0
+   div2             = 40.d0
+   laser_intensity  = 1.0d22
+   laser_wavelength = 0.8d-6
+   pulse_length     = 5.6d-6
+   spot_size        = 1.44d-6
+   electron_energy  = 100.d6
+   beam_size        = 0.0d0
+   initial_position = 5.d0
+   beam_sigma_x     = 0.01d0
+   pusher_model     = 0          # Data2: 1 (Sokolov)
+   enable_qed       = 0
+   output_radiation = 1
 
-   &PARAM1  jobno=002,ksmax=10000000,div=128.d0,div2=40.d0	            ,&END
-   &PARAM2  SL=1.0d22,Ev=100.d6,pw=0.8d-6,pp=5.6d-6,sp=1.44d-6              ,&END
-   &PARAM3  alpha=0.0d0,enum=1.0d0,bin=1.d6,shot=1,inc_ang = 0.d0           ,&END
-   &PARAM4  xinit=5.d0,rmass=1.d0,sigmax=0.01d0,sigmay=0.01d0,sigmaz=0.01d0 ,&END
-   &PARAM5  iconR=1,QED=0,ipl=0,shape=0,load=0,OutRad=1,OutPairs=0 	    ,&END
-
-.. admonition:: Note!
-
-   New ``PARAM`` may be added from time to time. Please refers to the :ref:`input list <input parameters>` to see the lastest ``PARAM``.
+See the :ref:`input list <input parameters>` for all keys.
 
 The outputs are written in ASCII format. The file ``output001.dat`` records the detail parameters of the simulation. For example:
 
@@ -293,16 +412,27 @@ Electron bunch
 
 In this examples, we show the results of :math:`10^9` electrons colliding with the laser with intensity :math:`10^{22}~\mathrm{W cm^{-2}}`. The input is:
 
-.. code-block:: fortran
+.. code-block:: bash
 
-   &PARAM1  jobno=003,ksmax=1000000,div=60.d0,div2=40.d0                      ,&END
-   &PARAM2  SL=1.d22,Ev=600.d6,pw=0.82d-6,pp=3.3d-6,sp=5.5d-6                 ,&END
-   &PARAM3  alpha=1.d-6,enum=1.0d9,bin=1.d6,shot=1,inc_ang = 0.d0             ,&END
-   &PARAM4  xinit=2.d0,rmass=1.d0,sigmax=0.1d0,sigmay=0.01d0,sigmaz=0.01d0    ,&END
-   &PARAM5  iconR=1,QED=0,ipl=0,shape=0,OutRad=1,OutPairs=0                   ,&END
-   &PARAM6  loadpar=0,loadseed=33587,qedseed=0                                ,&END
+   job_number       = 3
+   max_steps        = 1000000
+   div              = 60.d0
+   div2             = 40.d0
+   laser_intensity  = 1.d22
+   laser_wavelength = 0.82d-6
+   pulse_length     = 3.3d-6
+   spot_size        = 5.5d-6
+   electron_energy  = 600.d6
+   beam_size        = 1.d-6
+   electron_number  = 1.0d9
+   beam_sigma_x     = 0.1d0
+   beam_sigma_y     = 0.01d0
+   beam_sigma_z     = 0.01d0
+   pusher_model     = 1
+   enable_qed       = 0
+   output_radiation = 1
 
-The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``sigmax=0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``iconR=1, QED=0``), Sokolov (QED-assisted, ``iconR=1, QED=1``), and Stochastic (``iconR=3, QED=1``). For Stochastic, ``QED=1`` is mandatory.
+The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``beam_sigma_x = 0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``pusher_model = 1, enable_qed = 0``), Sokolov (QED-assisted, ``pusher_model = 1, enable_qed = 1``), and Stochastic (``pusher_model = 3, enable_qed = 1``). For Stochastic, ``enable_qed = 1`` is mandatory.
 
 .. figure:: /figures/energies_beam.png
 

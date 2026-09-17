@@ -48,13 +48,13 @@ Features
 Dependencies
 ============
 
-The initial program format was FORTRAN77 (CONTINUE, GO TO etc.) with fortran90 features (modules, allocatable array etc.). Standard functions of Massage Passing Interface (MPI) and OpenMP are used. To install the code, the following dependencies are needed in your PC as well as cluster. Please refer to the links below for the installation of these dependencies.
+The code is free-form Fortran 90, organised as one module per file in ``src/`` (it originated as FORTRAN77 with Fortran 90 features). Standard functions of Message Passing Interface (MPI) and OpenMP are used. To install the code, the following dependencies are needed in your PC as well as cluster. Please refer to the links below for the installation of these dependencies.
 
 * fortran compiler (e.g. `gfortran <https://gcc.gnu.org/wiki/GFortran>`_)
    
    * Intel Fortran compiler is not supported yet.
 
-* Massage Passing Interface, MPI (e.g. `OpenMPI <http://www.open-mpi.org>`_)
+* Message Passing Interface, MPI (e.g. `OpenMPI <http://www.open-mpi.org>`_)
 
 * OpenMP 
 
@@ -69,119 +69,86 @@ This code was written on unix based operating system such as macOS and Linux. In
 
    git clone https://github.com/StevE-Ong/LEC.git
 
-or use the Download Zip button. In the command line, change to the code directory and compile the code by:
+or use the Download Zip button.
 
-.. code-block:: csh
+Build
+-----
 
-   ./LEC.cmp
+The build uses ``make`` (the old ``LEC.cmp`` script has been removed). From the code directory:
 
-This script run the following command:
+.. code-block:: bash
 
-.. code-block:: csh
+   source etc/lec.profile   # optional: environment setup (modules, LEC_TABLE_DIR)
+   make                     # CPU build -> bin/LEC
+   make DIR=/path/to/run    # build obj/ and bin/ inside another directory
+   make clean
 
-   #!/bin/csh -x
-   set COMPILER=mpif90
-   set dir=$PWD
-   set SRC0=$dir/src/LEC.f
-   set SRC1=$dir/src/laser.f
-   set LOADM=$dir/bin/LEC
-   set OBJDIR=$dir/obj
+The compiler flags are ``-O3 -fopenmp -fopt-info -mcmodel=medium -g -fbacktrace -fbounds-check``. The option ``-fopenmp`` is required for OpenMP. ``-fbounds-check`` detects out-of-bounds array access and may be removed for production runs. ``-mcmodel=medium`` is needed for the large static tables. Source files are compiled in the order listed in ``SRC_FILES`` in the ``Makefile``; editing a file rebuilds it and every file after it.
 
-   mkdir $dir/obj/
-   mkdir $dir/bin/
+Run
+---
 
-   #
-   #
-   $COMPILER -O3 -fopenmp -fopt-info-all -mcmodel=medium -fconvert=big-endian -g
-   -fbacktrace -fbounds-check -J$OBJDIR -o $LOADM $SRC0 $SRC1 >& cmp.lst
-   #
-   echo " ------------    End of  Compile   --------------   "
-   #
-
-The compiler option ``-fopenmp`` is required for programs with OpenMP functions. The option ``-fbounds- check`` is used to detect segmentation errors. This option may be excluded except for debug run. The option ``-O3`` specifies the third level of optimisation. The option ``-o`` specify the name of the executable file. Other compliler options are listed `here <https://gcc.gnu.org/onlinedocs/gcc/Option-Index.html#Option-Index_op_letter-M>`_. If compilation is completed successfully, an executable file ``LEC`` is generated and located in ``/bin``. The file ``cmp.lst`` is the compilation log file. Any code error for an unsuccessful compilation will be written here. Example of ``cmp.lst`` file:  
-
-.. code-block:: fortran
-
-   /home/ong/LEC/src/LEC.f:648:9:
-
-          end
-            1
-   Error: Expecting END SUBROUTINE statement at (1)
-
-To run the simulation:
-
-.. code-block:: csh
+.. code-block:: bash
 
    echo Data | mpirun -np 32 ./bin/LEC
 
-where ``Data`` is a folder (can be a folder path, e.g. /examples/Data1) contains the input file ``input.dat``. The ``mpirun`` command is used to run the executable file with MPI library. The option ``-n`` or ``-np`` specifying the number of MPI processes (i.e. 32 processes). The number of threads can be specified as
+where ``Data`` is a folder (or a path, e.g. ``examples/Data1``) containing ``input.dat``. Alternatively, write the folder path into a file named ``USE_DATA_DIRECTORY`` in the current directory. The option ``-np`` sets the number of MPI processes. The number of OpenMP threads is set with
 
-.. code-block:: csh
+.. code-block:: bash
 
    export OMP_NUM_THREADS=4
 
-In this case the number of threads is ``4``. 
+The QED table ``vac11.dat`` is looked up in this order: ``$LEC_TABLE_DIR``, ``<run directory>/TABLE/``, ``./TABLE/``. Running from the code directory needs no extra setup; to run from elsewhere, set ``export LEC_TABLE_DIR=/path/to/LEC/TABLE`` (``etc/lec.profile`` does this).
 
-To run multiple simulations at one execution, the output files with each input are prepared. In :ref:`this examples <examples>` the output files are located in ``/examples/Data1`` and ``/examples/Data2``. The output directory can be changed to your own/preferred directory followed by ``$i`` without space. For example:
+Build and run in one step
+-------------------------
 
-.. code-block:: csh
+``run_full_simulation.sh`` copies ``Data/input.dat`` into a run directory (unless one is already there), builds the code into that directory, and runs it:
 
-   #!/bin/csh 
+.. code-block:: bash
 
-   set i = 1
+   ./run_full_simulation.sh -o /path/to/run_dir -n 4
 
-   while($i<3)
-       echo "Running simulation "$i
-       echo examples/Data$i | mpirun -np 1 ./bin/LEC
-       @ i++
-   end 
+Multiple simulations
+--------------------
 
-Then run the simulation:
+Prepare one directory per simulation, each with its own ``input.dat``, and loop over them. For example:
 
-.. code-block:: csh
+.. code-block:: bash
 
-   ./LEC_multirun.jcf
+   for d in examples/Data1 examples/Data2; do
+       echo "$d" | mpirun -np 1 ./bin/LEC
+   done
 
-The following output will be displayed in the command line. In this case, 1 MPI process is used with 64 threads. Radiation emission is calculated. The calculation will terminate with final runtime indicated. If there are more than one simulation, the run will continue with similar output.
+The output starts as follows. The run finishes by printing the total runtime.
 
 ::
 
-   Running simulation 1
    Specify output directory
-   Output directory:examples/Data1/                                                                                     
-  
-  
- 	###L      ########E    #######C      
- 	###L      ########E   ##########C  	 
- 	###L      ###E       ###C    ###C    
- 	###L      ########E  ###C            
- 	###L      ########E  ###C            
- 	###L      ###E       ###C    ###C    
- 	#######L  ########E   ##########C    
- 	LASER###  ELECTRON#    COLLISION     
-    
-   Welcome to Laser Electron Collision code (v-1.3.0)
-  
+   Output directory: examples/Data1/
+   Input parameters read successfully
+
+          ###L      ########E    #######C
+         ###L      ########E   ##########C
+        ###L      ###E       ###C    ###C
+       ###L      ########E  ###C
+      ###L      ########E  ###C
+     ###L      ###E       ###C    ###C
+    #######L  ########E   ##########C
+   #LASER##  ELECTRON#    COLLISION
+
+   Welcome to Laser Electron Collision code (v-2.0.0)
+
    *****************************************************
    The code is running on           1  processors
- 		                 64  threads
+                                    1  threads
    *****************************************************
-   Produce radiation
 
-   Iteration =        1000 ; Time step =   2.3852819683908048E-017
-   Iteration =        2000 ; Time step =   4.7705639367816095E-017
-   Iteration =        3000 ; Time step =   7.1558459051724140E-017
+   Produce radiation
+   Set beam OK
+   Total particle           1
+   Iteration =        1000 ; Time step =   ...
    .
    .
-   .
-   Iteration =     9998000 ; Time step =   2.3848049119971265E-013
-   Iteration =     9999000 ; Time step =   2.3850434401939656E-013
-   Iteration =    10000000 ; Time step =   2.3852819683908046E-013
-   Calculating angular distribution...
    calculating radiation
-   Final runtime =          36 seconds
-   Running simulation 2
-   Specify output directory
-   Output directory:examples/Data2/ 
-   .
-   .
+   Final runtime =           9 seconds
