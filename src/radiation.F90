@@ -11,6 +11,7 @@ SUBROUTINE radiation
    USE out_common
    USE omp_lib
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,j,k,L,ii,Lall
    INCLUDE "mpif.h"
    REAL(kind=8),DIMENSION(:),ALLOCATABLE :: total
    REAL(kind=8),DIMENSION(:,:),ALLOCATABLE :: diff1,diff2
@@ -212,6 +213,7 @@ SUBROUTINE qmemit
    USE sim_common
    USE mpi_common
    IMPLICIT NONE
+   INTEGER :: k,ii
    INCLUDE "mpif.h"
    REAL(kind=8) :: gg1,ss,random
    REAL(kind=8),DIMENSION(6001) :: W
@@ -247,6 +249,7 @@ SUBROUTINE qedemmit
    USE omp_lib
    USE laser_common
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,itotal0
    LOGICAL :: move_photons
    ALLOCATE(species_list(1))
    species_list(1)%name = photon_species
@@ -351,7 +354,7 @@ SUBROUTINE qedemmit
             Vz = Vz0
          END IF
 
-         IF(produce_photon) CALL create_photon
+         IF(produce_photon) CALL create_photon(wight(i))
          IF(move_photons) CALL push_photons
 
          ENE = SQRT(1.d0 + VX*VX + VY*VY + VZ*VZ)
@@ -385,6 +388,7 @@ SUBROUTINE angdis
    USE out_common
    USE omp_lib
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,j,k,L,ii,Lall
    INCLUDE "mpif.h"
    INTEGER,PARAMETER :: ang = 1024
    REAL(kind=8) :: thetay,thetaz,ang2

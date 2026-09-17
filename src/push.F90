@@ -11,6 +11,7 @@ SUBROUTINE lorentz
    USE omp_lib
    USE laser_common
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,itotal0
 
    itotal0 = INT(itotal/icpu + 1)
 !$omp do
@@ -103,6 +104,7 @@ SUBROUTINE Sokolov
    USE omp_lib
    USE laser_common
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,itotal0
 
    itotal0 = INT(itotal/icpu + 1)
 !$omp do
@@ -211,6 +213,7 @@ SUBROUTINE Landau_Lifshitz
    USE omp_lib
    USE laser_common
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,itotal0
    REAL(kind=8) :: BXK,BYK,BZK
    REAL(kind=8) :: LLT2X,LLT2Y,LLT2Z,LL3TX,LL3TY,LL3TZ
 

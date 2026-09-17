@@ -12,6 +12,7 @@ SUBROUTINE pairs
    USE omp_lib
    USE setup_common
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,k,ii,Lall
    INCLUDE "mpif.h"
 
    IF(OutRad.EQ.0) RETURN

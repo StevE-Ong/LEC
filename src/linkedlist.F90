@@ -43,7 +43,7 @@ CONTAINS
    END SUBROUTINE add_to_list
 END MODULE partlist
 !--------------------------------------------------
-SUBROUTINE create_photon
+SUBROUTINE create_photon(photon_weight)
 !--------------------------------------------------
    USE sim_common
    USE mpi_common
@@ -51,6 +51,7 @@ SUBROUTINE create_photon
    USE P_common
    USE partlist
    IMPLICIT NONE
+   REAL(kind=8),INTENT(IN) :: photon_weight
    TYPE(particle),POINTER :: new_photon
 
    CALL create(new_photon)
@@ -61,7 +62,7 @@ SUBROUTINE create_photon
    new_photon%momentum(2) = Vy0*ENN
    new_photon%momentum(3) = Vz0*ENN
    new_photon%energy = ENN*ENE0
-   new_photon%weight = wight(i)
+   new_photon%weight = photon_weight
    CALL add_to_list(species_list(1)%attached_list&
    &,new_photon)
 !      IF(myrank.EQ.0) WRITE(*,*) species_list(1)%attached_list

@@ -15,9 +15,12 @@ END MODULE random_common
 
 MODULE sim_common
    USE random_common
-   INTEGER :: i,j,k,ksmax,ksout,kk,kstep,ii,ipl,seed&
-   &,itotal,ksoutP,iconR,SKL,LL,polar,shape&
-   &,species,shot,itotal0,L,OutRad,OutPairs&
+   ! NOTE: kk is deliberately module-global: the pushers (Sokolov,
+   ! Landau_Lifshitz, qedemmit) set it as the QED-table index consumed by
+   ! phemit/qmemit. Plain loop counters were made procedure-local.
+   INTEGER :: ksmax,ksout,kk,kstep,ipl,seed&
+   &,itotal,ksoutP,iconR,SKL,polar,shape&
+   &,species,shot,OutRad,OutPairs&
    &,QED,sampled,sampled2,sampled3,sampled4&
    &,loadpar,loadseed,qedseed,photons,photon
    LOGICAL :: emmits,exists,use_load_seed,use_load_particle&
@@ -66,7 +69,7 @@ MODULE out_common
 END MODULE out_common
 
 MODULE R_common
-   INTEGER :: Lall,LP,IPTSS,IPTFF,jj
+   INTEGER :: jj   ! MPI particle-decomposition offset (set in setbeam)
    INTEGER,DIMENSION(7) :: Ne7
    REAL(kind=8) :: wight00,const
    REAL(kind=8) :: TmY,TmZ

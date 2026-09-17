@@ -196,6 +196,7 @@ SUBROUTINE setbeam
    USE out_common
    USE diagnostic_common
    IMPLICIT NONE
+   INTEGER :: i,j
    REAL(kind=8) :: aa,random
 !     Generate initial electron conditions for incident beam
 
@@ -350,6 +351,7 @@ SUBROUTINE manual_load
    USE sim_common
    USE out_common
    IMPLICIT NONE
+   INTEGER :: k,ii
    INTEGER :: ip
    INTEGER,PARAMETER :: np_local = 2339, ngrid = 3000
    REAL(kind=8) :: gg1,ss,energy,random,energy_max

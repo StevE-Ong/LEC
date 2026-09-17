@@ -10,6 +10,7 @@ SUBROUTINE outphtn
    USE R_common
    USE omp_lib
    IMPLICIT NONE
+   INTEGER :: i,j
    REAL(kind=8) :: TTY,TTZ
 
    IF(MOD(kstep,ksoutP).EQ.0) THEN
@@ -48,6 +49,7 @@ SUBROUTINE outorbit
    USE mpi_common
    USE R_common
    IMPLICIT NONE
+   INTEGER :: i,k
 
    IF(MOD(kstep,ksout).EQ.0) THEN
       DO i = 1,7
@@ -73,6 +75,7 @@ SUBROUTINE avgene
    USE out_common
    USE omp_lib
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,L,itotal0
    INTEGER :: num_p,num_n,num_pp,num_nn
    INTEGER,DIMENSION(icpu) :: num_pos, num_neg
    REAL(kind=8) :: SIG_neg,SIG_pos&
@@ -176,6 +179,7 @@ SUBROUTINE histogram
    USE out_common
    USE omp_lib
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,k,itotal0
    INCLUDE "mpif.h"
    INTEGER :: enegrid
    REAL(kind=8) :: b4,b5,b6,enediv,aa,sigma,ffsum
@@ -247,6 +251,7 @@ SUBROUTINE photon_his
    USE out_common
    USE omp_lib
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,j,k,L,Lall
    INCLUDE "mpif.h"
    REAL(kind=8) :: b4,b5,b6,enediv,aa,sigma
 
@@ -322,6 +327,7 @@ SUBROUTINE histogram2d
    USE out_common
    USE omp_lib
    IMPLICIT NONE
+   INTEGER :: LP,IPTSS,IPTFF,i,j,k,itotal0
    INCLUDE "mpif.h"
    INTEGER :: grid1, grid2
    REAL(kind=8) :: b1,b4,b5,b6,momdiv1,momdiv2,aa
