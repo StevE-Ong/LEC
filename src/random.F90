@@ -5,9 +5,10 @@
 !  Overall period>2^123;
 !
 FUNCTION random()
+   USE constants_common
    IMPLICIT NONE
    INTEGER(kind=4) :: kiss,x,y,z,w
-   REAL(kind=8) :: random
+   REAL(dp) :: random
    COMMON /kisscom/x,y,z,w
 !
    x = 69069*x + 1327217885
@@ -51,7 +52,7 @@ END SUBROUTINE
 !      INCLUDE "mpif.h"
 !       INTEGER :: i,seed
 !      INTEGER :: myrank,ierr,nprocs
-!       REAL(kind=8) :: rand,rand2,random
+!       REAL(dp) :: rand,rand2,random
 !      CHARACTER(LEN=100):: fo_name2
 !
 !      CALL MPI_INIT(IERR)

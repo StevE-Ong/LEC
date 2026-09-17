@@ -1,4 +1,5 @@
 MODULE pusher_common
+   USE constants_common
    IMPLICIT NONE
 CONTAINS
 !-----------------------
@@ -214,8 +215,8 @@ SUBROUTINE Landau_Lifshitz
    USE laser_common
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,i,itotal0
-   REAL(kind=8) :: BXK,BYK,BZK
-   REAL(kind=8) :: LLT2X,LLT2Y,LLT2Z,LL3TX,LL3TY,LL3TZ
+   REAL(dp) :: BXK,BYK,BZK
+   REAL(dp) :: LLT2X,LLT2Y,LLT2Z,LL3TX,LL3TY,LL3TZ
 
    itotal0 = INT(itotal/icpu + 1)
 !$omp do

@@ -12,8 +12,8 @@ PROGRAM main
    USE radiation_common
    USE pairs_common
    USE diagnostic_common
+   USE mpi
    IMPLICIT NONE
-   INCLUDE "mpif.h"
 
    NAMELIST /PARAM1/ jobno,ksmax,div,div2                    !time & grid parameter
    NAMELIST /PARAM2/ SL,Ev,pw,pp,sp                          !laser parameter
@@ -35,11 +35,11 @@ PROGRAM main
 
    CALL getcwd(cwd)
    IF(myrank.EQ.0) THEN
-      OPEN(unit=41,status='OLD',file=TRIM(data_dir_file)&
+      OPEN(unit=datadir_unit,status='OLD',file=TRIM(data_dir_file)&
       &,iostat=ierr)
       IF(ierr.EQ.0) THEN
-         READ(41,'(A)') data_dir
-         CLOSE(41)
+         READ(datadir_unit,'(A)') data_dir
+         CLOSE(datadir_unit)
          WRITE(*,*) 'Using data directory "'&
          &// TRIM(data_dir) // '"'
       ELSE
@@ -67,26 +67,26 @@ PROGRAM main
       WRITE(*,*) 'Output directory:', data_file
    END IF
 
-   OPEN(8,status="old",file=TRIM(input_file),form='formatted')       !READ input data file
-   READ(8,PARAM1)
+   OPEN(input_unit,status="old",file=TRIM(input_file),form='formatted')       !READ input data file
+   READ(input_unit,PARAM1)
 
    jobno = jobno + myrank
    WRITE(fo_name2,444) TRIM(ADJUSTL(data_file))//'output', jobno
-   OPEN(9,file=fo_name2,form='formatted')
+   OPEN(output_unit,file=fo_name2,form='formatted')
 
-   WRITE(9,PARAM1)
-   READ(8,PARAM2) ; WRITE(9,PARAM2)
-   READ(8,PARAM3) ; WRITE(9,PARAM3)
-   READ(8,PARAM4) ; WRITE(9,PARAM4)
-   READ(8,PARAM5) ; WRITE(9,PARAM5)
-   READ(8,PARAM6) ; WRITE(9,PARAM6)
-   CLOSE(8)
+   WRITE(output_unit,PARAM1)
+   READ(input_unit,PARAM2) ; WRITE(output_unit,PARAM2)
+   READ(input_unit,PARAM3) ; WRITE(output_unit,PARAM3)
+   READ(input_unit,PARAM4) ; WRITE(output_unit,PARAM4)
+   READ(input_unit,PARAM5) ; WRITE(output_unit,PARAM5)
+   READ(input_unit,PARAM6) ; WRITE(output_unit,PARAM6)
+   CLOSE(input_unit)
 
-   WRITE(9,*) "Check OpenMP"
+   WRITE(output_unit,*) "Check OpenMP"
 !$omp parallel
    threads = omp_get_num_threads()
 !$omp END parallel
-   WRITE(9,*) "total number of threads=",threads
+   WRITE(output_unit,*) "total number of threads=",threads
 
    CALL welcome
    CALL setprm       ! PARAMETER setup
@@ -96,19 +96,19 @@ PROGRAM main
    CALL setbeam
 
    WRITE(fo_name2,444) TRIM(data_file)//'orbt1q', jobno
-   OPEN (10,file=fo_name2,form='formatted',status='REPLACE')
+   OPEN (orbit_unit_base + 1,file=fo_name2,form='formatted',status='REPLACE')
    WRITE(fo_name2,444) TRIM(data_file)//'orbt2q', jobno
-   OPEN (11,file=fo_name2,form='formatted',status='REPLACE')
+   OPEN (orbit_unit_base + 2,file=fo_name2,form='formatted',status='REPLACE')
    WRITE(fo_name2,444) TRIM(data_file)//'orbt3q', jobno
-   OPEN (12,file=fo_name2,form='formatted',status='REPLACE')
+   OPEN (orbit_unit_base + 3,file=fo_name2,form='formatted',status='REPLACE')
    WRITE(fo_name2,444) TRIM(data_file)//'orbt4q', jobno
-   OPEN (13,file=fo_name2,form='formatted',status='REPLACE')
+   OPEN (orbit_unit_base + 4,file=fo_name2,form='formatted',status='REPLACE')
    WRITE(fo_name2,444) TRIM(data_file)//'orbt5q', jobno
-   OPEN (14,file=fo_name2,form='formatted',status='REPLACE')
+   OPEN (orbit_unit_base + 5,file=fo_name2,form='formatted',status='REPLACE')
    WRITE(fo_name2,444) TRIM(data_file)//'orbt6q', jobno
-   OPEN (15,file=fo_name2,form='formatted',status='REPLACE')
+   OPEN (orbit_unit_base + 6,file=fo_name2,form='formatted',status='REPLACE')
    WRITE(fo_name2,444) TRIM(data_file)//'orbt7q', jobno
-   OPEN (16,file=fo_name2,form='formatted',status='REPLACE')
+   OPEN (orbit_unit_base + 7,file=fo_name2,form='formatted',status='REPLACE')
    CALL system_clock(tinit)
    tinit = tinit - tinit0
 
@@ -153,9 +153,9 @@ PROGRAM main
    IF(kstep.GE.ksmax) GO TO 2500
    GO TO 1000                                           ! END time loop
 
-   CLOSE(10) ; CLOSE(11) ; CLOSE(12)
-   CLOSE(13) ; CLOSE(14) ; CLOSE(15)
-   CLOSE(16) ;       CLOSE(20)
+   CLOSE(orbit_unit_base + 1) ; CLOSE(orbit_unit_base + 2) ; CLOSE(orbit_unit_base + 3)
+   CLOSE(orbit_unit_base + 4) ; CLOSE(orbit_unit_base + 5) ; CLOSE(orbit_unit_base + 6)
+   CLOSE(orbit_unit_base + 7) ;       CLOSE(avgene_unit)
 
 2500 CONTINUE
    DEALLOCATE(RE,RH)
@@ -182,14 +182,14 @@ PROGRAM main
 
    CALL system_clock(tmall,t_rate,t_max)
    tmall = tmall - tmall0
-   WRITE(9,*) "all      :", DBLE(tmall)/DBLE(t_rate)
-   WRITE(9,*) "initc    :", DBLE(tinit)/DBLE(t_rate)
-   WRITE(9,*) "pmove    :", DBLE(tmove)/DBLE(t_rate)
-   WRITE(9,*) "rad      :", DBLE(tcurr)/DBLE(t_rate)
-   WRITE(9,*) "reduction(rad):", DBLE(trdct)/DBLE(t_rate)
-   WRITE(9,*) "others   :", DBLE(tmall - tinit - tmove - tcurr&
+   WRITE(output_unit,*) "all      :", DBLE(tmall)/DBLE(t_rate)
+   WRITE(output_unit,*) "initc    :", DBLE(tinit)/DBLE(t_rate)
+   WRITE(output_unit,*) "pmove    :", DBLE(tmove)/DBLE(t_rate)
+   WRITE(output_unit,*) "rad      :", DBLE(tcurr)/DBLE(t_rate)
+   WRITE(output_unit,*) "reduction(rad):", DBLE(trdct)/DBLE(t_rate)
+   WRITE(output_unit,*) "others   :", DBLE(tmall - tinit - tmove - tcurr&
    &-trdct)/DBLE(t_rate)
-   CLOSE(9)
+   CLOSE(output_unit)
    CALL MPI_FINALIZE(IERR)
 
    IF(myrank.EQ.0)&

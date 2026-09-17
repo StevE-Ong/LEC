@@ -1,10 +1,11 @@
 MODULE P_common
+   USE constants_common
    TYPE particle
-      REAL(kind=8),DIMENSION(3) :: momentum
-      REAL(kind=8),DIMENSION(3) :: position
-      REAL(kind=8) :: weight
+      REAL(dp),DIMENSION(3) :: momentum
+      REAL(dp),DIMENSION(3) :: position
+      REAL(dp) :: weight
       TYPE(particle),POINTER :: next, prev
-      REAL(kind=8) :: energy
+      REAL(dp) :: energy
    END TYPE particle
 
    TYPE particle_list
@@ -18,7 +19,7 @@ MODULE P_common
    TYPE particle_species
       CHARACTER(LEN=10) :: name
       TYPE(particle_species),POINTER :: next, prev
-      REAL(kind=8) :: mass, charge, weight
+      REAL(dp) :: mass, charge, weight
       INTEGER :: count
       TYPE(particle_list) :: attached_list
    END TYPE particle_species

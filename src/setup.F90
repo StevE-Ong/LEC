@@ -1,4 +1,6 @@
 MODULE setup_common
+   USE io_common
+   USE constants_common
    IMPLICIT NONE
 CONTAINS
 !----------------------
@@ -49,86 +51,86 @@ SUBROUTINE setprm
    IF(background.NE.0) use_background_field = .TRUE.
    IF(photons.NE.0) produce_photon = .TRUE.
 
-   WRITE(9,*) " "
-   WRITE(9,*) "Parameters for pulse laser"
-   WRITE(9,*) " "
+   WRITE(output_unit,*) " "
+   WRITE(output_unit,*) "Parameters for pulse laser"
+   WRITE(output_unit,*) " "
    IF(ipl.EQ.0) THEN
-      WRITE(9,*) "Laser polarization: linear"
+      WRITE(output_unit,*) "Laser polarization: linear"
       polar = 0.d0
    ELSE
-      WRITE(9,*) "Laser polarization: circular"
+      WRITE(output_unit,*) "Laser polarization: circular"
       polar = 1.d0
    END IF
-   WRITE(9,*) " "
-   IF(shape.EQ.0) WRITE(9,*) "0th order Gaussian beam"
-   IF(shape.EQ.1) WRITE(9,*) "5th order Paraxial approximation"
-   WRITE(9,*) " "
-   WRITE(9,*) "Laser Intensity           [W/cm2]", SL
-   WRITE(9,*) "Peak electric field         [V/m]", EL
-   WRITE(9,*) "Peak magnetic field       [Gauss]", BL
-   WRITE(9,*) "Larmor radius for light speed [m]", Rm
-   WRITE(9,*) "laser wavelength              [m]", pw
-   WRITE(9,*) "pulse length                  [m]", pp
-   WRITE(9,*) "pulse duration                [s]", ppt
-   WRITE(9,*) "pulse duration (FWHM)         [s]", ppt*1.1774d0
-   WRITE(9,*) "waist radius (1/e2)           [m]", sp
+   WRITE(output_unit,*) " "
+   IF(shape.EQ.0) WRITE(output_unit,*) "0th order Gaussian beam"
+   IF(shape.EQ.1) WRITE(output_unit,*) "5th order Paraxial approximation"
+   WRITE(output_unit,*) " "
+   WRITE(output_unit,*) "Laser Intensity           [W/cm2]", SL
+   WRITE(output_unit,*) "Peak electric field         [V/m]", EL
+   WRITE(output_unit,*) "Peak magnetic field       [Gauss]", BL
+   WRITE(output_unit,*) "Larmor radius for light speed [m]", Rm
+   WRITE(output_unit,*) "laser wavelength              [m]", pw
+   WRITE(output_unit,*) "pulse length                  [m]", pp
+   WRITE(output_unit,*) "pulse duration                [s]", ppt
+   WRITE(output_unit,*) "pulse duration (FWHM)         [s]", ppt*1.1774d0
+   WRITE(output_unit,*) "waist radius (1/e2)           [m]", sp
 
    IF(use_load_particle) THEN
-      WRITE(9,*) "Load particles from: load_particle.dat"
+      WRITE(output_unit,*) "Load particles from: load_particle.dat"
       sigmax = 0.d0 ; sigmay = 0.d0 ; sigmaz = 0.d0
       GO TO 5555
    END IF
-   WRITE(9,*) " "
-   WRITE(9,*) "Parameters for electron beam"
-   WRITE(9,*) "initial kinetic energy [eV]", Ev
-   WRITE(9,*) "initital momentum    [p/mc]", Vx
-   WRITE(9,*) "initital 3 - velocity [v/c]", Wx
+   WRITE(output_unit,*) " "
+   WRITE(output_unit,*) "Parameters for electron beam"
+   WRITE(output_unit,*) "initial kinetic energy [eV]", Ev
+   WRITE(output_unit,*) "initital momentum    [p/mc]", Vx
+   WRITE(output_unit,*) "initital 3 - velocity [v/c]", Wx
    IF(alpha.GT.0) THEN
-      WRITE(9,*) "momentum spread x [%]", sigmax*100
-      WRITE(9,*) "momentum spread y [%]", sigmay*100
-      WRITE(9,*) "momentum spread z [%]", sigmaz*100
+      WRITE(output_unit,*) "momentum spread x [%]", sigmax*100
+      WRITE(output_unit,*) "momentum spread y [%]", sigmay*100
+      WRITE(output_unit,*) "momentum spread z [%]", sigmaz*100
    END IF
-   WRITE(9,*) "number of shot",shot
+   WRITE(output_unit,*) "number of shot",shot
 5555 CONTINUE
-   WRITE(9,*) " "
-   WRITE(9,*) "Parameters for computation"
-   WRITE(9,*) " "
-   WRITE(9,*) "Larmor radius/grid separation      ", div
-   WRITE(9,*) "Laser wavelength/grid separation   ", div2
-   WRITE(9,*) "grid separation,Rd1,Rd2         [m]", Rd1, Rd2
-   WRITE(9,*) "grid separation,Rd=MIN(Rd1,Rd2) [m]", Rd
-   WRITE(9,*) "physical time step interval     [s]", Rt
-   WRITE(9,*) "physical unit time              [s]", Rt2
-   WRITE(9,*) "energy bin size of spectrum    [eV]", bin
+   WRITE(output_unit,*) " "
+   WRITE(output_unit,*) "Parameters for computation"
+   WRITE(output_unit,*) " "
+   WRITE(output_unit,*) "Larmor radius/grid separation      ", div
+   WRITE(output_unit,*) "Laser wavelength/grid separation   ", div2
+   WRITE(output_unit,*) "grid separation,Rd1,Rd2         [m]", Rd1, Rd2
+   WRITE(output_unit,*) "grid separation,Rd=MIN(Rd1,Rd2) [m]", Rd
+   WRITE(output_unit,*) "physical time step interval     [s]", Rt
+   WRITE(output_unit,*) "physical unit time              [s]", Rt2
+   WRITE(output_unit,*) "energy bin size of spectrum    [eV]", bin
 
    palf = 6.2d-24
    alf  = palf*dt/Rt
    alf2 = alf*137.d0*9.d0/4.d0
    comp = palf*137.d0*VL*3.d0*PI
-   WRITE(9,*) "coefficient for radiation [s]", palf
-   WRITE(9,*) "Compton wavelength        [m]", comp
+   WRITE(output_unit,*) "coefficient for radiation [s]", palf
+   WRITE(output_unit,*) "Compton wavelength        [m]", comp
    IF(iconR.EQ.0) THEN
-      WRITE(9,*) " "
-      WRITE(9,*) "Particle pusher: Lorentz"
-      WRITE(9,*) " "
+      WRITE(output_unit,*) " "
+      WRITE(output_unit,*) "Particle pusher: Lorentz"
+      WRITE(output_unit,*) " "
    ELSE IF(iconR.EQ.1) THEN
-      WRITE(9,*) " "
-      WRITE(9,*) "Particle pusher: Sokolov"
-      IF(QED.EQ.1) WRITE(9,*) "QED_assisted"
+      WRITE(output_unit,*) " "
+      WRITE(output_unit,*) "Particle pusher: Sokolov"
+      IF(QED.EQ.1) WRITE(output_unit,*) "QED_assisted"
    ELSE IF(iconR.EQ.2) THEN
-      WRITE(9,*) " "
-      WRITE(9,*) "Particle pusher: reduced Landau Lifshitz"
-      IF(QED.EQ.1) WRITE(9,*) "QED_assisted"
+      WRITE(output_unit,*) " "
+      WRITE(output_unit,*) "Particle pusher: reduced Landau Lifshitz"
+      IF(QED.EQ.1) WRITE(output_unit,*) "QED_assisted"
    ELSE IF(iconR.EQ.3) THEN
-      WRITE(9,*) " "
-      WRITE(9,*) "Particle pusher: Lorentz"
-      WRITE(9,*) "        USE QED: Stochastic"
+      WRITE(output_unit,*) " "
+      WRITE(output_unit,*) "Particle pusher: Lorentz"
+      WRITE(output_unit,*) "        USE QED: Stochastic"
    END IF
 
-   IF(QED.EQ.0)  WRITE(9,*) "Classical"
-   WRITE(9,*) " "
+   IF(QED.EQ.0)  WRITE(output_unit,*) "Classical"
+   WRITE(output_unit,*) " "
 
-   WRITE(9,*) "max time step",ksmax
+   WRITE(output_unit,*) "max time step",ksmax
    ksout = 1
    ksoutP = 1
    IF(ksmax.GE.10000) ksout = ksmax/10000
@@ -163,10 +165,10 @@ SUBROUTINE setprm
       END IF
    END IF
 
-   OPEN(96,file=table_location,form='unformatted')
-   READ(96) totalR,totalC,totalS,totalT
-   READ(96) diffC,diffQ,diffD,diffR
-   CLOSE(96)
+   OPEN(table_unit,file=table_location,form='unformatted')
+   READ(table_unit) totalR,totalC,totalS,totalT
+   READ(table_unit) diffC,diffQ,diffD,diffR
+   CLOSE(table_unit)
 
    IF(QED.EQ.1) THEN
       totalRC = totalR/totalC
@@ -197,16 +199,16 @@ SUBROUTINE setbeam
    USE diagnostic_common
    IMPLICIT NONE
    INTEGER :: i,j
-   REAL(kind=8) :: aa,random
+   REAL(dp) :: aa,random
 !     Generate initial electron conditions for incident beam
 
    seed = 20200720
    IF(use_load_seed) seed = loadseed
    seed = seed*(1 + myrank)
    CALL rand_init(seed)
-   WRITE(9,*) " "
-   WRITE(9,*) 'loading seed =', seed
-   WRITE(9,*) " "
+   WRITE(output_unit,*) " "
+   WRITE(output_unit,*) 'loading seed =', seed
+   WRITE(output_unit,*) " "
 
    IF(alpha.NE.0.d0) THEN
       sampled = 39 ; sampled2 = sampled/2
@@ -215,9 +217,9 @@ SUBROUTINE setbeam
       ALLOCATE(Re(11,sampled3))
       ALLOCATE(wight0(sampled3))
 
-      WRITE(9,*) "transverse beam size   [m]", alpha
-      WRITE(9,*) "electron number per shot  ", enum
-      WRITE(9,*) "incident angle    [degree]", inc_ang
+      WRITE(output_unit,*) "transverse beam size   [m]", alpha
+      WRITE(output_unit,*) "electron number per shot  ", enum
+      WRITE(output_unit,*) "incident angle    [degree]", inc_ang
       inc_ang = inc_ang/180.d0*pi
 
       DO j = 1,sampled - 1
@@ -267,10 +269,10 @@ SUBROUTINE setbeam
       ALLOCATE(Rh(11,itotal))
       ALLOCATE(wight(itotal))
       jj = myrank*itotal
-      WRITE(9,*) "myrank                            ", myrank
-      WRITE(9,*) "total process number, nprocs      ", nprocs
-      WRITE(9,*) "calculated particle number, itotal", itotal
-      WRITE(9,*) "calculated particle number from",&
+      WRITE(output_unit,*) "myrank                            ", myrank
+      WRITE(output_unit,*) "total process number, nprocs      ", nprocs
+      WRITE(output_unit,*) "calculated particle number, itotal", itotal
+      WRITE(output_unit,*) "calculated particle number from",&
       &jj + 1, "to", jj + itotal
       DO i = 1,itotal
          Rh(1,i) = Re(1,i + jj)
@@ -287,8 +289,8 @@ SUBROUTINE setbeam
    ELSE
       sampled3 = 0
       enum = 1.d0
-      WRITE(9,*) "single electron"
-      WRITE(9,*) "electron number per shot = 1  "
+      WRITE(output_unit,*) "single electron"
+      WRITE(output_unit,*) "electron number per shot = 1  "
       ALLOCATE(Re(11,1),Rh(11,1))
       ALLOCATE(wight0(1),wight(1))
       itotal = 1
@@ -308,15 +310,15 @@ SUBROUTINE setbeam
 
    DO i = 1,7
       Ne7(i) = (itotal/8)*i + 1
-      WRITE(9,*) "sampling electron number", i, Ne7(i)
+      WRITE(output_unit,*) "sampling electron number", i, Ne7(i)
    END DO
 
    i = INT(sampled3/2) + 1
    j = i/itotal + 1
-   WRITE(9,*) "rank number with head-on collision", j - 1
+   WRITE(output_unit,*) "rank number with head-on collision", j - 1
    IF((jj + 1.LE.i).and.(jj + itotal.GE.i)) THEN
-      WRITE(9,*) "head-on collision case myrank =", myrank
-      WRITE(9,*) "adjust head-on collision case to Ne7(1)"
+      WRITE(output_unit,*) "head-on collision case myrank =", myrank
+      WRITE(output_unit,*) "adjust head-on collision case to Ne7(1)"
       Ne7(1) = i - jj
    END IF
 
@@ -335,9 +337,9 @@ SUBROUTINE setbeam
       IF(use_qed_seed) seed = qedseed
       seed = seed*(1 + myrank)
       CALL rand_init(seed)
-      WRITE(9,*) " "
-      WRITE(9,*) 'QED seed =', seed
-      WRITE(9,*) " "
+      WRITE(output_unit,*) " "
+      WRITE(output_unit,*) 'QED seed =', seed
+      WRITE(output_unit,*) " "
    END IF
 
 444 FORMAT(A,I4.4,'.dat')
@@ -354,20 +356,20 @@ SUBROUTINE manual_load
    INTEGER :: k,ii
    INTEGER :: ip
    INTEGER,PARAMETER :: np_local = 2339, ngrid = 3000
-   REAL(kind=8) :: gg1,ss,energy,random,energy_max
-   REAL(kind=8),DIMENSION(ngrid + 1) :: W
-   REAL(kind=8),DIMENSION(np_local) :: Ex_axis, dist_fn
+   REAL(dp) :: gg1,ss,energy,random,energy_max
+   REAL(dp),DIMENSION(ngrid + 1) :: W
+   REAL(dp),DIMENSION(np_local) :: Ex_axis, dist_fn
 
-   OPEN(33,file=TRIM(data_file)//&
+   OPEN(loadfile_unit,file=TRIM(data_file)//&
    &'load_particle.dat',status='OLD')
 
    DO ip = 1,np_local
-      READ(33,*) Ex_axis(ip), dist_fn(ip)
+      READ(loadfile_unit,*) Ex_axis(ip), dist_fn(ip)
       Ex_axis(ip) = Ex_axis(ip)/0.511d6
       dist_fn(ip) = dist_fn(ip)*ngrid/256
    END DO
 
-   CLOSE(33)
+   CLOSE(loadfile_unit)
    energy_max = MAXVAL(Ex_axis)
    rand = random()
 
@@ -401,15 +403,15 @@ SUBROUTINE pair_init
    USE out_common
    IMPLICIT NONE
    INTEGER :: i,j
-   REAL(kind=8) :: pi,pi2
-   REAL(kind=8) :: totalmin,totalmin2,corrct
-   REAL(kind=8) :: kx,k0,dk,kk,k,E0,p0,E,p,eL,ec,ee,ppi,p3i,p3j
-   REAL(kind=8) :: D1,D2,D3,D4,D5,Fd,Fd0,Fd1,v0,v1,cor0,cor1,cor2
-   REAL(kind=8) :: ele,red,totL
-   REAL(kind=8),DIMENSION(LE0,LPx) :: resultH
-   REAL(kind=8),DIMENSION(LE0,LPx) :: resultI
-   REAL(kind=8),DIMENSION(LE0,LPx) :: resultJ
-   REAL(kind=8),DIMENSION(LE0,LPx) :: resultK
+   REAL(dp) :: pi,pi2
+   REAL(dp) :: totalmin,totalmin2,corrct
+   REAL(dp) :: kx,k0,dk,kk,k,E0,p0,E,p,eL,ec,ee,ppi,p3i,p3j
+   REAL(dp) :: D1,D2,D3,D4,D5,Fd,Fd0,Fd1,v0,v1,cor0,cor1,cor2
+   REAL(dp) :: ele,red,totL
+   REAL(dp),DIMENSION(LE0,LPx) :: resultH
+   REAL(dp),DIMENSION(LE0,LPx) :: resultI
+   REAL(dp),DIMENSION(LE0,LPx) :: resultJ
+   REAL(dp),DIMENSION(LE0,LPx) :: resultK
 
    PI  = 4.D0*DATAN(1.D0)
    PI2 = PI*2.D0
@@ -538,12 +540,12 @@ SUBROUTINE pair_init
 
    IF(myrank.EQ.0) THEN
       WRITE(fo_name2,444) TRIM(data_file)//'Bethe-Heitler', jobno
-      OPEN (33,file=fo_name2,form='formatted',status='unknown')
+      OPEN (loadfile_unit,file=fo_name2,form='formatted',status='unknown')
 !
       DO i = 1,LPx
-         WRITE(33,*) i, totalH(i), totalH2(i)
+         WRITE(loadfile_unit,*) i, totalH(i), totalH2(i)
       END DO
-      CLOSE(33)
+      CLOSE(loadfile_unit)
    END IF
 444 FORMAT(A,I4.4,'.dat')
    RETURN

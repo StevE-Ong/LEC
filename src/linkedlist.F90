@@ -51,7 +51,7 @@ SUBROUTINE create_photon(photon_weight)
    USE P_common
    USE partlist
    IMPLICIT NONE
-   REAL(kind=8),INTENT(IN) :: photon_weight
+   REAL(dp),INTENT(IN) :: photon_weight
    TYPE(particle),POINTER :: new_photon
 
    CALL create(new_photon)
@@ -70,17 +70,18 @@ END SUBROUTINE create_photon
 !--------------------------------------
 SUBROUTINE push_photons
 !--------------------------------------
+   USE io_common
    USE P_common
    USE sim_common
    USE out_common
    IMPLICIT NONE
 
-   REAL(kind=8) :: delta_x, delta_y, delta_z,photon_x,photon_y
+   REAL(dp) :: delta_x, delta_y, delta_z,photon_x,photon_y
    TYPE(particle), POINTER :: current
-   REAL(kind=8) :: current_energy, dtfac, fac
+   REAL(dp) :: current_energy, dtfac, fac
 
    WRITE(fo_name2,444) TRIM(data_file)//'photon',jobno
-   OPEN(34,file=fo_name2,form='formatted')
+   OPEN(pair_unit,file=fo_name2,form='formatted')
 
 !      ! set current to point to head of list
    current => species_list(1)%attached_list%head
@@ -105,7 +106,7 @@ SUBROUTINE push_photons
       photon_y = current%position(2)
 
       IF(MOD(kstep,ksout).EQ.0) THEN
-         WRITE(34,666) photon_x*Rx, photon_y*Rx
+         WRITE(pair_unit,666) photon_x*Rx, photon_y*Rx
       END IF
       current => current%next
    END DO

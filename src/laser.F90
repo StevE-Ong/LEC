@@ -1,4 +1,5 @@
 MODULE laser_common
+   USE constants_common
    IMPLICIT NONE
 CONTAINS
 !---------------------
@@ -8,12 +9,12 @@ SUBROUTINE parax
    USE random_common
    USE sim_common
    IMPLICIT NONE
-   REAL(kind=8) :: xr,eps,r,xxi,nu,zeta,eta,rho,w,g,eta0
-   REAL(kind=8) :: PsiP,PsiG,PsiR,Psi0,Psi
-   REAL(kind=8) :: S0,S2,S3,S4,S5,S6,C1,C2,C3,C4,C5,C6,C7,C8
-   REAL(kind=8) :: TermE1,TermE2,TermE3,TermE4,TermE5
-   REAL(kind=8) :: TermB1,TermB2,TermB3,TermB4
-   REAL(kind=8) :: E1temp,E2temp,E3temp,B1temp,B2temp,B3temp
+   REAL(dp) :: xr,eps,r,xxi,nu,zeta,eta,rho,w,g,eta0
+   REAL(dp) :: PsiP,PsiG,PsiR,Psi0,Psi
+   REAL(dp) :: S0,S2,S3,S4,S5,S6,C1,C2,C3,C4,C5,C6,C7,C8
+   REAL(dp) :: TermE1,TermE2,TermE3,TermE4,TermE5
+   REAL(dp) :: TermB1,TermB2,TermB3,TermB4
+   REAL(dp) :: E1temp,E2temp,E3temp,B1temp,B2temp,B3temp
 !
    xr = wk*ws*ws/2.d0
    eps = ws/xr

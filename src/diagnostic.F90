@@ -1,4 +1,7 @@
 MODULE diagnostic_common
+   USE io_common
+   USE constants_common
+   USE mpi
    IMPLICIT NONE
 CONTAINS
 !-----------------------
@@ -9,9 +12,10 @@ SUBROUTINE outphtn
    USE mpi_common
    USE R_common
    USE omp_lib
+   USE mpi
    IMPLICIT NONE
    INTEGER :: i,j
-   REAL(kind=8) :: TTY,TTZ
+   REAL(dp) :: TTY,TTZ
 
    IF(MOD(kstep,ksoutP).EQ.0) THEN
       j = kstep/ksoutP
@@ -48,6 +52,7 @@ SUBROUTINE outorbit
    USE sim_common
    USE mpi_common
    USE R_common
+   USE mpi
    IMPLICIT NONE
    INTEGER :: i,k
 
@@ -58,7 +63,7 @@ SUBROUTINE outorbit
          Vy = Re(5,k)
          Vz = Re(6,k)
          ENE = dsqrt(1.d0 + Vx**2 + Vy**2 + Vz**2)
-         WRITE(9 + i,666) t*Rt2, Re(1,k)*Rx, Re(2,k)*Rx, Re(3,k)*Rx& !t, x, y, z
+         WRITE(orbit_unit_base + i,666) t*Rt2, Re(1,k)*Rx, Re(2,k)*Rx, Re(3,k)*Rx& !t, x, y, z
          &,Re(4,k), Re(5,k), (ENE)*0.511d6, Xi !px, py, K.E, Xi
       END DO
    END IF
@@ -74,14 +79,14 @@ SUBROUTINE avgene
    USE R_common
    USE out_common
    USE omp_lib
+   USE mpi
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,L,itotal0
    INTEGER :: num_p,num_n,num_pp,num_nn
    INTEGER,DIMENSION(icpu) :: num_pos, num_neg
-   REAL(kind=8) :: SIG_neg,SIG_pos&
+   REAL(dp) :: SIG_neg,SIG_pos&
    &,SIGE_pos,SIGE_neg,sss
-   REAL(kind=8),DIMENSION(icpu) :: SE,SE_pos,SE_neg
-   INCLUDE "mpif.h"
+   REAL(dp),DIMENSION(icpu) :: SE,SE_pos,SE_neg
 
    SE = 0.d0
    itotal0 = INT(itotal/icpu + 1)
@@ -160,8 +165,8 @@ SUBROUTINE avgene
 
    IF(myrank.EQ.0) THEN
       WRITE(fo_name2,444) TRIM(data_file)//'AveEne', jobno
-      OPEN (20,file=fo_name2,form='formatted',status='unknown')
-      WRITE(20,666) t*Rt2, EKK*0.511d6&
+      OPEN (avgene_unit,file=fo_name2,form='formatted',status='unknown')
+      WRITE(avgene_unit,666) t*Rt2, EKK*0.511d6&
       &, (EKK + SIGE_pos)*0.511d6&
       &, (EKK - SIGE_neg)*0.511d6
    END IF
@@ -178,12 +183,12 @@ SUBROUTINE histogram
    USE R_common
    USE out_common
    USE omp_lib
+   USE mpi
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,i,k,itotal0
-   INCLUDE "mpif.h"
    INTEGER :: enegrid
-   REAL(kind=8) :: b4,b5,b6,enediv,aa,sigma,ffsum
-   REAL(kind=8),DIMENSION(:),ALLOCATABLE :: his,his_sum
+   REAL(dp) :: b4,b5,b6,enediv,aa,sigma,ffsum
+   REAL(dp),DIMENSION(:),ALLOCATABLE :: his,his_sum
 
    enegrid = 256
    ALLOCATE(his(enegrid))
@@ -226,16 +231,16 @@ SUBROUTINE histogram
 
       WRITE(fo_name2,444) TRIM(data_file)//'dist_fn'&
       &, kstep/100000, jobno
-      OPEN (31,file = fo_name2,form='formatted',status='unknown')
+      OPEN (hist_unit,file = fo_name2,form='formatted',status='unknown')
       DO i = 1,enegrid
-         WRITE(31,666) i/(enegrid*enediv)*0.511d6&
+         WRITE(hist_unit,666) i/(enegrid*enediv)*0.511d6&
          &, his_sum(i)
       END DO
-      CLOSE(31)
+      CLOSE(hist_unit)
    END IF
 
-   IF(kstep.EQ.0) WRITE(9,*) 'Total init. particle', ffsum
-   IF(kstep.EQ.ksmax) WRITE(9,*) 'Total final. particle', ffsum
+   IF(kstep.EQ.0) WRITE(output_unit,*) 'Total init. particle', ffsum
+   IF(kstep.EQ.ksmax) WRITE(output_unit,*) 'Total final. particle', ffsum
    DEALLOCATE(his,his_sum)
 
 444 FORMAT(A,I4.4,I4.4,'.dat')
@@ -250,10 +255,10 @@ SUBROUTINE photon_his
    USE R_common
    USE out_common
    USE omp_lib
+   USE mpi
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,i,j,k,L,Lall
-   INCLUDE "mpif.h"
-   REAL(kind=8) :: b4,b5,b6,enediv,aa,sigma
+   REAL(dp) :: b4,b5,b6,enediv,aa,sigma
 
    ALLOCATE(emit3(emitgrid,icpu))
    ALLOCATE(emitT3(emitgrid))
@@ -307,12 +312,12 @@ SUBROUTINE photon_his
    const = pin/(ENEd)*enum
    IF(myrank.EQ.0) THEN
       WRITE(fo_name2,444) TRIM(data_file)//'dist_ph', jobno
-      OPEN (34,file=fo_name2,form='formatted',status='unknown')
+      OPEN (pair_unit,file=fo_name2,form='formatted',status='unknown')
       DO i = 1,emitgrid
          ENE0 = (i - 0.5d0)*ENEd
-         WRITE(34,*) ENE0*0.511d6, emitTT(i)*const
+         WRITE(pair_unit,*) ENE0*0.511d6, emitTT(i)*const
       END DO
-      CLOSE(34)
+      CLOSE(pair_unit)
    END IF
    DEALLOCATE(emit3,emitTT)
 444 FORMAT(A,I4.4,'.dat')
@@ -326,12 +331,12 @@ SUBROUTINE histogram2d
    USE R_common
    USE out_common
    USE omp_lib
+   USE mpi
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,i,j,k,itotal0
-   INCLUDE "mpif.h"
    INTEGER :: grid1, grid2
-   REAL(kind=8) :: b1,b4,b5,b6,momdiv1,momdiv2,aa
-   REAL(kind=8),DIMENSION(:,:),ALLOCATABLE :: his,his_sum
+   REAL(dp) :: b1,b4,b5,b6,momdiv1,momdiv2,aa
+   REAL(dp),DIMENSION(:,:),ALLOCATABLE :: his,his_sum
 
    grid1 = 64
    grid2 = 64
@@ -369,17 +374,17 @@ SUBROUTINE histogram2d
    IF(myrank.EQ.0) THEN
       WRITE(fo_name2,444) TRIM(data_file)//'dist_fn2d'&
       &, kstep/100000, jobno
-      OPEN (32,file=fo_name2,form='formatted',status='unknown')
+      OPEN (hist2d_unit,file=fo_name2,form='formatted',status='unknown')
 
       DO i = 1,grid1
          DO j = 1,grid2
-            WRITE(32,666) (i - 32)/(32*momdiv1)&   !py
+            WRITE(hist2d_unit,666) (i - 32)/(32*momdiv1)&   !py
             &, (j - 32)/(32*momdiv2)&   !pz
             &, his_sum(i,j)
          END DO
       END DO
 
-      CLOSE(32)
+      CLOSE(hist2d_unit)
    END IF
 
    DEALLOCATE(his,his_sum)

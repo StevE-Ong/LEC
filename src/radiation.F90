@@ -1,4 +1,7 @@
 MODULE radiation_common
+   USE io_common
+   USE constants_common
+   USE mpi
    IMPLICIT NONE
 CONTAINS
 !-------------------------
@@ -10,11 +13,11 @@ SUBROUTINE radiation
    USE R_common
    USE out_common
    USE omp_lib
+   USE mpi
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,i,j,k,L,ii,Lall
-   INCLUDE "mpif.h"
-   REAL(kind=8),DIMENSION(:),ALLOCATABLE :: total
-   REAL(kind=8),DIMENSION(:,:),ALLOCATABLE :: diff1,diff2
+   REAL(dp),DIMENSION(:),ALLOCATABLE :: total
+   REAL(dp),DIMENSION(:,:),ALLOCATABLE :: diff1,diff2
 
    IF(myrank.EQ.0) WRITE(*,*) "calculating radiation"
 
@@ -139,9 +142,9 @@ SUBROUTINE radiation
 
 !     End distribute onto emission energy spectum
 
-   WRITE(9,*) "energy reduction(EM work) [J]",&
+   WRITE(output_unit,*) "energy reduction(EM work) [J]",&
    &vmitTT*enum*0.511d6*1.6d-19
-   WRITE(9,*) "energy reduction (radiation) [J]",&
+   WRITE(output_unit,*) "energy reduction (radiation) [J]",&
    &wmitTT*enum*0.511d6*1.6d-19
 
 !     Output photon spectrum data
@@ -149,12 +152,12 @@ SUBROUTINE radiation
    const = pin/rin*shot*enum
    IF(myrank.EQ.0) THEN
       WRITE(fo_name2,444) TRIM(data_file)//'phtne',jobno
-      OPEN (19,file=fo_name2,form='formatted',status='unknown')
+      OPEN (phtne_unit,file=fo_name2,form='formatted',status='unknown')
       DO i = 1,emitgrid
          ENE0 = (DBLE(i)-0.5d0)*ENEd
-         WRITE(19,*) ENE0*0.511d6, emitTT(i)*const, fmitTT(i)*const
+         WRITE(phtne_unit,*) ENE0*0.511d6, emitTT(i)*const, fmitTT(i)*const
       END DO
-      CLOSE(19)
+      CLOSE(phtne_unit)
    END IF
 
    ff = 0.d0
@@ -164,7 +167,7 @@ SUBROUTINE radiation
    END DO
 !$omp end parallel do
 
-   WRITE(9,*) "total reduction energy [J]", ff*0.511d6*1.6d-19
+   WRITE(output_unit,*) "total reduction energy [J]", ff*0.511d6*1.6d-19
 
    DEALLOCATE(wmit3,vmit3)
    DEALLOCATE(emitTT,fmitTT)
@@ -178,8 +181,9 @@ SUBROUTINE phemit
 !----------------------
    USE random_common
    USE sim_common
+   USE mpi
    IMPLICIT NONE
-   REAL(kind=8) :: det1,det2,redcomp,ss,random
+   REAL(dp) :: det1,det2,redcomp,ss,random
 
    redcomp = comp/(2.d0*PI)
    det1 = 1.d0/(PI*dsqrt(3.d0))
@@ -212,11 +216,11 @@ SUBROUTINE qmemit
    USE random_common
    USE sim_common
    USE mpi_common
+   USE mpi
    IMPLICIT NONE
    INTEGER :: k,ii
-   INCLUDE "mpif.h"
-   REAL(kind=8) :: gg1,ss,random
-   REAL(kind=8),DIMENSION(6001) :: W
+   REAL(dp) :: gg1,ss,random
+   REAL(dp),DIMENSION(6001) :: W
 
    rand = random()
 
@@ -248,6 +252,7 @@ SUBROUTINE qedemmit
    USE P_common
    USE omp_lib
    USE laser_common
+   USE mpi
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,i,itotal0
    LOGICAL :: move_photons
@@ -387,13 +392,13 @@ SUBROUTINE angdis
    USE R_common
    USE out_common
    USE omp_lib
+   USE mpi
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,i,j,k,L,ii,Lall
-   INCLUDE "mpif.h"
    INTEGER,PARAMETER :: ang = 1024
-   REAL(kind=8) :: thetay,thetaz,ang2
-   REAL(kind=8),DIMENSION(:,:),ALLOCATABLE :: emitT2,emitTT2
-   REAL(kind=8),DIMENSION(:,:,:),ALLOCATABLE :: emit2
+   REAL(dp) :: thetay,thetaz,ang2
+   REAL(dp),DIMENSION(:,:),ALLOCATABLE :: emitT2,emitTT2
+   REAL(dp),DIMENSION(:,:,:),ALLOCATABLE :: emit2
 
    ang2 = DBLE(ang/2)
    ALLOCATE(emit2(ang,ang,icpu))
@@ -456,15 +461,15 @@ SUBROUTINE angdis
 
    IF(myrank.EQ.0) THEN
       WRITE(fo_name2,444) TRIM(data_file)//'phtnTe', jobno
-      OPEN (21,file=fo_name2,form='formatted',status='unknown')
+      OPEN (angdist_unit,file=fo_name2,form='formatted',status='unknown')
       DO j = 1,ang
          DO i = 1,ang
             thetaz=(i - 0.5 - INT(ang2))/INT(ang2)*(pi)
             thetay=(j - 0.5 - INT(ang2))/INT(ang2)*(pi)
-            WRITE(21,666) thetaz, thetay, emitTT2(i,j)
+            WRITE(angdist_unit,666) thetaz, thetay, emitTT2(i,j)
          END DO
       END DO
-      CLOSE(21)
+      CLOSE(angdist_unit)
    END IF
 
    DEALLOCATE(emit2,emitT2,emitTT2)

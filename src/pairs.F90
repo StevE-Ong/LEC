@@ -1,4 +1,7 @@
 MODULE pairs_common
+   USE io_common
+   USE constants_common
+   USE mpi
    IMPLICIT NONE
 CONTAINS
 !---------------------
@@ -11,9 +14,9 @@ SUBROUTINE pairs
    USE out_common
    USE omp_lib
    USE setup_common
+   USE mpi
    IMPLICIT NONE
    INTEGER :: LP,IPTSS,IPTFF,i,k,ii,Lall
-   INCLUDE "mpif.h"
 
    IF(OutRad.EQ.0) RETURN
 
@@ -78,14 +81,14 @@ SUBROUTINE pairs
    const = pin/rin*shot*enum
    IF(myrank.EQ.0) THEN
       WRITE(fo_name2,444) TRIM(data_file)//'pairTT', jobno
-      OPEN (34,file=fo_name2,form='formatted',status='unknown')
+      OPEN (pair_unit,file=fo_name2,form='formatted',status='unknown')
       DO i = 1,emitgrid
          ENE0 = (DBLE(i)-0.5d0)*ENEd
-         WRITE(34,*) ENE0*0.511d6, qmitTT(i)*const
+         WRITE(pair_unit,*) ENE0*0.511d6, qmitTT(i)*const
       END DO
    END IF
 
-   CLOSE(34)
+   CLOSE(pair_unit)
 
    DEALLOCATE(emitT3,qmit3,qmitT3,qmitTT)
 444 FORMAT(A,I3.3,'.dat')

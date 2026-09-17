@@ -25,10 +25,10 @@ LOADM = $(BINDIR)/LEC
 SRC_FILES = \
     src/modules.F90 \
     src/particles.F90 \
+    src/IO.F90 \
     src/random.F90 \
     src/linkedlist.F90 \
     src/laser.F90 \
-    src/IO.F90 \
     src/diagnostic.F90 \
     src/setup.F90 \
     src/push.F90 \
@@ -41,11 +41,10 @@ OBJS = $(patsubst src/%.F90,$(OBJDIR)/%.o,$(SRC_FILES))
 
 # Compilation Flags
 # -fconvert=big-endian is REQUIRED: TABLE/vac11.dat is big-endian unformatted.
-# -fallow-argument-mismatch is required on GCC >= 10 (MPI_ALLREDUCE calls pass
-#  scalars where the interface expects arrays).
+# is required on GCC >= 10 (MPI_ALLREDUCE calls pass
 # -mcmodel=medium is required by the large static tables in random_common.
 FLAGS = -O3 -fopenmp -fopt-info -mcmodel=medium -fconvert=big-endian \
-        -g -fbacktrace -fbounds-check -fallow-argument-mismatch
+        -g -fbacktrace -fbounds-check
 
 D = -D
 # Preprocessor Definitions (feature flags; none yet — GPU comes later)
