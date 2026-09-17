@@ -23,13 +23,13 @@ LOADM = $(BINDIR)/LEC
 # LEC.f defines the shared modules (sim_common, mpi_common, ...) used by the
 # other files, so it must be compiled first. Do not reorder; do not use make -j.
 SRC_FILES = \
-    src/LEC.f \
-    src/laser.f \
-    src/linkedlist.f \
-    src/random.f \
+    src/LEC.F90 \
+    src/laser.F90 \
+    src/linkedlist.F90 \
+    src/random.F90 \
 
 # Object Files — located in the object directory
-OBJS = $(patsubst src/%.f,$(OBJDIR)/%.o,$(SRC_FILES))
+OBJS = $(patsubst src/%.F90,$(OBJDIR)/%.o,$(SRC_FILES))
 
 # Compilation Flags
 # -fconvert=big-endian is REQUIRED: TABLE/vac11.dat is big-endian unformatted.
@@ -59,9 +59,9 @@ $(LOADM): $(OBJS) | directories
 
 # Pattern Rule for Object Files (Compilation)
 # -J$(OBJDIR) puts .mod files next to the .o files.
-$(OBJDIR)/%.o: src/%.f | directories
+$(OBJDIR)/%.o: src/%.F90 | directories
 	@echo "Compiling $< to $@"
-	$(COMPILER) $(FLAGS) $(DEFINES) -ffixed-form -c $< -o $@ -J$(OBJDIR)
+	$(COMPILER) $(FLAGS) $(DEFINES) -c $< -o $@ -J$(OBJDIR)
 
 # Target to ensure directories exist (Prerequisite)
 .PHONY: directories
