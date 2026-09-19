@@ -103,7 +103,7 @@ The QED table ``vac11.dat`` is looked up in this order: ``$LEC_TABLE_DIR``, ``<r
 Build and run in one step
 -------------------------
 
-``run_full_simulation.sh`` copies ``Data/input.dat`` into a run directory (unless one is already there), builds the code into that directory, and runs it:
+``run_full_simulation.sh`` copies ``Data/input.dat`` into a run directory (unless one is already there), builds the code into that directory, runs it, and plots the trajectory, electron energy and photon spectrum to ``lec_run.png`` with ``examples/plot_lec_run.py`` (``-p`` skips the plot):
 
 .. code-block:: bash
 

@@ -51,6 +51,8 @@ def load_spectrum(run):
         return None
     e, n, ne = np.loadtxt(f, unpack=True)
     keep = n > 0
+    if not keep.any():   # no emission (e.g. the run ended before the laser)
+        return None
     return e[keep], n[keep], ne[keep]
 
 

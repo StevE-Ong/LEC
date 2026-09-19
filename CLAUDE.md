@@ -58,7 +58,7 @@ This is a one-shot whole-program compile, like postPIC's, because separate compi
 ```bash
 echo Data | mpirun -np <N> ./bin/LEC          # run dir from stdin
 echo /path/to/run > USE_DATA_DIRECTORY        # or from this file in the CWD
-./run_full_simulation.sh -o /path/to/run -n 4 # copy template, build into run dir, run
+./run_full_simulation.sh -o /path/to/run -n 4 # copy template, build into run dir, run, plot (-p: no plot)
 ```
 
 The run log is `<run dir>/LEC.log` (one per run, like postPIC's `posPIC.log`). Only rank 0 writes it: `log_unit` opens `log_file_unit` on `/dev/null` for the other ranks, so rank-dependent values (seeds, particle ranges) are logged by rank 0 as rules. `job_number` still numbers the other outputs (`phtne###.dat`, ...).
