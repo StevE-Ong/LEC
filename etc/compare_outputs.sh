@@ -1,5 +1,6 @@
 #!/bin/bash
-# Compare two LEC run directories bitwise, masking wall-clock timer lines.
+# Compare two LEC run directories bitwise (*.dat, LEC.log, trajectory*/data.*),
+# masking wall-clock timer lines.
 # Usage: etc/compare_outputs.sh <reference_dir> <test_dir>
 set -u
 
@@ -11,19 +12,22 @@ ref=$1
 test=$2
 status=0
 
-# In output###.dat, drop the parameter-echo header (everything before the
-# "Check OpenMP" line; its format changed with the key = value parser) and
-# the timing output at the tail (old timer lines or the PERFORMANCE SUMMARY
-# block), which varies run to run.
+# In the run log (LEC.log; output###.dat before it), drop the
+# parameter-echo header (everything before the "Check OpenMP" line), the
+# wall-clock lines (initialization time, the 5 % progress lines' elapsed
+# time, old timer lines) and the PERFORMANCE SUMMARY block at the tail.
 mask() {
     sed -n '/Check OpenMP/,$p' "$1" \
         | sed '/PERFORMANCE SUMMARY/,$d' \
         | grep -Ev '^ (all      |initc    |pmove    |rad      |reduction\(rad\)|others   ):' \
+        | grep -v 'Initialization time:' \
+        | sed -E 's/\| elapsed = *[0-9.]+ s$/| elapsed = (masked)/' \
         | sed '${/^ *$/d}'
 }
 
-for f in "$ref"/*.dat; do
-    base=$(basename "$f")
+shopt -s nullglob
+for f in "$ref"/*.dat "$ref"/LEC.lo[g] "$ref"/trajectory*/data.*; do
+    base=${f#"$ref"/}
     [ "$base" = "input.dat" ] && continue
     if [ ! -f "$test/$base" ]; then
         echo "MISSING: $base"
@@ -31,7 +35,7 @@ for f in "$ref"/*.dat; do
         continue
     fi
     case "$base" in
-        output*.dat)
+        output*.dat|LEC.log)
             if cmp -s <(mask "$f") <(mask "$test/$base"); then
                 echo "OK (masked): $base"
             else

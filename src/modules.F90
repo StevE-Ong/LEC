@@ -31,6 +31,7 @@ module sim_common
    &,species,shot&
    &,sampled,sampled2,sampled3,sampled4&
    &,loadseed,qedseed,photon
+   integer :: sample_per_proc   ! sampled particles per rank -> trajectory<i>/
    ! pusher: 'lorentz', 'sokolov', 'landau_lifshitz' or 'stochastic' (lowercase)
    character(len=32) :: pusher
    logical :: calculate_radiation,enable_qed,output_pairs,produce_photons&
@@ -84,7 +85,7 @@ end module out_common
 module r_common
    use constants_common
    integer :: jj   ! MPI particle-decomposition offset (set in initialize_beam)
-   integer,dimension(7) :: ne7
+   integer,dimension(:),allocatable :: ne_sample   ! sampled particle indices (sample_per_proc)
    real(dp) :: wight00,const
    real(dp) :: tmy,tmz
    real(dp) :: wmitt3,vmitt3,wmittt,vmittt,hh

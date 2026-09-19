@@ -71,10 +71,12 @@ __pycache__/
 examples/Data*/*00*.dat
 examples/Data*/*.log
 
-# Orbit outputs (any run directory)
+# Trajectory outputs (any run directory; orbt*q*.dat is the old layout)
+**/trajectory*/data.*
 orbt*q*.dat
 
 
 # Run log and photon spectrum outputs (any run directory)
 output*.dat
+LEC.log
 phtne*.dat

@@ -12,6 +12,7 @@ This section describes the input parameters, output files, and examples. The inp
    # --- Time and grid ---
    job_number       = 1
    max_steps        = 10000000
+   sample_per_proc  = 7
    div              = 64.d0
    div2             = 40.d0
 
@@ -131,7 +132,9 @@ The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so pa
 Parameter reference
 -------------------
 
-**job_number** [*Integer*] The job numbering. Each MPI rank writes files numbered ``job_number + rank``.
+**job_number** [*Integer*] The job numbering. Each MPI rank writes files numbered ``job_number + rank`` (``phtne###.dat``, ...; not ``LEC.log`` or the trajectory files).
+
+**sample_per_proc** [*Integer*] Number of particles per MPI rank whose trajectories are written, evenly spaced over the rank's particles. Sample ``i`` of rank ``r`` goes to ``trajectory<i>/data.<r>``. Default 7, at least 1.
 
 **max_steps** [*Integer*] Maximum number of time steps.
 
@@ -227,9 +230,9 @@ The two decks differ only in the pusher (``examples/Data1/input.dat`` vs ``examp
 
 See the :ref:`input list <input parameters>` for all keys.
 
-The outputs are written in ASCII format. The file ``output001.dat`` records the detail parameters of the simulation. For example:
+The outputs are written in ASCII format. The run log ``LEC.log`` (one per run, written by MPI rank 0) records the resolved input parameters and the derived parameters of the simulation, the progress every 5 % of ``max_steps`` (iteration, simulated time, wall time elapsed) and a performance summary at the end. For example:
 
-.. code-block:: fortran
+.. code-block:: text
 
    Parameters for pulse laser
 
@@ -249,24 +252,30 @@ The outputs are written in ASCII format. The file ``output001.dat`` records the 
 
    parameters for electron beam
    ...
+     5 % | iteration =       500 | time =  7.5429E-17 s | elapsed =      0.04 s
+    10 % | iteration =      1000 | time =  1.5086E-16 s | elapsed =      0.06 s
+    15 % | iteration =      1500 | time =  2.2629E-16 s | elapsed =      0.07 s
+   ...
+   100 % | iteration =     10000 | time =  1.5086E-15 s | elapsed =      0.30 s
 
-The file ``orbt1q001.dat`` records the trajectories, energy etc. of the particle. For a single electron, there are 7 files recoding the same output. For example:
+The directory ``trajectory1`` records the trajectory, energy etc. of the first sampled particle, in the same layout as postPIC: ``trajectory<i>/data.<rank>`` holds sampled particle ``i`` (1 to ``sample_per_proc``) of MPI rank ``<rank>``, one line every ``ksout`` steps. The rank does not depend on ``job_number``. For a single electron, all ``sample_per_proc`` files record the same output. The columns are:
 
-+----------+-------+-------+--------------------------+--------------------------+---------------------+--------------------------------+
-|    0     |   1   |   2   |		3   	      |		    4  	 	 |	   5           |	      6			|
-+==========+=======+=======+==========================+==========================+=====================+================================+
-| time [s] | x [m] | y [m] | :math:`p_x` [normalized] | :math:`p_y` [normalized] | kinetic energy [eV] | :math:`\chi_e` [dimensionless] |
-+----------+-------+-------+--------------------------+--------------------------+---------------------+--------------------------------+
++----------+-------+-------+-------+--------------------------+--------------------------+-----------------------+--------------------------------+
+|    0     |   1   |   2   |   3   |            4             |            5             |           6           |               7                |
++==========+=======+=======+=======+==========================+==========================+=======================+================================+
+| time [s] | x [m] | y [m] | z [m] | :math:`p_x` [normalized] | :math:`p_y` [normalized] | total energy [eV]     | :math:`\chi_e` [dimensionless] |
++----------+-------+-------+-------+--------------------------+--------------------------+-----------------------+--------------------------------+
 
+For example, ``trajectory3/data.1``:
 
-.. code-block:: fortran
+.. code-block:: text
 
-   -0.466547E-13     0.279928E-04    -0.203395E-54    -0.196692E+03    -0.168832E-43     0.100511E+09     0.360270E-45
-   -0.466428E-13     0.279857E-04    -0.166512E-53    -0.196692E+03    -0.696642E-43     0.100511E+09     0.753717E-45
-   -0.466309E-13     0.279785E-04    -0.574687E-53    -0.196692E+03    -0.161358E-42     0.100511E+09     0.117740E-44
-   -0.466190E-13     0.279714E-04    -0.139148E-52    -0.196692E+03    -0.294680E-42     0.100511E+09     0.162775E-44
-   -0.466070E-13     0.279642E-04    -0.277271E-52    -0.196692E+03    -0.471967E-42     0.100511E+09     0.210042E-44
-   -0.465951E-13     0.279571E-04    -0.488190E-52    -0.196692E+03    -0.695102E-42     0.100511E+09     0.259021E-44
+   -0.833333E-13     0.500000E-04    -0.115979E-24     0.000000E+00    -0.196692E+03    -0.500015E-12     0.100511E+09     0.830637E-12
+   -0.833332E-13     0.499999E-04    -0.578971E-24     0.000000E+00    -0.196692E+03    -0.200010E-11     0.100511E+09     0.249197E-11
+   -0.833331E-13     0.499999E-04    -0.161910E-23     0.000000E+00    -0.196692E+03    -0.450030E-11     0.100511E+09     0.415340E-11
+   -0.833330E-13     0.499998E-04    -0.346649E-23     0.000000E+00    -0.196692E+03    -0.800068E-11     0.100511E+09     0.581493E-11
+   -0.833330E-13     0.499998E-04    -0.635129E-23     0.000000E+00    -0.196692E+03    -0.125013E-10     0.100511E+09     0.747655E-11
+   -0.833329E-13     0.499997E-04    -0.105037E-22     0.000000E+00    -0.196692E+03    -0.180022E-10     0.100511E+09     0.913826E-11
    ...
 
 .. admonition:: Note!
@@ -351,12 +360,10 @@ In this examples, the visualisation is performed by using Python in `Jupyter not
 .. code-block:: python
 
    #Time evolution of electron energy
-   T1,x1,y1,px1,py1,E1,Xi1 = np.loadtxt(rf"{run_dir}/examples/Data1/orbt1q"
-                                              +str(file1).zfill(3)+".dat",unpack=True,
-                                              usecols=[0,1,2,3,4,5,6],dtype=np.float)
-   T2,x2,y2,px2,py2,E2,Xi2 = np.loadtxt(rf"{run_dir}/examples/Data2/orbt1q"
-                                              +str(file2).zfill(3)+".dat",unpack=True,
-                                              usecols=[0,1,2,3,4,5,6],dtype=np.float)
+   T1,x1,y1,z1,px1,py1,E1,Xi1 = np.loadtxt(f"{run_dir}/examples/Data1/trajectory1/data.0",
+                                           unpack=True)
+   T2,x2,y2,z2,px2,py2,E2,Xi2 = np.loadtxt(f"{run_dir}/examples/Data2/trajectory1/data.0",
+                                           unpack=True)
 
 In the Jupyter notebook, there is a python function ``import figformat``. This function output/display figures with selected parameters. The figure width, **fig_width** is set to 3.4 inches, represents a single column width of a double column journal.
 

@@ -4,11 +4,11 @@
 Usage:
     examples/plot_lec_run.py RUN_DIR[:LABEL] [RUN_DIR[:LABEL] ...] [-o out.png]
 
-Each run directory must contain orbt1q<job>.dat and, for the spectrum,
-phtne<job>.dat (not written by the Stochastic pusher). Several runs are
-overlaid in one figure.
+Each run directory must contain trajectory1/data.<rank> (runs from before the
+postPIC layout: orbt1q<job>.dat) and, for the spectrum, phtne<job>.dat (not
+written by the Stochastic pusher). Several runs are overlaid in one figure.
 
-orbt<i>q<job>.dat columns: t [s], x, y, z [m], px, py [gamma*beta],
+trajectory<i>/data.<rank> columns: t [s], x, y, z [m], px, py [gamma*beta],
 electron energy [eV], Xi. Decks from before the z column was added have
 7 columns (no z); both are handled.
 phtne<job>.dat columns: photon energy [eV], photon number per bin,
@@ -32,9 +32,11 @@ def find(run, prefix):
 
 
 def load_orbit(run):
-    f = find(run, "orbt1q")
+    ranks = glob.glob(os.path.join(run, "trajectory1", "data.*"))
+    # lowest rank present
+    f = min(ranks, key=lambda r: int(r.rsplit(".", 1)[1])) if ranks else find(run, "orbt1q")
     if f is None:
-        raise SystemExit(f"no orbt1q*.dat in {run}")
+        raise SystemExit(f"no trajectory1/data.* or orbt1q*.dat in {run}")
     d = np.loadtxt(f)
     if d.shape[1] == 8:
         t, x, y, z, px, py, ene, xi = d.T

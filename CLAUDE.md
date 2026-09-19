@@ -61,6 +61,8 @@ echo /path/to/run > USE_DATA_DIRECTORY        # or from this file in the CWD
 ./run_full_simulation.sh -o /path/to/run -n 4 # copy template, build into run dir, run
 ```
 
+The run log is `<run dir>/LEC.log` (one per run, like postPIC's `posPIC.log`). Only rank 0 writes it: `log_unit` opens `log_file_unit` on `/dev/null` for the other ranks, so rank-dependent values (seeds, particle ranges) are logged by rank 0 as rules. `job_number` still numbers the other outputs (`phtne###.dat`, ...).
+
 The QED table is found via `$LEC_TABLE_DIR`, then `<run dir>/TABLE/`, then `./TABLE/`; the code aborts with a clear message if none exists.
 
 ## Input (`input.dat`)
@@ -74,11 +76,12 @@ Compile order (from the Makefile):
 ```
 modules.F90     → constants_common (dp kind), random_common (table sizes, Bethe-Heitler
                   arrays), sim_common (~80 physics/state globals), mpi_common,
-                  out_common (paths), R_common (radiation arrays, weights, Ne7)
+                  out_common (paths), R_common (radiation arrays, weights, ne_sample)
 particles.F90   → P_common: particle / particle_list / particle_species types
 IO.F90          → io_common: named unit numbers, input parsing, orbit files, welcome banner
 profile.F90     → profile_common: MPI_Wtime step/compute/IO/comm/post-processing timers,
-                  progress every 5 %, PERFORMANCE SUMMARY in the run log (postPIC pattern)
+                  progress every 5 % (iteration, simulated time rt*kstep, wall time) to screen
+                  and LEC.log, PERFORMANCE SUMMARY in LEC.log (postPIC pattern)
 random.F90      → external KISS RNG: random(), rand_init(seed)
 linkedlist.F90  → partlist module + external create_photon / push_photons
 laser.F90       → laser_common: laser_field → gaussian_field / parax_field (device-safe);
@@ -86,7 +89,7 @@ laser.F90       → laser_common: laser_field → gaussian_field / parax_field (
 diagnostic.F90  → diagnostic_common: output_trajectory, outphtn, particle_diagnostic
                   (avgene, histogram, histogram2d), photon_his
 setup.F90       → setup_common: initialize_simulation (normalisation, QED table),
-                  initialize_beam, manual_load, pair_init, log_unit (opens output###.dat)
+                  initialize_beam, manual_load, pair_init, log_unit (opens LEC.log)
 radiation.F90   → radiation_common: radiation, qedemmit (stochastic pusher), phemit, qmemit, angdis,
                   output_radiation_spectrum
 push.F90        → pusher_common: push_particles (select case on pusher) →
@@ -103,7 +106,7 @@ State is almost entirely module globals (a legacy of the F77 origin): most proce
 `main.F90` mirrors postPIC's `main.F90`: MPI init → thread count → (GPU build) on-device check → `welcome` → `set_default_parameters` → `read_input_parameters` → `log_unit` → `initialize_profiling` → `initialize_simulation` → `initialize_beam` → `open_orbit_files`, then `do while (kstep <= ksmax)` with step/compute/IO timers around:
 
 1. `push_particles`: the routine selected by `pusher` (`lorentz`, `sokolov`, `landau_lifshitz`, or `qedemmit` for `stochastic`). Each writes `Re(1:11,i)`: position, momentum, work, energy loss, `Xi`, energy.
-2. `output_trajectory` writes the 7 sampled particles (`Ne7`) every `ksout` steps.
+2. `output_trajectory` writes the `sample_per_proc` sampled particles (`ne_sample`, set in `initialize_beam`) every `ksout` steps to `trajectory<i>/data.<myrank>` (postPIC layout; independent of `job_number`). Columns: t, x, y, z, px, py, total energy [eV], Xi. `open_orbit_files` creates the directories with `mkdir -p` and opens the files with `newunit=` into `trajectory_unit(:)`.
 3. `outphtn` stores emission data into `phtn(6, step, particle)` if `calculate_radiation`.
 4. `particle_diagnostic`: `avgene` / `histogram` / `histogram2d` for beams (`alpha > 0`).
 
@@ -131,15 +134,17 @@ echo $S | OMP_NUM_THREADS=1 mpirun -np 1 ./bin/LEC
 etc/compare_outputs.sh examples/Data_baseline_short $S
 ```
 
-The golden `.dat` outputs are gitignored and kept locally; `MD5SUMS` is tracked. If the local golden files are missing, regenerate them from a trusted commit and check them against `MD5SUMS` (`md5sum -c`, ignoring `input.dat` and the masked header and timer lines of `output001.dat`). `compare_outputs.sh` masks the parameter-echo header and the timing output (old timer lines or the PERFORMANCE SUMMARY block) in `output###.dat`.
+`compare_outputs.sh` compares `*.dat` and `trajectory*/data.*`.
+
+The golden outputs (`*.dat`, `LEC.log`, `trajectory*/data.0`) are gitignored and kept locally; `MD5SUMS` is tracked. If the local golden files are missing, regenerate them from a trusted commit and check them against `MD5SUMS` (`md5sum -c`; `LEC.log` differs in its wall-clock lines). `compare_outputs.sh` masks, in `LEC.log` (or the old `output###.dat`), the parameter-echo header, the initialization time, the elapsed time of the progress lines and the PERFORMANCE SUMMARY block.
 
 ## Code style
 
-Fortran code is lowercase (keywords, identifiers, `!$omp` directives). String literals keep their case (file names such as `orbt1q001.dat`, `USE_DATA_DIRECTORY`, printed text) and so do comments and `#ifdef` lines (cpp macros are case-sensitive). Prefer structured `do`/`exit` and `select case` over labels and `go to`; build filenames with inline formats (`'(a,i3.3,a)'`) rather than labelled `format` statements.
+Fortran code is lowercase (keywords, identifiers, `!$omp` directives). String literals keep their case (file names such as `phtne001.dat`, `USE_DATA_DIRECTORY`, printed text) and so do comments and `#ifdef` lines (cpp macros are case-sensitive). Prefer structured `do`/`exit` and `select case` over labels and `go to`; build filenames with inline formats (`'(a,i3.3,a)'`) rather than labelled `format` statements.
 
 ## Known quirks — do not "fix" casually
 
-- `qedemmit`, `photon_his`, `wight` (weight), `orbt*q` file names: historical spellings used throughout.
+- `qedemmit`, `photon_his`, `wight` (weight): historical spellings used throughout. Runs from before the postPIC trajectory layout wrote `orbt<i>q<jobno>.dat` (same columns); `examples/plot_lec_run.py` still reads those.
 - `kk` is module-global on purpose: the pushers set it as the QED-table index that `phemit` / `qmemit` read.
 - Precision kind is `dp`, not postPIC's `wp`, because `wp` is a physics variable (normalised pulse length) in `sim_common`.
 - `src/random.F90` (KISS): `rand_init` seeds the INTEGER(4) `/kisscom/` state and discards 64 draws. Before that fix the state was declared REAL(4) in `rand_init`, which rounded seeds (nearby seeds gave identical streams) and correlated ranks' first draws. Outputs of stochastic runs from before that commit are not reproducible with the current code; statistically they agree (see the commit message).

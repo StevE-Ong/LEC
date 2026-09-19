@@ -2,11 +2,10 @@ module io_common
    use constants_common
    implicit none
    ! Named I/O unit numbers (values unchanged from the historical literals).
-   ! Orbit files orbt1q..orbt7q use orbit_unit_base+1 .. orbit_unit_base+7.
+   ! Trajectory files trajectory<i>/data.<rank> get units from newunit=
+   ! (trajectory_unit(i), i = 1..sample_per_proc).
    integer, parameter :: input_unit      = 8   ! input.dat
-   integer, parameter :: output_unit     = 9   ! output###.dat run log
-   integer, parameter :: orbit_unit_base = 9   ! orbt1q..orbt7q -> 10..16
-   integer, parameter :: n_orbit_files   = 7
+   integer, parameter :: log_file_unit   = 9   ! LEC.log run log (rank 0)
    integer, parameter :: phtne_unit      = 19  ! photon spectrum
    integer, parameter :: avgene_unit     = 20  ! average energy
    integer, parameter :: angdist_unit    = 21  ! angular distribution
@@ -16,6 +15,7 @@ module io_common
    integer, parameter :: pair_unit       = 34  ! pairTT / dist_ph / photon
    integer, parameter :: datadir_unit    = 41  ! USE_DATA_DIRECTORY file
    integer, parameter :: table_unit      = 96  ! TABLE/vac11.dat
+   integer, dimension(:), allocatable :: trajectory_unit
 contains
 !-----------------------------------------------------------------
 subroutine set_default_parameters
@@ -27,6 +27,7 @@ subroutine set_default_parameters
    implicit none
    jobno   = 1
    ksmax   = 10000000
+   sample_per_proc = 7
    div     = 64.d0
    div2    = 40.d0
    sl      = 1.0d21          ! laser intensity        [W/cm2]
@@ -160,6 +161,8 @@ subroutine assign_parameter(keyword, value_str)
    select case (to_lower(trim(keyword)))
    case ('job_number', 'jobno')
       read(value_str,*,iostat=ios) jobno
+   case ('sample_per_proc')
+      read(value_str,*,iostat=ios) sample_per_proc
    case ('max_steps', 'ksmax')
       read(value_str,*,iostat=ios) ksmax
    case ('div')
@@ -249,45 +252,53 @@ subroutine check_parameters
       end if
       call mpi_abort(mpi_comm_world, 1, ierr)
    end select
+   if (sample_per_proc < 1) then
+      if (myrank == 0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) 'sample_per_proc must be at least 1'
+      end if
+      call mpi_abort(mpi_comm_world, 1, ierr)
+   end if
 end subroutine check_parameters
 !-----------------------------------------------------------------
 subroutine echo_parameters
 !-----------------------------------------------------------------
-!  Echo the resolved parameter set into the run log (output###.dat).
+!  Echo the resolved parameter set into the run log (LEC.log).
    use sim_common
    use out_common
    implicit none
-   write(output_unit,*) 'Resolved input parameters:'
-   write(output_unit,100) 'job_number', jobno
-   write(output_unit,100) 'max_steps', ksmax
-   write(output_unit,101) 'div', div
-   write(output_unit,101) 'div2', div2
-   write(output_unit,101) 'laser_intensity', sl
-   write(output_unit,101) 'electron_energy', ev
-   write(output_unit,101) 'laser_wavelength', pw
-   write(output_unit,101) 'pulse_length', pp
-   write(output_unit,101) 'spot_size', sp
-   write(output_unit,101) 'beam_size', alpha
-   write(output_unit,101) 'electron_number', enum
-   write(output_unit,101) 'energy_bin', bin
-   write(output_unit,100) 'num_shots', shot
-   write(output_unit,101) 'incident_angle', inc_ang
-   write(output_unit,101) 'initial_position', xinit
-   write(output_unit,101) 'mass_ratio', rmass
-   write(output_unit,101) 'beam_sigma_x', sigmax
-   write(output_unit,101) 'beam_sigma_y', sigmay
-   write(output_unit,101) 'beam_sigma_z', sigmaz
-   write(output_unit,103) 'pusher', trim(pusher)
-   write(output_unit,102) 'enable_qed', enable_qed
-   write(output_unit,100) 'polarization', ipl
-   write(output_unit,100) 'pulse_shape', shape
-   write(output_unit,102) 'calculate_radiation', calculate_radiation
-   write(output_unit,102) 'output_pairs', output_pairs
-   write(output_unit,102) 'produce_photons', produce_photons
-   write(output_unit,102) 'load_particles', load_particles
-   write(output_unit,100) 'load_seed', loadseed
-   write(output_unit,100) 'qed_seed', qedseed
-   write(output_unit,101) 'background_field', background
+   write(log_file_unit,*) 'Resolved input parameters:'
+   write(log_file_unit,100) 'job_number', jobno
+   write(log_file_unit,100) 'max_steps', ksmax
+   write(log_file_unit,100) 'sample_per_proc', sample_per_proc
+   write(log_file_unit,101) 'div', div
+   write(log_file_unit,101) 'div2', div2
+   write(log_file_unit,101) 'laser_intensity', sl
+   write(log_file_unit,101) 'electron_energy', ev
+   write(log_file_unit,101) 'laser_wavelength', pw
+   write(log_file_unit,101) 'pulse_length', pp
+   write(log_file_unit,101) 'spot_size', sp
+   write(log_file_unit,101) 'beam_size', alpha
+   write(log_file_unit,101) 'electron_number', enum
+   write(log_file_unit,101) 'energy_bin', bin
+   write(log_file_unit,100) 'num_shots', shot
+   write(log_file_unit,101) 'incident_angle', inc_ang
+   write(log_file_unit,101) 'initial_position', xinit
+   write(log_file_unit,101) 'mass_ratio', rmass
+   write(log_file_unit,101) 'beam_sigma_x', sigmax
+   write(log_file_unit,101) 'beam_sigma_y', sigmay
+   write(log_file_unit,101) 'beam_sigma_z', sigmaz
+   write(log_file_unit,103) 'pusher', trim(pusher)
+   write(log_file_unit,102) 'enable_qed', enable_qed
+   write(log_file_unit,100) 'polarization', ipl
+   write(log_file_unit,100) 'pulse_shape', shape
+   write(log_file_unit,102) 'calculate_radiation', calculate_radiation
+   write(log_file_unit,102) 'output_pairs', output_pairs
+   write(log_file_unit,102) 'produce_photons', produce_photons
+   write(log_file_unit,102) 'load_particles', load_particles
+   write(log_file_unit,100) 'load_seed', loadseed
+   write(log_file_unit,100) 'qed_seed', qedseed
+   write(log_file_unit,101) 'background_field', background
 100 format(1x,a20,' = ',i12)
 101 format(1x,a20,' = ',es12.4)
 102 format(1x,a20,' = ',l12)
@@ -296,13 +307,20 @@ end subroutine echo_parameters
 !-----------------------------------------------------------------
 subroutine open_orbit_files
 !-----------------------------------------------------------------
-!  orbt<i>q<jobno>.dat for the sampled particles i = 1..7.
+!  trajectory<i>/data.<rank> for the sampled particles i = 1..sample_per_proc,
+!  the same layout as postPIC. Each rank creates the directories (mkdir -p
+!  is safe when several ranks race).
+   use sim_common, only: sample_per_proc
+   use mpi_common, only: myrank
    use out_common
    implicit none
    integer :: i
-   do i = 1, n_orbit_files
-      write(fo_name2,'(a,i0,a,i3.3,a)') trim(data_file) // 'orbt', i, 'q', jobno, '.dat'
-      open(orbit_unit_base + i, file=fo_name2, form='formatted', status='replace')
+   allocate(trajectory_unit(sample_per_proc))
+   do i = 1, sample_per_proc
+      write(fo_name2,'(a,i0)') trim(data_file) // 'trajectory', i
+      call execute_command_line('mkdir -p "' // trim(fo_name2) // '"')
+      write(fo_name2,'(a,i0,a,i0)') trim(data_file) // 'trajectory', i, '/data.', myrank
+      open(newunit=trajectory_unit(i), file=fo_name2, form='formatted', status='replace')
    end do
 end subroutine open_orbit_files
 !-----------------------------------------------------------------
@@ -310,9 +328,10 @@ subroutine close_orbit_files
 !-----------------------------------------------------------------
    implicit none
    integer :: i
-   do i = 1, n_orbit_files
-      close(orbit_unit_base + i)
+   do i = 1, size(trajectory_unit)
+      close(trajectory_unit(i))
    end do
+   deallocate(trajectory_unit)
 end subroutine close_orbit_files
 !-----------------------------------------------------------------
 pure function to_lower(str) result(lower)

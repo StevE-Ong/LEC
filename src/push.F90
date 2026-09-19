@@ -51,7 +51,7 @@ subroutine lorentz
    do i = 1,itotal      ! particle loop
       call lorentz_particle(re(:,i), ene_start)
    end do
-   ! Globals that later diagnostics read (outorbit writes Xi) keep the
+   ! Globals that later diagnostics read (output_trajectory writes Xi) keep the
    ! value of the last particle, as with the former serial loop.
    xi = re(10,itotal)
 end subroutine lorentz
@@ -72,7 +72,7 @@ subroutine sokolov
    do i = 1,itotal      ! particle loop
       call sokolov_particle(re(:,i))
    end do
-   ! Globals that later diagnostics read (outorbit writes Xi) keep the
+   ! Globals that later diagnostics read (output_trajectory writes Xi) keep the
    ! value of the last particle, as with the former serial loop.
    xi = re(10,itotal)
    ene = re(11,itotal)
@@ -94,7 +94,7 @@ subroutine landau_lifshitz
    do i = 1,itotal      ! particle loop
       call landau_lifshitz_particle(re(:,i))
    end do
-   ! Globals that later diagnostics read (outorbit writes Xi) keep the
+   ! Globals that later diagnostics read (output_trajectory writes Xi) keep the
    ! value of the last particle, as with the former serial loop.
    xi = re(10,itotal)
    ene = re(11,itotal)

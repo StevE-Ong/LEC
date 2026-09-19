@@ -120,7 +120,7 @@ Prepare one directory per simulation, each with its own ``input.dat``, and loop 
        echo "$d" | mpirun -np 1 ./bin/LEC
    done
 
-The output starts as follows. Progress is reported every 5 % of ``max_steps``, and a performance summary is written at the end of ``output<job_number>.dat``.
+The output starts as follows. Every 5 % of ``max_steps`` a progress line gives the iteration, the simulated time and the wall time elapsed; it is printed on screen and written to the run log ``LEC.log`` in the run directory, which also ends with a performance summary.
 
 ::
 

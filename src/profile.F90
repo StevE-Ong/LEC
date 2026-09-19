@@ -49,8 +49,10 @@ contains
    end subroutine start_step_timer
 
    subroutine end_step_timer(steps)
-      ! End timing for a simulation step; report progress every 5 %
-      use sim_common, only: ksmax
+      ! End timing for a simulation step. Every 5 % of max_steps, report the
+      ! iteration, the simulated time (steps x time step) and the wall time
+      ! to the screen and to LEC.log.
+      use sim_common, only: ksmax, rt
       implicit none
       integer, intent(in) :: steps
       integer :: stride
@@ -61,9 +63,12 @@ contains
 
       stride = max(1, ksmax/20)
       if (myrank == 0 .and. mod(steps, stride) == 0) then
-         write(*,'(i3,a,i10,a,f12.2,a)') nint(100.0_dp*steps/ksmax), ' % ', steps, &
-            ' | time elapsed: ', mpi_wtime() - total_start_time, ' sec'
+         write(*,444) nint(100.0_dp*steps/ksmax), steps, rt*steps, &
+            mpi_wtime() - total_start_time
+         write(log_file_unit,444) nint(100.0_dp*steps/ksmax), steps, rt*steps, &
+            mpi_wtime() - total_start_time
       end if
+444   format(i3,' % | iteration =',i10,' | time =',es12.4,' s | elapsed =',f10.2,' s')
    end subroutine end_step_timer
 
    subroutine start_init_timer()
@@ -83,7 +88,10 @@ contains
 
       total_init_time = mpi_wtime() - init_start_time
 
-      if (myrank == 0) write(*,'(a20,f12.4,a5)') 'Initialization time:', total_init_time*1e3_dp, ' msec'
+      if (myrank == 0) then
+         write(*,'(a20,f12.4,a5)') 'Initialization time:', total_init_time*1e3_dp, ' msec'
+         write(log_file_unit,'(a20,f12.4,a5)') 'Initialization time:', total_init_time*1e3_dp, ' msec'
+      end if
    end subroutine end_init_timer
 
    subroutine start_compute_timer()
@@ -183,18 +191,18 @@ contains
       comm_efficiency = total_comm_time / total_time * 100.0_dp
 
       if (myrank == 0) then
-         write(output_unit,*) ''
-         write(output_unit,*) '=============== PERFORMANCE SUMMARY ==============='
-         write(output_unit,100) ' Total runtime', total_time, 'sec'
-         write(output_unit,100) ' Initialization time', total_init_time, 'sec'
-         write(output_unit,100) ' Average step time', avg_step_time, 'sec'
-         write(output_unit,100) ' Average compute time', avg_compute_time, 'sec'
-         write(output_unit,100) ' Average I/O time', avg_io_time, 'sec'
-         write(output_unit,100) ' Post-processing time', total_postprocess_time, 'sec'
-         write(output_unit,100) ' Total comm time', total_comm_time, 'sec'
-         write(output_unit,101) ' Compute efficiency', compute_efficiency, ' %'
-         write(output_unit,101) ' Communication overhead', comm_efficiency, ' %'
-         write(output_unit,*) '=================================================='
+         write(log_file_unit,*) ''
+         write(log_file_unit,*) '=============== PERFORMANCE SUMMARY ==============='
+         write(log_file_unit,100) ' Total runtime', total_time, 'sec'
+         write(log_file_unit,100) ' Initialization time', total_init_time, 'sec'
+         write(log_file_unit,100) ' Average step time', avg_step_time, 'sec'
+         write(log_file_unit,100) ' Average compute time', avg_compute_time, 'sec'
+         write(log_file_unit,100) ' Average I/O time', avg_io_time, 'sec'
+         write(log_file_unit,100) ' Post-processing time', total_postprocess_time, 'sec'
+         write(log_file_unit,100) ' Total comm time', total_comm_time, 'sec'
+         write(log_file_unit,101) ' Compute efficiency', compute_efficiency, ' %'
+         write(log_file_unit,101) ' Communication overhead', comm_efficiency, ' %'
+         write(log_file_unit,*) '=================================================='
          write(*,*) ' '
          write(*,100) 'calculation simulation time', total_time, 'sec'
          write(*,*) ' '

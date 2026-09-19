@@ -5,6 +5,7 @@
 # --- Time and grid ---
 job_number       = 1
 max_steps        = 10000000
+sample_per_proc  = 7          # trajectories written per MPI rank -> trajectory<i>/data.<rank>
 div              = 64.d0      # Larmor radius / grid separation
 div2             = 40.d0      # laser wavelength / grid separation
 

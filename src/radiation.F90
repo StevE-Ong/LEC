@@ -139,9 +139,9 @@ subroutine radiation
 
 !     End distribute onto emission energy spectum
 
-   write(output_unit,*) "energy reduction(EM work) [J]",&
+   write(log_file_unit,*) "energy reduction(EM work) [J]",&
    &vmittt*enum*0.511d6*1.6d-19
-   write(output_unit,*) "energy reduction (radiation) [J]",&
+   write(log_file_unit,*) "energy reduction (radiation) [J]",&
    &wmittt*enum*0.511d6*1.6d-19
 
 !     Output photon spectrum data
@@ -164,7 +164,7 @@ subroutine radiation
    end do
 !$omp end parallel do
 
-   write(output_unit,*) "total reduction energy [J]", ff*0.511d6*1.6d-19
+   write(log_file_unit,*) "total reduction energy [J]", ff*0.511d6*1.6d-19
 
    deallocate(wmit3,vmit3)
    deallocate(emittt,fmittt)

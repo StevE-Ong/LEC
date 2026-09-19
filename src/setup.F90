@@ -54,87 +54,87 @@ subroutine initialize_simulation()
    if(qedseed.ne.0) use_qed_seed = .true.
    if(background.ne.0) use_background_field = .true.
 
-   write(output_unit,*) " "
-   write(output_unit,*) "Parameters for pulse laser"
-   write(output_unit,*) " "
+   write(log_file_unit,*) " "
+   write(log_file_unit,*) "Parameters for pulse laser"
+   write(log_file_unit,*) " "
    if(ipl.eq.0) then
-      write(output_unit,*) "Laser polarization: linear"
+      write(log_file_unit,*) "Laser polarization: linear"
       polar = 0.d0
    else
-      write(output_unit,*) "Laser polarization: circular"
+      write(log_file_unit,*) "Laser polarization: circular"
       polar = 1.d0
    end if
-   write(output_unit,*) " "
-   if(shape.eq.0) write(output_unit,*) "0th order Gaussian beam"
-   if(shape.eq.1) write(output_unit,*) "5th order Paraxial approximation"
-   write(output_unit,*) " "
-   write(output_unit,*) "Laser Intensity           [W/cm2]", sl
-   write(output_unit,*) "Peak electric field         [V/m]", el
-   write(output_unit,*) "Peak magnetic field       [Gauss]", bl
-   write(output_unit,*) "Larmor radius for light speed [m]", rm
-   write(output_unit,*) "laser wavelength              [m]", pw
-   write(output_unit,*) "pulse length                  [m]", pp
-   write(output_unit,*) "pulse duration                [s]", ppt
-   write(output_unit,*) "pulse duration (FWHM)         [s]", ppt*1.1774d0
-   write(output_unit,*) "waist radius (1/e2)           [m]", sp
+   write(log_file_unit,*) " "
+   if(shape.eq.0) write(log_file_unit,*) "0th order Gaussian beam"
+   if(shape.eq.1) write(log_file_unit,*) "5th order Paraxial approximation"
+   write(log_file_unit,*) " "
+   write(log_file_unit,*) "Laser Intensity           [W/cm2]", sl
+   write(log_file_unit,*) "Peak electric field         [V/m]", el
+   write(log_file_unit,*) "Peak magnetic field       [Gauss]", bl
+   write(log_file_unit,*) "Larmor radius for light speed [m]", rm
+   write(log_file_unit,*) "laser wavelength              [m]", pw
+   write(log_file_unit,*) "pulse length                  [m]", pp
+   write(log_file_unit,*) "pulse duration                [s]", ppt
+   write(log_file_unit,*) "pulse duration (FWHM)         [s]", ppt*1.1774d0
+   write(log_file_unit,*) "waist radius (1/e2)           [m]", sp
 
    if(load_particles) then
-      write(output_unit,*) "Load particles from: load_particle.dat"
+      write(log_file_unit,*) "Load particles from: load_particle.dat"
       sigmax = 0.d0 ; sigmay = 0.d0 ; sigmaz = 0.d0
       go to 5555
    end if
-   write(output_unit,*) " "
-   write(output_unit,*) "Parameters for electron beam"
-   write(output_unit,*) "initial kinetic energy [eV]", ev
-   write(output_unit,*) "initital momentum    [p/mc]", vx
-   write(output_unit,*) "initital 3 - velocity [v/c]", wx
+   write(log_file_unit,*) " "
+   write(log_file_unit,*) "Parameters for electron beam"
+   write(log_file_unit,*) "initial kinetic energy [eV]", ev
+   write(log_file_unit,*) "initital momentum    [p/mc]", vx
+   write(log_file_unit,*) "initital 3 - velocity [v/c]", wx
    if(alpha.gt.0) then
-      write(output_unit,*) "momentum spread x [%]", sigmax*100
-      write(output_unit,*) "momentum spread y [%]", sigmay*100
-      write(output_unit,*) "momentum spread z [%]", sigmaz*100
+      write(log_file_unit,*) "momentum spread x [%]", sigmax*100
+      write(log_file_unit,*) "momentum spread y [%]", sigmay*100
+      write(log_file_unit,*) "momentum spread z [%]", sigmaz*100
    end if
-   write(output_unit,*) "number of shot",shot
+   write(log_file_unit,*) "number of shot",shot
 5555 continue
-   write(output_unit,*) " "
-   write(output_unit,*) "Parameters for computation"
-   write(output_unit,*) " "
-   write(output_unit,*) "Larmor radius/grid separation      ", div
-   write(output_unit,*) "Laser wavelength/grid separation   ", div2
-   write(output_unit,*) "grid separation,Rd1,Rd2         [m]", rd1, rd2
-   write(output_unit,*) "grid separation,Rd=MIN(Rd1,Rd2) [m]", rd
-   write(output_unit,*) "physical time step interval     [s]", rt
-   write(output_unit,*) "physical unit time              [s]", rt2
-   write(output_unit,*) "energy bin size of spectrum    [eV]", bin
+   write(log_file_unit,*) " "
+   write(log_file_unit,*) "Parameters for computation"
+   write(log_file_unit,*) " "
+   write(log_file_unit,*) "Larmor radius/grid separation      ", div
+   write(log_file_unit,*) "Laser wavelength/grid separation   ", div2
+   write(log_file_unit,*) "grid separation,Rd1,Rd2         [m]", rd1, rd2
+   write(log_file_unit,*) "grid separation,Rd=MIN(Rd1,Rd2) [m]", rd
+   write(log_file_unit,*) "physical time step interval     [s]", rt
+   write(log_file_unit,*) "physical unit time              [s]", rt2
+   write(log_file_unit,*) "energy bin size of spectrum    [eV]", bin
 
    palf = 6.2d-24
    alf  = palf*dt/rt
    alf2 = alf*137.d0*9.d0/4.d0
    comp = palf*137.d0*vl*3.d0*pi
-   write(output_unit,*) "coefficient for radiation [s]", palf
-   write(output_unit,*) "Compton wavelength        [m]", comp
+   write(log_file_unit,*) "coefficient for radiation [s]", palf
+   write(log_file_unit,*) "Compton wavelength        [m]", comp
    select case (trim(pusher))
    case ('lorentz')
-      write(output_unit,*) " "
-      write(output_unit,*) "Particle pusher: Lorentz"
-      write(output_unit,*) " "
+      write(log_file_unit,*) " "
+      write(log_file_unit,*) "Particle pusher: Lorentz"
+      write(log_file_unit,*) " "
    case ('sokolov')
-      write(output_unit,*) " "
-      write(output_unit,*) "Particle pusher: Sokolov"
-      if (enable_qed) write(output_unit,*) "QED_assisted"
+      write(log_file_unit,*) " "
+      write(log_file_unit,*) "Particle pusher: Sokolov"
+      if (enable_qed) write(log_file_unit,*) "QED_assisted"
    case ('landau_lifshitz')
-      write(output_unit,*) " "
-      write(output_unit,*) "Particle pusher: reduced Landau Lifshitz"
-      if (enable_qed) write(output_unit,*) "QED_assisted"
+      write(log_file_unit,*) " "
+      write(log_file_unit,*) "Particle pusher: reduced Landau Lifshitz"
+      if (enable_qed) write(log_file_unit,*) "QED_assisted"
    case ('stochastic')
-      write(output_unit,*) " "
-      write(output_unit,*) "Particle pusher: Lorentz"
-      write(output_unit,*) "        USE QED: Stochastic"
+      write(log_file_unit,*) " "
+      write(log_file_unit,*) "Particle pusher: Lorentz"
+      write(log_file_unit,*) "        USE QED: Stochastic"
    end select
 
-   if(.not.enable_qed) write(output_unit,*) "Classical"
-   write(output_unit,*) " "
+   if(.not.enable_qed) write(log_file_unit,*) "Classical"
+   write(log_file_unit,*) " "
 
-   write(output_unit,*) "max time step",ksmax
+   write(log_file_unit,*) "max time step",ksmax
    ksout = 1
    ksoutp = 1
    if(ksmax.ge.10000) ksout = ksmax/10000
@@ -245,9 +245,9 @@ subroutine initialize_beam()
    if(use_load_seed) seed = loadseed
    seed = seed*(1 + myrank)
    call rand_init(seed)
-   write(output_unit,*) " "
-   write(output_unit,*) 'loading seed =', seed
-   write(output_unit,*) " "
+   write(log_file_unit,*) " "
+   write(log_file_unit,*) 'loading seed =', seed, '(rank r: seed of rank 0 x (1 + r))'
+   write(log_file_unit,*) " "
 
    if(alpha.ne.0.d0) then
       sampled = 39 ; sampled2 = sampled/2
@@ -256,9 +256,9 @@ subroutine initialize_beam()
       allocate(re(11,sampled3))
       allocate(wight0(sampled3))
 
-      write(output_unit,*) "transverse beam size   [m]", alpha
-      write(output_unit,*) "electron number per shot  ", enum
-      write(output_unit,*) "incident angle    [degree]", inc_ang
+      write(log_file_unit,*) "transverse beam size   [m]", alpha
+      write(log_file_unit,*) "electron number per shot  ", enum
+      write(log_file_unit,*) "incident angle    [degree]", inc_ang
       inc_ang = inc_ang/180.d0*pi
 
       do j = 1,sampled - 1
@@ -308,11 +308,9 @@ subroutine initialize_beam()
       allocate(rh(11,itotal))
       allocate(wight(itotal))
       jj = myrank*itotal
-      write(output_unit,*) "myrank                            ", myrank
-      write(output_unit,*) "total process number, nprocs      ", nprocs
-      write(output_unit,*) "calculated particle number, itotal", itotal
-      write(output_unit,*) "calculated particle number from",&
-      &jj + 1, "to", jj + itotal
+      write(log_file_unit,*) "total process number, nprocs      ", nprocs
+      write(log_file_unit,*) "particle number per rank, itotal  ", itotal
+      write(log_file_unit,*) "rank r pushes particles r*itotal + 1 to (r + 1)*itotal"
       do i = 1,itotal
          rh(1,i) = re(1,i + jj)
          rh(2,i) = re(2,i + jj)
@@ -328,8 +326,8 @@ subroutine initialize_beam()
    else
       sampled3 = 0
       enum = 1.d0
-      write(output_unit,*) "single electron"
-      write(output_unit,*) "electron number per shot = 1  "
+      write(log_file_unit,*) "single electron"
+      write(log_file_unit,*) "electron number per shot = 1  "
       allocate(re(11,1),rh(11,1))
       allocate(wight0(1),wight(1))
       itotal = 1
@@ -347,18 +345,21 @@ subroutine initialize_beam()
       wight(1) = 1.d0
    end if
 
-   do i = 1,7
-      ne7(i) = (itotal/8)*i + 1
-      write(output_unit,*) "sampling electron number", i, ne7(i)
+   ! sample_per_proc particles, evenly spaced over this rank's itotal;
+   ! written to trajectory<i>/data.<myrank>
+   allocate(ne_sample(sample_per_proc))
+   do i = 1,sample_per_proc
+      ne_sample(i) = (itotal/(sample_per_proc + 1))*i + 1
+      write(log_file_unit,*) "sampling electron number", i, ne_sample(i)
    end do
 
    i = int(sampled3/2) + 1
    j = i/itotal + 1
-   write(output_unit,*) "rank number with head-on collision", j - 1
+   write(log_file_unit,*) "rank number with head-on collision", j - 1
    if((jj + 1.le.i).and.(jj + itotal.ge.i)) then
-      write(output_unit,*) "head-on collision case myrank =", myrank
-      write(output_unit,*) "adjust head-on collision case to Ne7(1)"
-      ne7(1) = i - jj
+      write(log_file_unit,*) "head-on collision case myrank =", myrank
+      write(log_file_unit,*) "adjust head-on collision case to sample 1"
+      ne_sample(1) = i - jj
    end if
 
    if(calculate_radiation) then
@@ -369,6 +370,7 @@ subroutine initialize_beam()
    if(myrank.eq.0) then
       write(*,*) "Set beam OK"
       write(*,*) "Total particle", itotal*nprocs
+      write(log_file_unit,*) "Total particle", itotal*nprocs
    end if
 
    if(trim(pusher) == 'stochastic') then
@@ -376,9 +378,9 @@ subroutine initialize_beam()
       if(use_qed_seed) seed = qedseed
       seed = seed*(1 + myrank)
       call rand_init(seed)
-      write(output_unit,*) " "
-      write(output_unit,*) 'QED seed =', seed
-      write(output_unit,*) " "
+      write(log_file_unit,*) " "
+      write(log_file_unit,*) 'QED seed =', seed, '(rank r: seed of rank 0 x (1 + r))'
+      write(log_file_unit,*) " "
    end if
 
 444 format(a,i4.4,'.dat')
@@ -592,19 +594,26 @@ end subroutine pair_init
 !-----------------------------------------------------------------
 subroutine log_unit()
 !-----------------------------------------------------------------
-!  Open the run log output<jobno>.dat and record the resolved input
-!  parameters and the OpenMP thread count.
+!  Open the run log LEC.log (one file per run, like postPIC's posPIC.log)
+!  and record the resolved input parameters and the OpenMP thread count.
+!  Only rank 0 writes it; the other ranks send their log_file_unit writes
+!  to /dev/null, so the many write(log_file_unit,...) calls need no rank
+!  guard. Rank-dependent values are logged by rank 0 as rules.
    use sim_common
    use mpi_common
    use out_common
    implicit none
 
-   write(fo_name2,'(a,i3.3,a)') trim(adjustl(data_file)) // 'output', jobno, '.dat'
-   open(output_unit, file=fo_name2, form='formatted')
+   if (myrank == 0) then
+      open(log_file_unit, file=trim(adjustl(data_file)) // 'LEC.log', &
+         form='formatted', status='replace')
+   else
+      open(log_file_unit, file='/dev/null', form='formatted')
+   end if
 
    call echo_parameters
-   write(output_unit,*) "Check OpenMP"
-   write(output_unit,*) "total number of threads=", threads
+   write(log_file_unit,*) "Check OpenMP"
+   write(log_file_unit,*) "total number of threads=", threads
 
 end subroutine log_unit
 end module setup_common

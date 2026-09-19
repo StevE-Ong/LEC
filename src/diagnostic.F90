@@ -58,13 +58,13 @@ subroutine output_trajectory
    integer :: i,k
 
    if(mod(kstep,ksout).eq.0) then
-      do i = 1,7
-         k = ne7(i)
+      do i = 1,sample_per_proc
+         k = ne_sample(i)
          vx = re(4,k)
          vy = re(5,k)
          vz = re(6,k)
          ene = dsqrt(1.d0 + vx**2 + vy**2 + vz**2)
-         write(orbit_unit_base + i,666) t*rt2, re(1,k)*rx, re(2,k)*rx, re(3,k)*rx& !t, x, y, z
+         write(trajectory_unit(i),666) t*rt2, re(1,k)*rx, re(2,k)*rx, re(3,k)*rx& !t, x, y, z
          &,re(4,k), re(5,k), (ene)*0.511d6, xi !px, py, K.E, Xi
       end do
    end if
@@ -240,8 +240,8 @@ subroutine histogram
       close(hist_unit)
    end if
 
-   if(kstep.eq.0) write(output_unit,*) 'Total init. particle', ffsum
-   if(kstep.eq.ksmax) write(output_unit,*) 'Total final. particle', ffsum
+   if(kstep.eq.0) write(log_file_unit,*) 'Total init. particle', ffsum
+   if(kstep.eq.ksmax) write(log_file_unit,*) 'Total final. particle', ffsum
    deallocate(his,his_sum)
 
 444 format(a,i4.4,i4.4,'.dat')
