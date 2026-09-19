@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Plot electron trajectory, electron energy and photon spectrum of LEC runs.
+
+Usage:
+    examples/plot_lec_run.py RUN_DIR[:LABEL] [RUN_DIR[:LABEL] ...] [-o out.png]
+
+Each run directory must contain orbt1q<job>.dat and, for the spectrum,
+phtne<job>.dat (not written by the Stochastic pusher). Several runs are
+overlaid in one figure.
+
+orbt<i>q<job>.dat columns: t [s], x, y, z [m], px, py [gamma*beta],
+electron energy [eV], Xi. Decks from before the z column was added have
+7 columns (no z); both are handled.
+phtne<job>.dat columns: photon energy [eV], photon number per bin,
+photon number x energy (normalised).
+"""
+import argparse
+import glob
+import os
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+# categorical slots, fixed order (blue, orange, aqua)
+COLORS = ["#2a78d6", "#eb6834", "#1baf7a"]
+INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
+
+
+def find(run, prefix):
+    files = sorted(glob.glob(os.path.join(run, prefix + "*.dat")))
+    return files[0] if files else None
+
+
+def load_orbit(run):
+    f = find(run, "orbt1q")
+    if f is None:
+        raise SystemExit(f"no orbt1q*.dat in {run}")
+    d = np.loadtxt(f)
+    if d.shape[1] == 8:
+        t, x, y, z, px, py, ene, xi = d.T
+    else:
+        t, x, y, px, py, ene, xi = d.T
+    return t, x, y, ene
+
+
+def load_spectrum(run):
+    f = find(run, "phtne")
+    if f is None:
+        return None
+    e, n, ne = np.loadtxt(f, unpack=True)
+    keep = n > 0
+    return e[keep], n[keep], ne[keep]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("runs", nargs="+")
+    ap.add_argument("-o", "--output", default="lec_run.png")
+    ap.add_argument("--title", default=None)
+    args = ap.parse_args()
+
+    plt.rcParams.update({
+        "font.size": 9, "axes.edgecolor": INK2, "axes.labelcolor": INK,
+        "xtick.color": INK2, "ytick.color": INK2, "axes.grid": True,
+        "grid.color": GRID, "grid.linewidth": 0.6, "axes.axisbelow": True,
+        "axes.spines.top": False, "axes.spines.right": False,
+        "figure.facecolor": "#fcfcfb", "axes.facecolor": "#fcfcfb",
+    })
+    fig, axs = plt.subplots(2, 2, figsize=(9, 6.4), constrained_layout=True)
+    (ax_xy, ax_e), (ax_n, ax_ne) = axs
+
+    xlo, xhi = np.inf, -np.inf
+    nmax = 0.0
+    for k, spec in enumerate(args.runs):
+        run, _, label = spec.partition(":")
+        label = label or os.path.basename(os.path.normpath(run))
+        c = COLORS[k % len(COLORS)]
+        t, x, y, ene = load_orbit(run)
+        # later runs dashed on top, so identical orbits stay visible
+        ax_xy.plot(x * 1e6, y * 1e6, color=c, lw=1.2, label=label,
+                   ls="-" if k == 0 else (0, (3, 2)), zorder=2 + k)
+        inside = np.abs(y) > 0.02 * np.abs(y).max() if np.abs(y).max() > 0 else None
+        if inside is not None and inside.any():
+            xs = x[inside] * 1e6
+            xlo, xhi = min(xlo, xs.min()), max(xhi, xs.max())
+        ax_e.plot(t * 1e15, ene * 1e-6, color=c, lw=2, label=label)
+        ax_e.annotate(f"{ene[-1]*1e-6:.1f} MeV", (t[-1] * 1e15, ene[-1] * 1e-6),
+                      xytext=(-4, 6), textcoords="offset points", ha="right",
+                      color=INK2, fontsize=8)
+        spec_data = load_spectrum(run)
+        if spec_data is not None:
+            e, n, ne = spec_data
+            ax_n.plot(e * 1e-6, n, color=c, lw=1.5, label=label)
+            nmax = max(nmax, n.max())
+            ax_ne.plot(e * 1e-6, ne, color=c, lw=1.5, label=label)
+
+    if np.isfinite(xlo):
+        pad = 0.1 * (xhi - xlo)
+        ax_xy.set_xlim(xlo - pad, xhi + pad)
+    if nmax > 0:
+        ax_n.set_ylim(nmax * 1e-15, nmax * 10)   # hide the numerical-noise floor
+    ax_xy.set(xlabel=r"$x$ (µm)", ylabel=r"$y$ (µm)", title="Electron trajectory (interaction region)")
+    ax_e.set(xlabel="time (fs)", ylabel="electron energy (MeV)",
+             title="Electron energy")
+    ax_n.set(xlabel="photon energy (MeV)", ylabel="photons per bin",
+             yscale="log", title="Photon number spectrum")
+    ax_ne.set(xlabel="photon energy (MeV)", ylabel="photon number × energy (norm.)",
+              xscale="log", title="Radiated energy spectrum")
+    for ax in axs.flat:
+        ax.title.set_color(INK)
+        ax.title.set_fontsize(10)
+        if len(args.runs) > 1 and ax.lines:
+            ax.legend(frameon=False, fontsize=8)
+    if args.title:
+        fig.suptitle(args.title, color=INK, fontsize=11)
+    fig.savefig(args.output, dpi=150)
+    print(f"wrote {args.output}")
+
+
+if __name__ == "__main__":
+    main()
