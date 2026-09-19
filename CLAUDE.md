@@ -65,7 +65,7 @@ The QED table is found via `$LEC_TABLE_DIR`, then `<run dir>/TABLE/`, then `./TA
 
 ## Input (`input.dat`)
 
-`key = value` per line, `#` comments, all keys optional (defaults in `set_default_parameters` reproduce `Data/input.dat`). Parsed by `read_input_parameters` / `parse_input_line` / `assign_parameter` in `src/IO.F90`, same pattern as postPIC. Keys and text values are case-insensitive (values such as `pusher` are lowercased on read). Old NAMELIST short names (`ksmax`, `SL`, `iconR`, ...) are accepted as aliases; `iconR`/`pusher_model` integers map to pusher names and `OutRad` 0/1 maps to `calculate_radiation`. `check_parameters` aborts on an unknown pusher. A deck that still starts with `&PARAM` aborts; convert with `etc/convert_namelist_input.py`. When adding a parameter, update `set_default_parameters`, `assign_parameter`, `echo_parameters`, the converter's `KEYMAP` if it has an old name, `Data/input.dat`, and `docs/source/running.rst`.
+`key = value` per line, `#` comments, all keys optional (defaults in `set_default_parameters` reproduce `Data/input.dat`). Parsed by `read_input_parameters` / `parse_input_line` / `assign_parameter` in `src/IO.F90`, same pattern as postPIC. Keys and text values are case-insensitive (values such as `pusher` are lowercased on read). Old NAMELIST short names (`ksmax`, `SL`, `iconR`, ...) are accepted as aliases; `iconR`/`pusher_model` integers map to pusher names. The on/off switches `enable_qed`, `calculate_radiation`, `output_pairs`, `produce_photons`, `load_particles` are logicals read by `parse_logical`, which accepts only true/false (also `.true.`/`t`); 0/1 or any other value aborts with an error. The converter's `LOGICALS` set rewrites the NAMELIST 0/1 values to `true`/`false`. `check_parameters` aborts on an unknown pusher. A deck that still starts with `&PARAM` aborts; convert with `etc/convert_namelist_input.py`. When adding a parameter, update `set_default_parameters`, `assign_parameter`, `echo_parameters`, the converter's `KEYMAP` if it has an old name, `Data/input.dat`, and `docs/source/running.rst`.
 
 ## Code architecture
 
@@ -107,7 +107,7 @@ State is almost entirely module globals (a legacy of the F77 origin): most proce
 3. `outphtn` stores emission data into `phtn(6, step, particle)` if `calculate_radiation`.
 4. `particle_diagnostic`: `avgene` / `histogram` / `histogram2d` for beams (`alpha > 0`).
 
-After the loop `kstep` is reset to `ksmax` (post-processing tests `kstep == ksmax`), then `close_orbit_files` → `output_radiation_spectrum` (`radiation`, or `photon_his` for the stochastic pusher) → `pairs` if `output_pairs = 1` → `output_profiling_summary` → `deallocate_array` (in `r_common`).
+After the loop `kstep` is reset to `ksmax` (post-processing tests `kstep == ksmax`), then `close_orbit_files` → `output_radiation_spectrum` (`radiation`, or `photon_his` for the stochastic pusher) → `pairs` if `output_pairs` → `output_profiling_summary` → `deallocate_array` (in `r_common`).
 
 ### Normalisation (`initialize_simulation`)
 

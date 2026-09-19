@@ -48,6 +48,8 @@ OLD = {old.lower(): (old, new, sec, com) for old, new, sec, com in KEYMAP}
 
 # old integer codes -> new values
 PUSHERS = {"0": "Lorentz", "1": "Sokolov", "2": "Landau_Lifshitz", "3": "Stochastic"}
+# old 0/1 flags that are now logicals
+LOGICALS = {"QED", "OutRad", "OutPairs", "photons", "loadpar"}
 
 
 def translate(old, val):
@@ -55,7 +57,7 @@ def translate(old, val):
         if val not in PUSHERS:
             raise SystemExit(f"error: unknown iconR value {val!r}")
         return PUSHERS[val]
-    if old == "OutRad":
+    if old in LOGICALS:
         return "false" if val.strip() == "0" else "true"
     return val
 

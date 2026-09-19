@@ -84,7 +84,7 @@ program main
 
       call start_postprocess_timer()
       if (calculate_radiation) call output_radiation_spectrum()
-      if (outpairs == 1) call pairs
+      if (output_pairs) call pairs
       call end_postprocess_timer()
 
       call output_profiling_summary()

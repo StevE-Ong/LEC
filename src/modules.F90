@@ -28,14 +28,15 @@ module sim_common
    ! phemit/qmemit. Plain loop counters were made procedure-local.
    integer :: ksmax,ksout,kk,kstep,ipl,seed&
    &,itotal,ksoutp,skl,polar,shape&
-   &,species,shot,outpairs&
-   &,qed,sampled,sampled2,sampled3,sampled4&
-   &,loadpar,loadseed,qedseed,photons,photon
+   &,species,shot&
+   &,sampled,sampled2,sampled3,sampled4&
+   &,loadseed,qedseed,photon
    ! pusher: 'lorentz', 'sokolov', 'landau_lifshitz' or 'stochastic' (lowercase)
    character(len=32) :: pusher
-   logical :: calculate_radiation
-   logical :: emmits,exists,use_load_seed,use_load_particle&
-   &,use_qed_seed,use_background_field,produce_photon
+   logical :: calculate_radiation,enable_qed,output_pairs,produce_photons&
+   &,load_particles
+   logical :: emmits,exists,use_load_seed&
+   &,use_qed_seed,use_background_field
    real(dp) :: pqm     ! charge/mass
    real(dp) :: xe,ye,ze,t,vx,vy,vz
    real(dp) :: avex,avey,avez,avbx,avby,avbz,background

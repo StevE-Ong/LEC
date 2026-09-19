@@ -31,15 +31,15 @@ beam_sigma_z     = 0.01d0
 
 # --- Physical processes ---
 pusher           = Sokolov    # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
-enable_qed       = 1
+enable_qed       = true
 polarization     = 0          # 0 linear, 1 circular
 pulse_shape      = 0          # 0 Gaussian, 1 paraxial 5th order
 calculate_radiation = true
-output_pairs     = 0
-produce_photons  = 0
+output_pairs     = false
+produce_photons  = false
 
 # --- Particle loading and seeds ---
-load_particles   = 0
+load_particles   = false
 load_seed        = 33587
 qed_seed         = 0
 background_field = 0

@@ -45,13 +45,13 @@ subroutine set_default_parameters
    sigmay  = 0.01d0
    sigmaz  = 0.01d0
    pusher  = 'sokolov'
-   qed     = 1
+   enable_qed = .true.
    ipl     = 0               ! 0 linear, 1 circular
    shape   = 0               ! 0 Gaussian, 1 paraxial 5th order
    calculate_radiation = .true.
-   outpairs = 0
-   photons = 0
-   loadpar = 0
+   output_pairs = .false.
+   produce_photons = .false.
+   load_particles = .false.
    loadseed = 33587
    qedseed = 0
    background = 0.d0
@@ -209,19 +209,19 @@ subroutine assign_parameter(keyword, value_str)
       case default ; pusher = 'invalid'
       end select
    case ('enable_qed', 'qed')
-      read(value_str,*,iostat=ios) qed
+      enable_qed = parse_logical(keyword, value_str)
    case ('polarization', 'ipl')
       read(value_str,*,iostat=ios) ipl
    case ('pulse_shape', 'shape')
       read(value_str,*,iostat=ios) shape
    case ('calculate_radiation', 'output_radiation', 'outrad')
-      calculate_radiation = parse_logical(value_str)
+      calculate_radiation = parse_logical(keyword, value_str)
    case ('output_pairs', 'outpairs')
-      read(value_str,*,iostat=ios) outpairs
+      output_pairs = parse_logical(keyword, value_str)
    case ('produce_photons', 'photons')
-      read(value_str,*,iostat=ios) photons
+      produce_photons = parse_logical(keyword, value_str)
    case ('load_particles', 'loadpar')
-      read(value_str,*,iostat=ios) loadpar
+      load_particles = parse_logical(keyword, value_str)
    case ('load_seed', 'loadseed')
       read(value_str,*,iostat=ios) loadseed
    case ('qed_seed', 'qedseed')
@@ -278,13 +278,13 @@ subroutine echo_parameters
    write(output_unit,101) 'beam_sigma_y', sigmay
    write(output_unit,101) 'beam_sigma_z', sigmaz
    write(output_unit,103) 'pusher', trim(pusher)
-   write(output_unit,100) 'enable_qed', qed
+   write(output_unit,102) 'enable_qed', enable_qed
    write(output_unit,100) 'polarization', ipl
    write(output_unit,100) 'pulse_shape', shape
    write(output_unit,102) 'calculate_radiation', calculate_radiation
-   write(output_unit,100) 'output_pairs', outpairs
-   write(output_unit,100) 'produce_photons', photons
-   write(output_unit,100) 'load_particles', loadpar
+   write(output_unit,102) 'output_pairs', output_pairs
+   write(output_unit,102) 'produce_photons', produce_photons
+   write(output_unit,102) 'load_particles', load_particles
    write(output_unit,100) 'load_seed', loadseed
    write(output_unit,100) 'qed_seed', qedseed
    write(output_unit,101) 'background_field', background
@@ -327,27 +327,33 @@ pure function to_lower(str) result(lower)
    end do
 end function to_lower
 !-----------------------------------------------------------------
-function parse_logical(value_str) result(flag)
+function parse_logical(keyword, value_str) result(flag)
 !-----------------------------------------------------------------
-!  Accepts true/false, .true./.false., t/f and 1/0 (old integer flags).
-   use mpi_common, only: myrank
-   character(len=*), intent(in) :: value_str
+!  Accepts true/false, .true./.false. and t/f; anything else (including
+!  the old 0/1 integer flags) aborts.
+   use mpi_common, only: myrank, ierr
+   use mpi
+   character(len=*), intent(in) :: keyword, value_str
    logical :: flag
    character(len=len(value_str)) :: word
-   integer :: ios, ival
+   integer :: ios
 
+   word = ' '
    read(value_str,*,iostat=ios) word
    word = to_lower(word)
    select case (trim(word))
-   case ('true', '.true.', 't', '1')
+   case ('true', '.true.', 't')
       flag = .true.
-   case ('false', '.false.', 'f', '0')
+   case ('false', '.false.', 'f')
       flag = .false.
    case default
-      read(word,*,iostat=ios) ival
-      flag = (ios == 0 .and. ival /= 0)
-      if (ios /= 0 .and. myrank == 0) &
-         write(*,*) 'WARNING: cannot read logical value "', trim(value_str), '"; using false'
+      if (myrank == 0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) 'Invalid value "', trim(value_str), '" for ', trim(keyword), &
+            '. Use true or false (0/1 is no longer accepted).'
+      end if
+      call mpi_abort(mpi_comm_world, 1, ierr)
+      flag = .false.
    end select
 end function parse_logical
 !-----------------------------------------------------------------

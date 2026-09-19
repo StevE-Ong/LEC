@@ -31,11 +31,11 @@ subroutine radiation
    allocate(diff1(0:3000 + 1,200))
    allocate(diff2(0:3000 + 1,200))
 
-   if(qed.eq.1) then
+   if(enable_qed) then
       total = totalr
       diff1 = diffr
       diff2 = diffq
-   else if(qed.eq.0) then
+   else
       total = totalc
       diff1 = diffd
       diff2 = diffc
@@ -272,9 +272,9 @@ subroutine qedemmit
 
    move_photons = .true.
 
-   if(qed.eq.0) then
+   if(.not.enable_qed) then
       write(*,*) "QED must be turned on"
-      write(*,*) "set QED = 1 in input.dat"
+      write(*,*) "set enable_qed = true in input.dat"
       stop
    end if
 
@@ -364,7 +364,7 @@ subroutine qedemmit
             vz = vz0
          end if
 
-         if(produce_photon) call create_photon(wight(i))
+         if(produce_photons) call create_photon(wight(i))
          if(move_photons) call push_photons
 
          ene = sqrt(1.d0 + vx*vx + vy*vy + vz*vz)

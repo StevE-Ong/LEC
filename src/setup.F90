@@ -50,11 +50,9 @@ subroutine initialize_simulation()
    wb = alpha/rd*dx             ! normalized transverse beam size
    pqm = -1.d0/rmass
 
-   if(loadpar.ne.0) use_load_particle = .true.
    if(loadseed.ne.0) use_load_seed = .true.
    if(qedseed.ne.0) use_qed_seed = .true.
    if(background.ne.0) use_background_field = .true.
-   if(photons.ne.0) produce_photon = .true.
 
    write(output_unit,*) " "
    write(output_unit,*) "Parameters for pulse laser"
@@ -80,7 +78,7 @@ subroutine initialize_simulation()
    write(output_unit,*) "pulse duration (FWHM)         [s]", ppt*1.1774d0
    write(output_unit,*) "waist radius (1/e2)           [m]", sp
 
-   if(use_load_particle) then
+   if(load_particles) then
       write(output_unit,*) "Load particles from: load_particle.dat"
       sigmax = 0.d0 ; sigmay = 0.d0 ; sigmaz = 0.d0
       go to 5555
@@ -122,18 +120,18 @@ subroutine initialize_simulation()
    case ('sokolov')
       write(output_unit,*) " "
       write(output_unit,*) "Particle pusher: Sokolov"
-      if (qed == 1) write(output_unit,*) "QED_assisted"
+      if (enable_qed) write(output_unit,*) "QED_assisted"
    case ('landau_lifshitz')
       write(output_unit,*) " "
       write(output_unit,*) "Particle pusher: reduced Landau Lifshitz"
-      if (qed == 1) write(output_unit,*) "QED_assisted"
+      if (enable_qed) write(output_unit,*) "QED_assisted"
    case ('stochastic')
       write(output_unit,*) " "
       write(output_unit,*) "Particle pusher: Lorentz"
       write(output_unit,*) "        USE QED: Stochastic"
    end select
 
-   if(qed.eq.0)  write(output_unit,*) "Classical"
+   if(.not.enable_qed) write(output_unit,*) "Classical"
    write(output_unit,*) " "
 
    write(output_unit,*) "max time step",ksmax
@@ -211,19 +209,19 @@ subroutine initialize_simulation()
       call mpi_abort(mpi_comm_world,1,ierr)
    end if
 
-   if(qed.eq.1) then
+   if(enable_qed) then
       totalrc = totalr/totalc
    else
       totalrc = 1.d0
    end if
 
-   if((myrank.eq.0).and.use_load_particle)&
+   if((myrank.eq.0).and.load_particles)&
    &write(*,*) "Load particles from: load_particle.dat"
 
    if((myrank.eq.0).and.calculate_radiation)&
    &write(*,*) 'Produce radiation'
 
-   if((myrank.eq.0).and.(outpairs.eq.1))&
+   if((myrank.eq.0).and.output_pairs)&
    &write(*,*) 'Produce pairs'
 
    return
@@ -273,7 +271,7 @@ subroutine initialize_beam()
             re(3,kk) = phasey*wb
             wight0(kk) = dexp(-phasex**2 - phasey**2)
 
-            if(use_load_particle) call manual_load
+            if(load_particles) call manual_load
 
             re(4,kk) = vx*(-1.d0) + sigmax*dcos(2.d0*pi*random())&
             &*vx*dsqrt(-2.d0*log(random()))

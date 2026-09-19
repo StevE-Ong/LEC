@@ -38,15 +38,15 @@ This section describes the input parameters, output files, and examples. The inp
 
    # --- Physical processes ---
    pusher           = Sokolov    # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
-   enable_qed       = 1
+   enable_qed       = true
    polarization     = 0
    pulse_shape      = 0
    calculate_radiation = true
-   output_pairs     = 0
-   produce_photons  = 0
+   output_pairs     = false
+   produce_photons  = false
 
    # --- Particle loading and seeds ---
-   load_particles   = 0
+   load_particles   = false
    load_seed        = 33587
    qed_seed         = 0
    background_field = 0
@@ -62,7 +62,7 @@ Earlier versions read six Fortran NAMELIST groups (``&PARAM1`` ... ``&PARAM6``).
 
    etc/convert_namelist_input.py old_input.dat input.dat
 
-The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so partially converted decks work too. ``iconR``/``pusher_model`` accept the old integer codes (0 Lorentz, 1 Sokolov, 2 Landau_Lifshitz, 3 Stochastic) and ``OutRad``/``output_radiation`` accept 0/1.
+The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so partially converted decks work too. ``iconR``/``pusher_model`` accept the old integer codes (0 Lorentz, 1 Sokolov, 2 Landau_Lifshitz, 3 Stochastic) The logical flags (``enable_qed``, ``calculate_radiation``, ``output_pairs``, ``produce_photons``, ``load_particles``) take ``true`` or ``false`` only; the old 0/1 values abort with an error (``etc/convert_namelist_input.py`` translates them).
 
 +----------------+-----------+-------------------------+----------+
 | Old name       | Old group | New key                 | Default  |
@@ -107,7 +107,7 @@ The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so pa
 +----------------+-----------+-------------------------+----------+
 | ``iconR``      | PARAM5    | ``pusher``              | Sokolov  |
 +----------------+-----------+-------------------------+----------+
-| ``QED``        | PARAM5    | ``enable_qed``          | 1        |
+| ``QED``        | PARAM5    | ``enable_qed``          | true     |
 +----------------+-----------+-------------------------+----------+
 | ``ipl``        | PARAM5    | ``polarization``        | 0        |
 +----------------+-----------+-------------------------+----------+
@@ -115,11 +115,11 @@ The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so pa
 +----------------+-----------+-------------------------+----------+
 | ``OutRad``     | PARAM5    | ``calculate_radiation`` | true     |
 +----------------+-----------+-------------------------+----------+
-| ``OutPairs``   | PARAM5    | ``output_pairs``        | 0        |
+| ``OutPairs``   | PARAM5    | ``output_pairs``        | false    |
 +----------------+-----------+-------------------------+----------+
-| ``photons``    | PARAM5    | ``produce_photons``     | 0        |
+| ``photons``    | PARAM5    | ``produce_photons``     | false    |
 +----------------+-----------+-------------------------+----------+
-| ``loadpar``    | PARAM6    | ``load_particles``      | 0        |
+| ``loadpar``    | PARAM6    | ``load_particles``      | false    |
 +----------------+-----------+-------------------------+----------+
 | ``loadseed``   | PARAM6    | ``load_seed``           | 33587    |
 +----------------+-----------+-------------------------+----------+
@@ -170,7 +170,7 @@ Parameter reference
    * ``Landau_Lifshitz`` Reduced Landau-Lifshitz
    * ``Stochastic`` Stochastic QED emission
 
-**enable_qed** [*Integer*] Use the QED-assisted model for Sokolov and reduced Landau-Lifshitz. ``enable_qed = 1`` is mandatory for ``pusher = Stochastic``.
+**enable_qed** [*Logical*] Use the QED-assisted model for Sokolov and reduced Landau-Lifshitz. ``enable_qed = true`` is mandatory for ``pusher = Stochastic``.
 
 **polarization** [*Integer*] Laser polarisation.
 
@@ -186,13 +186,13 @@ Parameter reference
 
    The temporal profile for 5th order paraxial approximation is not Gaussian. The temporal profile is :math:`g=\mathrm{sech}((t-x)/\tau_\mathrm{L})`.
 
-**load_particles** [*Integer*] Load the particle energy distribution from ``load_particle.dat`` in the run directory (see subroutine ``manual_load``).
+**load_particles** [*Logical*] Load the particle energy distribution from ``load_particle.dat`` in the run directory (see subroutine ``manual_load``).
 
 **calculate_radiation** [*Logical*] Calculate radiation. When ``true``, the emission spectrum, photon number distribution and radiation angular distribution are calculated. This part consumes most of the simulation time.
 
-**output_pairs** [*Integer*] Calculate Bethe-Heitler pair production. The Z of the converter nucleus is set in ``module random_common`` (``src/modules.F90``).
+**output_pairs** [*Logical*] Calculate Bethe-Heitler pair production. The Z of the converter nucleus is set in ``module random_common`` (``src/modules.F90``).
 
-**produce_photons** [*Integer*] Track emitted photons as macro-particles (stochastic pusher only).
+**produce_photons** [*Logical*] Track emitted photons as macro-particles (stochastic pusher only).
 
 **load_seed** [*Integer*] Seed for loading the momentum distribution. If zero, the built-in default seed is used.
 
@@ -222,7 +222,7 @@ The two decks differ only in the pusher (``examples/Data1/input.dat`` vs ``examp
    initial_position = 5.d0
    beam_sigma_x     = 0.01d0
    pusher           = Lorentz    # Data2: Sokolov
-   enable_qed       = 0
+   enable_qed       = false
    calculate_radiation = true
 
 See the :ref:`input list <input parameters>` for all keys.
@@ -429,10 +429,10 @@ In this examples, we show the results of :math:`10^9` electrons colliding with t
    beam_sigma_y     = 0.01d0
    beam_sigma_z     = 0.01d0
    pusher           = Sokolov
-   enable_qed       = 0
+   enable_qed       = false
    calculate_radiation = true
 
-The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``beam_sigma_x = 0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``pusher = Sokolov, enable_qed = 0``), Sokolov (QED-assisted, ``pusher = Sokolov, enable_qed = 1``), and Stochastic (``pusher = Stochastic, enable_qed = 1``). For Stochastic, ``enable_qed = 1`` is mandatory.
+The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``beam_sigma_x = 0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``pusher = Sokolov, enable_qed = false``), Sokolov (QED-assisted, ``pusher = Sokolov, enable_qed = true``), and Stochastic (``pusher = Stochastic, enable_qed = true``). For Stochastic, ``enable_qed = true`` is mandatory.
 
 .. figure:: /figures/energies_beam.png
 
