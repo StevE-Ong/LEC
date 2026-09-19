@@ -25,5 +25,5 @@ To cite this work, use the following BibTeX code:
    url		= { http://dx.doi.org/10.1063/1.4952626}
    }
 
-.. bibliography:: references.bib
+.. bibliography::
 
