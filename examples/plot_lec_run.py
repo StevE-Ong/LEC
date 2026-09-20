@@ -2,7 +2,10 @@
 """Plot electron trajectory, electron energy and photon spectrum of LEC runs.
 
 Usage:
-    examples/plot_lec_run.py RUN_DIR[:LABEL] [RUN_DIR[:LABEL] ...] [-o out.png]
+    examples/plot_lec_run.py RUN_DIR[+RUN_DIR...][:LABEL] ... [-o out.png]
+
+Run directories joined with "+" are summed into one spectrum, which is how
+several seeds of the Stochastic pusher are combined.
 
 Each run directory must contain trajectory1/data.<rank> (runs from before the
 postPIC layout: orbt1q<job>.dat) and, for the spectrum, phtne<job>.dat, or
@@ -35,6 +38,7 @@ def find(run, prefix):
 
 
 def load_orbit(run):
+    run = run.split("+")[0]
     ranks = glob.glob(os.path.join(run, "trajectory1", "data.*"))
     # lowest rank present
     f = min(ranks, key=lambda r: int(r.rsplit(".", 1)[1])) if ranks else find(run, "orbt1q")
@@ -49,17 +53,38 @@ def load_orbit(run):
 
 
 def load_spectrum(run):
-    """Photon energy [eV] and number per bin, from phtne (deterministic
-    pushers) or dist_ph (Stochastic)."""
-    f = find(run, "phtne") or find(run, "dist_ph")
+    """Photon energy [eV] and number per bin, with a flag for the discrete
+    (histogram) spectrum of the Stochastic pusher.
+
+    phtne<job>.dat is the continuous spectrum of the deterministic pushers.
+    dist_ph<job>.dat counts discrete emissions, so it is drawn as a
+    histogram; its first bin is dropped because photon_his bins every step
+    of every particle, which piles all the steps without an emission into
+    bin 1."""
+    runs = run.split("+")            # "a+b+c": sum the spectra (more seeds)
+    f = find(runs[0], "phtne")
+    hist = f is None
+    if hist:
+        f = find(runs[0], "dist_ph")
     if f is None:
         return None
     d = np.loadtxt(f)
     e, n = d[:, 0], d[:, 1]
+    for extra in runs[1:]:
+        g = find(extra, "phtne") or find(extra, "dist_ph")
+        if g is None:
+            raise SystemExit(f"no spectrum in {extra}")
+        d2 = np.loadtxt(g)
+        if d2.shape[0] != d.shape[0] or not np.allclose(d2[:, 0], e):
+            raise SystemExit(f"{extra}: different energy grid, cannot sum")
+        n = n + d2[:, 1]
+    width = e[1] - e[0]
+    if hist:
+        e, n = e[1:], n[1:]
     keep = n > 0
     if not keep.any():   # no emission (e.g. the run ended before the laser)
         return None
-    return e[keep], n[keep]
+    return e[keep], n[keep], width, hist
 
 
 def main():
@@ -67,6 +92,12 @@ def main():
     ap.add_argument("runs", nargs="+")
     ap.add_argument("-o", "--output", default="lec_run.png")
     ap.add_argument("--title", default=None)
+    ap.add_argument("--emax", type=float, default=None,
+                    help="upper photon energy [MeV] of the spectrum axes")
+    ap.add_argument("--rebin", type=int, default=0,
+                    help="combine this many bins of the Stochastic histogram "
+                         "for display (default: auto, ~30 bars across the "
+                         "populated range; 1 keeps the raw bins)")
     ap.add_argument("--spectra", action="store_true",
                     help="only the photon spectra (number and radiated "
                          "energy), log-log, overlaid")
@@ -92,7 +123,7 @@ def main():
         (ax_xy, ax_e), (ax_n, ax_ne) = axs
 
     xlo, xhi = np.inf, -np.inf
-    nmax = nemax = 0.0
+    nmax = nemax = emax = 0.0
     for k, spec in enumerate(args.runs):
         run, _, label = spec.partition(":")
         label = label or os.path.basename(os.path.normpath(run))
@@ -113,17 +144,37 @@ def main():
                           color=INK2, fontsize=8)
         spec_data = load_spectrum(run)
         if spec_data is not None:
-            e, n = spec_data
+            e, n, width, hist = spec_data
+            if hist and args.rebin != 1:    # sparse counts: widen the bins
+                if args.rebin > 1:
+                    f = args.rebin
+                else:                       # auto: ~30 bars across the data
+                    span = e[n > 0].max() - e[n > 0].min()
+                    f = max(1, int(round(span / 30 / width)))
+                cut = (n.size // f) * f
+                e = e[:cut].reshape(-1, f).mean(axis=1)
+                n = n[:cut].reshape(-1, f).sum(axis=1)
+                width = width * f
+                keep = n > 0
+                e, n = e[keep], n[keep]
             ne = e * n                      # energy radiated per bin
             if not args.absolute:
                 n = n / n.sum()
                 ne = ne / ne.sum()
-            ax_n.plot(e * 1e-6, n, color=c, lw=1.5, label=label, ls=ls,
-                      zorder=2 + k)
+            for ax, y in ((ax_n, n), (ax_ne, ne)):
+                if hist:   # discrete emissions: bars, as in the LEC papers
+                    ax.bar(e * 1e-6, y, width=width * 1e-6, color=c,
+                           label=label, zorder=1, align="center")
+                else:
+                    ax.plot(e * 1e-6, y, color=c, lw=1.5, label=label, ls=ls,
+                            zorder=2 + k)
             nmax = max(nmax, n.max())
             nemax = max(nemax, ne.max())
-            ax_ne.plot(e * 1e-6, ne, color=c, lw=1.5, label=label, ls=ls,
-                       zorder=2 + k)
+            # ignore the empty tail of the spectrum grid: stop where the
+            # series has fallen to 1e-5 of its peak
+            sig = e[n > n.max() * 1e-5]
+            if sig.size:
+                emax = max(emax, sig.max() * 1e-6)
 
     if ax_xy is not None:
         if np.isfinite(xlo):
@@ -134,18 +185,26 @@ def main():
         ax_e.set(xlabel="time (fs)", ylabel="electron energy (MeV)",
                  title="Electron energy")
     if nmax > 0:   # hide the numerical-noise floor
-        ax_n.set_ylim(nmax * 1e-15, nmax * 10)
-    if args.spectra:
-        ax_n.set_xscale("log")
-        ax_ne.set_yscale("log")
-        if nemax > 0:
-            ax_ne.set_ylim(nemax * 1e-8, nemax * 10)
+        ax_n.set_ylim(nmax * (1e-8 if args.spectra else 1e-15), nmax * 10)
+
     unit = "per bin" if args.absolute else "per bin (norm.)"
     ax_n.set(xlabel="photon energy (MeV)", ylabel=f"photons {unit}",
              yscale="log", title="Photon number spectrum")
     ax_ne.set(xlabel="photon energy (MeV)",
               ylabel=f"photon energy × number {unit}",
-              xscale="log", title="Radiated energy spectrum")
+              title="Radiated energy spectrum")
+    if args.spectra:
+        # linear energy axis, like the published LEC spectra, so the
+        # histogram bars keep their width
+        ax_ne.set_yscale("log")
+        if nemax > 0:
+            ax_ne.set_ylim(nemax * 1e-8, nemax * 10)
+        hi = args.emax if args.emax else emax * 1.05
+        if hi > 0:
+            ax_n.set_xlim(0, hi)
+            ax_ne.set_xlim(0, hi)
+    else:
+        ax_ne.set_xscale("log")
     for ax in np.atleast_1d(axs).flat:
         ax.title.set_color(INK)
         ax.title.set_fontsize(10)
