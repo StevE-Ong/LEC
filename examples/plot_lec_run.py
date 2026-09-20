@@ -5,14 +5,17 @@ Usage:
     examples/plot_lec_run.py RUN_DIR[:LABEL] [RUN_DIR[:LABEL] ...] [-o out.png]
 
 Each run directory must contain trajectory1/data.<rank> (runs from before the
-postPIC layout: orbt1q<job>.dat) and, for the spectrum, phtne<job>.dat (not
-written by the Stochastic pusher). Several runs are overlaid in one figure.
+postPIC layout: orbt1q<job>.dat) and, for the spectrum, phtne<job>.dat, or
+dist_ph<job>.dat for the Stochastic pusher. Several runs are overlaid in one
+figure.
 
 trajectory<i>/data.<rank> columns: t [s], x, y, z [m], px, py [gamma*beta],
 electron energy [eV], Xi. Decks from before the z column was added have
 7 columns (no z); both are handled.
 phtne<job>.dat columns: photon energy [eV], photon number per bin,
-photon number x energy (normalised).
+photon number x energy (normalised); dist_ph<job>.dat: photon energy [eV],
+photon number. The two carry different normalisations, so the spectra are
+drawn normalised to unit sum unless --absolute is given.
 """
 import argparse
 import glob
@@ -46,14 +49,17 @@ def load_orbit(run):
 
 
 def load_spectrum(run):
-    f = find(run, "phtne")
+    """Photon energy [eV] and number per bin, from phtne (deterministic
+    pushers) or dist_ph (Stochastic)."""
+    f = find(run, "phtne") or find(run, "dist_ph")
     if f is None:
         return None
-    e, n, ne = np.loadtxt(f, unpack=True)
+    d = np.loadtxt(f)
+    e, n = d[:, 0], d[:, 1]
     keep = n > 0
     if not keep.any():   # no emission (e.g. the run ended before the laser)
         return None
-    return e[keep], n[keep], ne[keep]
+    return e[keep], n[keep]
 
 
 def main():
@@ -61,6 +67,13 @@ def main():
     ap.add_argument("runs", nargs="+")
     ap.add_argument("-o", "--output", default="lec_run.png")
     ap.add_argument("--title", default=None)
+    ap.add_argument("--spectra", action="store_true",
+                    help="only the photon spectra (number and radiated "
+                         "energy), log-log, overlaid")
+    ap.add_argument("--absolute", action="store_true",
+                    help="plot the spectra as written instead of normalised "
+                         "to unit sum (phtne and dist_ph are normalised "
+                         "differently, so only shapes compare across pushers)")
     args = ap.parse_args()
 
     plt.rcParams.update({
@@ -70,47 +83,70 @@ def main():
         "axes.spines.top": False, "axes.spines.right": False,
         "figure.facecolor": "#fcfcfb", "axes.facecolor": "#fcfcfb",
     })
-    fig, axs = plt.subplots(2, 2, figsize=(9, 6.4), constrained_layout=True)
-    (ax_xy, ax_e), (ax_n, ax_ne) = axs
+    if args.spectra:
+        fig, axs = plt.subplots(1, 2, figsize=(9, 3.6), constrained_layout=True)
+        ax_n, ax_ne = axs
+        ax_xy = ax_e = None
+    else:
+        fig, axs = plt.subplots(2, 2, figsize=(9, 6.4), constrained_layout=True)
+        (ax_xy, ax_e), (ax_n, ax_ne) = axs
 
     xlo, xhi = np.inf, -np.inf
-    nmax = 0.0
+    nmax = nemax = 0.0
     for k, spec in enumerate(args.runs):
         run, _, label = spec.partition(":")
         label = label or os.path.basename(os.path.normpath(run))
         c = COLORS[k % len(COLORS)]
-        t, x, y, ene = load_orbit(run)
-        # later runs dashed on top, so identical orbits stay visible
-        ax_xy.plot(x * 1e6, y * 1e6, color=c, lw=1.2, label=label,
-                   ls="-" if k == 0 else (0, (3, 2)), zorder=2 + k)
-        inside = np.abs(y) > 0.02 * np.abs(y).max() if np.abs(y).max() > 0 else None
-        if inside is not None and inside.any():
-            xs = x[inside] * 1e6
-            xlo, xhi = min(xlo, xs.min()), max(xhi, xs.max())
-        ax_e.plot(t * 1e15, ene * 1e-6, color=c, lw=2, label=label)
-        ax_e.annotate(f"{ene[-1]*1e-6:.1f} MeV", (t[-1] * 1e15, ene[-1] * 1e-6),
-                      xytext=(-4, 6), textcoords="offset points", ha="right",
-                      color=INK2, fontsize=8)
+        # later runs dashed on top, so identical curves stay visible
+        ls = "-" if k == 0 else (0, (3, 2))
+        if ax_xy is not None:
+            t, x, y, ene = load_orbit(run)
+            ax_xy.plot(x * 1e6, y * 1e6, color=c, lw=1.2, label=label,
+                       ls=ls, zorder=2 + k)
+            inside = np.abs(y) > 0.02 * np.abs(y).max() if np.abs(y).max() > 0 else None
+            if inside is not None and inside.any():
+                xs = x[inside] * 1e6
+                xlo, xhi = min(xlo, xs.min()), max(xhi, xs.max())
+            ax_e.plot(t * 1e15, ene * 1e-6, color=c, lw=2, label=label)
+            ax_e.annotate(f"{ene[-1]*1e-6:.1f} MeV", (t[-1] * 1e15, ene[-1] * 1e-6),
+                          xytext=(-4, 6), textcoords="offset points", ha="right",
+                          color=INK2, fontsize=8)
         spec_data = load_spectrum(run)
         if spec_data is not None:
-            e, n, ne = spec_data
-            ax_n.plot(e * 1e-6, n, color=c, lw=1.5, label=label)
+            e, n = spec_data
+            ne = e * n                      # energy radiated per bin
+            if not args.absolute:
+                n = n / n.sum()
+                ne = ne / ne.sum()
+            ax_n.plot(e * 1e-6, n, color=c, lw=1.5, label=label, ls=ls,
+                      zorder=2 + k)
             nmax = max(nmax, n.max())
-            ax_ne.plot(e * 1e-6, ne, color=c, lw=1.5, label=label)
+            nemax = max(nemax, ne.max())
+            ax_ne.plot(e * 1e-6, ne, color=c, lw=1.5, label=label, ls=ls,
+                       zorder=2 + k)
 
-    if np.isfinite(xlo):
-        pad = 0.1 * (xhi - xlo)
-        ax_xy.set_xlim(xlo - pad, xhi + pad)
-    if nmax > 0:
-        ax_n.set_ylim(nmax * 1e-15, nmax * 10)   # hide the numerical-noise floor
-    ax_xy.set(xlabel=r"$x$ (µm)", ylabel=r"$y$ (µm)", title="Electron trajectory (interaction region)")
-    ax_e.set(xlabel="time (fs)", ylabel="electron energy (MeV)",
-             title="Electron energy")
-    ax_n.set(xlabel="photon energy (MeV)", ylabel="photons per bin",
+    if ax_xy is not None:
+        if np.isfinite(xlo):
+            pad = 0.1 * (xhi - xlo)
+            ax_xy.set_xlim(xlo - pad, xhi + pad)
+        ax_xy.set(xlabel=r"$x$ (µm)", ylabel=r"$y$ (µm)",
+                  title="Electron trajectory (interaction region)")
+        ax_e.set(xlabel="time (fs)", ylabel="electron energy (MeV)",
+                 title="Electron energy")
+    if nmax > 0:   # hide the numerical-noise floor
+        ax_n.set_ylim(nmax * 1e-15, nmax * 10)
+    if args.spectra:
+        ax_n.set_xscale("log")
+        ax_ne.set_yscale("log")
+        if nemax > 0:
+            ax_ne.set_ylim(nemax * 1e-8, nemax * 10)
+    unit = "per bin" if args.absolute else "per bin (norm.)"
+    ax_n.set(xlabel="photon energy (MeV)", ylabel=f"photons {unit}",
              yscale="log", title="Photon number spectrum")
-    ax_ne.set(xlabel="photon energy (MeV)", ylabel="photon number × energy (norm.)",
+    ax_ne.set(xlabel="photon energy (MeV)",
+              ylabel=f"photon energy × number {unit}",
               xscale="log", title="Radiated energy spectrum")
-    for ax in axs.flat:
+    for ax in np.atleast_1d(axs).flat:
         ax.title.set_color(INK)
         ax.title.set_fontsize(10)
         if len(args.runs) > 1 and ax.lines:
