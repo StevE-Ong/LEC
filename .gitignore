@@ -76,7 +76,16 @@ examples/Data*/*.log
 orbt*q*.dat
 
 
-# Run log and photon spectrum outputs (any run directory)
+# Run log and diagnostic outputs (any run directory)
 output*.dat
 LEC.log
 phtne*.dat
+dist_ph*.dat
+dist_fn*.dat
+AveEne*.dat
+pairTT*.dat
+phtnTe*.dat
+Bethe-Heitler*.dat
+
+# 5e22 stochastic seed runs (local only; decks differ by qed_seed alone)
+examples/Data_5e22/seeds/

@@ -162,9 +162,15 @@ def main():
                 n = n / n.sum()
                 ne = ne / ne.sum()
             for ax, y in ((ax_n, n), (ax_ne, ne)):
-                if hist:   # discrete emissions: bars, as in the LEC papers
+                if hist and args.spectra:
+                    # discrete emissions: bars, as in the LEC papers. Only on
+                    # the linear axes of --spectra; bars on a log energy axis
+                    # would misrepresent the bin widths.
                     ax.bar(e * 1e-6, y, width=width * 1e-6, color=c,
                            label=label, zorder=1, align="center")
+                elif hist:
+                    ax.step(e * 1e-6, y, where="mid", color=c, lw=1.5,
+                            label=label, zorder=2 + k)
                 else:
                     ax.plot(e * 1e-6, y, color=c, lw=1.5, label=label, ls=ls,
                             zorder=2 + k)

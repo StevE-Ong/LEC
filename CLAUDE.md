@@ -21,7 +21,9 @@ LEC/
 │   ├── convert_namelist_input.py convert old NAMELIST decks to key = value
 │   └── multirun.sh               run a numbered series Data1..DataN
 ├── examples/       Example decks/outputs and Jupyter notebooks
-│   └── Data_baseline_{short,full}/  golden regression inputs (+ MD5SUMS)
+│   ├── Data_baseline_{short,full}/  golden regression inputs (+ MD5SUMS)
+│   ├── Data_5e22/  5e22 W/cm2 three-model comparison (README + figures)
+│   └── plot_lec_run.py  trajectory/energy/spectrum figures for run dirs
 ├── docs/           Sphinx documentation
 ├── bin/, obj/      Build output (generated)
 ├── Makefile
