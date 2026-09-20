@@ -250,28 +250,11 @@ subroutine qedemmit
    use sim_common
    use mpi_common
    use r_common
-   use p_common
    use omp_lib
    use laser_common
    use mpi
    implicit none
    integer :: lp,iptss,iptff,i,itotal0
-   if(.not.associated(species_list)) then
-      allocate(species_list(1))
-      species_list(1)%name = photon_species
-      species_list(1)%mass = -1.d0
-      species_list(1)%charge = 0.d0
-      species_list(1)%weight = 1.d0
-      species_list(1)%count = -1
-      nullify(species_list(1)%next)
-      nullify(species_list(1)%prev)
-      species_list(1)%attached_list%count = 0
-      species_list(1)%attached_list%id_update = 0
-      nullify(species_list(1)%attached_list%head)
-      nullify(species_list(1)%attached_list%tail)
-      nullify(species_list(1)%attached_list%next)
-      nullify(species_list(1)%attached_list%prev)
-   end if
 
    if(.not.enable_qed) then
       if(myrank.eq.0) then
@@ -355,9 +338,6 @@ subroutine qedemmit
                vx = vx0*(1 - enn) !recoil
                vy = vy0*(1 - enn) !recoil
                vz = vz0*(1 - enn) !recoil
-!   A photon exists only where an emission occurred: qmemit above set its
-!   energy fraction enn, and vx0,vy0,vz0 are the emission direction.
-               if(produce_photons) call create_photon(wight(i))
             else
                eneh = alf
                vx = vx0
@@ -390,9 +370,6 @@ subroutine qedemmit
       end do
    end do
 !$omp end do
-
-   ! Advance the emitted photons once per step, after the particle loop.
-   if(produce_photons) call push_photons
 
    return
 end subroutine qedemmit

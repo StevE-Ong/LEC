@@ -12,7 +12,7 @@ module io_common
    integer, parameter :: hist_unit       = 31  ! energy histogram
    integer, parameter :: hist2d_unit     = 32  ! 2d momentum histogram
    integer, parameter :: loadfile_unit   = 33  ! load_particle.dat / Bethe-Heitler
-   integer, parameter :: pair_unit       = 34  ! pairTT / dist_ph / photon
+   integer, parameter :: pair_unit       = 34  ! pairTT / dist_ph
    integer, parameter :: datadir_unit    = 41  ! USE_DATA_DIRECTORY file
    integer, parameter :: table_unit      = 96  ! TABLE/vac11.dat
    integer, dimension(:), allocatable :: trajectory_unit
@@ -51,7 +51,6 @@ subroutine set_default_parameters
    shape   = 0               ! 0 Gaussian, 1 paraxial 5th order
    calculate_radiation = .true.
    output_pairs = .false.
-   produce_photons = .false.
    load_particles = .false.
    loadseed = 33587
    qedseed = 0
@@ -222,7 +221,10 @@ subroutine assign_parameter(keyword, value_str)
    case ('output_pairs', 'outpairs')
       output_pairs = parse_logical(keyword, value_str)
    case ('produce_photons', 'photons')
-      produce_photons = parse_logical(keyword, value_str)
+      ! Obsolete: the Stochastic pusher always bins the emitted photon
+      ! energies into dist_ph###.dat; photons are no longer tracked.
+      if (myrank == 0) write(*,*) 'WARNING: produce_photons is obsolete and ignored; ', &
+         'the Stochastic pusher always writes the photon energy histogram'
    case ('load_particles', 'loadpar')
       load_particles = parse_logical(keyword, value_str)
    case ('load_seed', 'loadseed')
@@ -294,7 +296,6 @@ subroutine echo_parameters
    write(log_file_unit,100) 'pulse_shape', shape
    write(log_file_unit,102) 'calculate_radiation', calculate_radiation
    write(log_file_unit,102) 'output_pairs', output_pairs
-   write(log_file_unit,102) 'produce_photons', produce_photons
    write(log_file_unit,102) 'load_particles', load_particles
    write(log_file_unit,100) 'load_seed', loadseed
    write(log_file_unit,100) 'qed_seed', qedseed

@@ -27,11 +27,9 @@ LOADM = $(BINDIR)/LEC
 # module rebuilds every later file that might USE it.
 SRC_FILES = \
     src/modules.F90 \
-    src/particles.F90 \
     src/IO.F90 \
     src/profile.F90 \
     src/random.F90 \
-    src/linkedlist.F90 \
     src/laser.F90 \
     src/diagnostic.F90 \
     src/setup.F90 \

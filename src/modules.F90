@@ -34,8 +34,7 @@ module sim_common
    integer :: sample_per_proc   ! sampled particles per rank -> trajectory<i>/
    ! pusher: 'lorentz', 'sokolov', 'landau_lifshitz' or 'stochastic' (lowercase)
    character(len=32) :: pusher
-   logical :: calculate_radiation,enable_qed,output_pairs,produce_photons&
-   &,load_particles
+   logical :: calculate_radiation,enable_qed,output_pairs,load_particles
    logical :: emmits,exists,use_load_seed&
    &,use_qed_seed,use_background_field
    real(dp) :: pqm     ! charge/mass

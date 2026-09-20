@@ -44,7 +44,6 @@ This section describes the input parameters, output files, and examples. The inp
    pulse_shape      = 0
    calculate_radiation = true
    output_pairs     = false
-   produce_photons  = false
 
    # --- Particle loading and seeds ---
    load_particles   = false
@@ -63,7 +62,7 @@ Earlier versions read six Fortran NAMELIST groups (``&PARAM1`` ... ``&PARAM6``).
 
    etc/convert_namelist_input.py old_input.dat input.dat
 
-The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so partially converted decks work too. ``iconR``/``pusher_model`` accept the old integer codes (0 Lorentz, 1 Sokolov, 2 Landau_Lifshitz, 3 Stochastic) The logical flags (``enable_qed``, ``calculate_radiation``, ``output_pairs``, ``produce_photons``, ``load_particles``) take ``true`` or ``false`` only; the old 0/1 values abort with an error (``etc/convert_namelist_input.py`` translates them).
+The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so partially converted decks work too. ``iconR``/``pusher_model`` accept the old integer codes (0 Lorentz, 1 Sokolov, 2 Landau_Lifshitz, 3 Stochastic) The logical flags (``enable_qed``, ``calculate_radiation``, ``output_pairs``, ``load_particles``) take ``true`` or ``false`` only; the old 0/1 values abort with an error (``etc/convert_namelist_input.py`` translates them).
 
 +----------------+-----------+-------------------------+----------+
 | Old name       | Old group | New key                 | Default  |
@@ -117,8 +116,6 @@ The old short names are still accepted as aliases (e.g. ``ksmax = 1000``), so pa
 | ``OutRad``     | PARAM5    | ``calculate_radiation`` | true     |
 +----------------+-----------+-------------------------+----------+
 | ``OutPairs``   | PARAM5    | ``output_pairs``        | false    |
-+----------------+-----------+-------------------------+----------+
-| ``photons``    | PARAM5    | ``produce_photons``     | false    |
 +----------------+-----------+-------------------------+----------+
 | ``loadpar``    | PARAM6    | ``load_particles``      | false    |
 +----------------+-----------+-------------------------+----------+
@@ -194,8 +191,6 @@ Parameter reference
 **calculate_radiation** [*Logical*] Calculate radiation. When ``true``, the emission spectrum, photon number distribution and radiation angular distribution are calculated. This part consumes most of the simulation time.
 
 **output_pairs** [*Logical*] Calculate Bethe-Heitler pair production. The Z of the converter nucleus is set in ``module random_common`` (``src/modules.F90``).
-
-**produce_photons** [*Logical*] Track emitted photons as macro-particles (stochastic pusher only).
 
 **load_seed** [*Integer*] Seed for loading the momentum distribution. If zero, the built-in default seed is used.
 
@@ -318,7 +313,7 @@ The file ``phtnTe001.dat`` records the radiation angular distribution. For examp
 
 For an electron bunch, there are more than 7 outputs, depending on the number of MPI processes. Each output record a sample electron information. On the other hand, file such as ``AveEne(jobno).dat``, ``dist_fn(kstep)(jobno).dat``, ``dist_fn2d(kstep)(jobno).dat`` will be output.
 
-With the Stochastic pusher and ``produce_photons = true``, each emitted photon is tracked and written to ``photon(jobno).dat`` every ``ksout`` steps, with the columns :math:`x`, :math:`y`, :math:`z` [m] and photon energy [eV]. One line is written per photon per output step, so the file grows with the number of emissions.
+With the Stochastic pusher, the energy of every emitted photon is binned into the histogram ``dist_ph(jobno).dat`` (photon energy [eV], photon number) instead of the ``phtne(jobno).dat`` spectrum of the deterministic pushers. Photons are not tracked as particles; the old ``photons``/``produce_photons`` switch is obsolete and ignored.
 
 The file ``AveENE`` records:
 

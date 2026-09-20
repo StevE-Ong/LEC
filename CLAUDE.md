@@ -67,7 +67,7 @@ The QED table is found via `$LEC_TABLE_DIR`, then `<run dir>/TABLE/`, then `./TA
 
 ## Input (`input.dat`)
 
-`key = value` per line, `#` comments, all keys optional (defaults in `set_default_parameters` reproduce `Data/input.dat`). Parsed by `read_input_parameters` / `parse_input_line` / `assign_parameter` in `src/IO.F90`, same pattern as postPIC. Keys and text values are case-insensitive (values such as `pusher` are lowercased on read). Old NAMELIST short names (`ksmax`, `SL`, `iconR`, ...) are accepted as aliases; `iconR`/`pusher_model` integers map to pusher names. The on/off switches `enable_qed`, `calculate_radiation`, `output_pairs`, `produce_photons`, `load_particles` are logicals read by `parse_logical`, which accepts only true/false (also `.true.`/`t`); 0/1 or any other value aborts with an error. The converter's `LOGICALS` set rewrites the NAMELIST 0/1 values to `true`/`false`. `check_parameters` aborts on an unknown pusher. A deck that still starts with `&PARAM` aborts; convert with `etc/convert_namelist_input.py`. When adding a parameter, update `set_default_parameters`, `assign_parameter`, `echo_parameters`, the converter's `KEYMAP` if it has an old name, `Data/input.dat`, and `docs/source/running.rst`.
+`key = value` per line, `#` comments, all keys optional (defaults in `set_default_parameters` reproduce `Data/input.dat`). Parsed by `read_input_parameters` / `parse_input_line` / `assign_parameter` in `src/IO.F90`, same pattern as postPIC. Keys and text values are case-insensitive (values such as `pusher` are lowercased on read). Old NAMELIST short names (`ksmax`, `SL`, `iconR`, ...) are accepted as aliases; `iconR`/`pusher_model` integers map to pusher names. The on/off switches `enable_qed`, `calculate_radiation`, `output_pairs`, `load_particles` are logicals read by `parse_logical`, which accepts only true/false (also `.true.`/`t`); 0/1 or any other value aborts with an error. The converter's `LOGICALS` set rewrites the NAMELIST 0/1 values to `true`/`false`. `check_parameters` aborts on an unknown pusher. A deck that still starts with `&PARAM` aborts; convert with `etc/convert_namelist_input.py`. When adding a parameter, update `set_default_parameters`, `assign_parameter`, `echo_parameters`, the converter's `KEYMAP` if it has an old name, `Data/input.dat`, and `docs/source/running.rst`.
 
 ## Code architecture
 
@@ -77,13 +77,11 @@ Compile order (from the Makefile):
 modules.F90     → constants_common (dp kind), random_common (table sizes, Bethe-Heitler
                   arrays), sim_common (~80 physics/state globals), mpi_common,
                   out_common (paths), R_common (radiation arrays, weights, ne_sample)
-particles.F90   → P_common: particle / particle_list / particle_species types
 IO.F90          → io_common: named unit numbers, input parsing, orbit files, welcome banner
 profile.F90     → profile_common: MPI_Wtime step/compute/IO/comm/post-processing timers,
                   progress every 5 % (iteration, simulated time rt*kstep, wall time) to screen
                   and LEC.log, PERFORMANCE SUMMARY in LEC.log (postPIC pattern)
 random.F90      → external KISS RNG: random(), rand_init(seed)
-linkedlist.F90  → partlist module + external create_photon / push_photons
 laser.F90       → laser_common: laser_field → gaussian_field / parax_field (device-safe);
                   gaussian / parax host wrappers on the globals (used by qedemmit)
 diagnostic.F90  → diagnostic_common: output_trajectory, outphtn, particle_diagnostic
@@ -145,7 +143,7 @@ Fortran code is lowercase (keywords, identifiers, `!$omp` directives). String li
 ## Known quirks — do not "fix" casually
 
 - `qedemmit`, `photon_his`, `wight` (weight): historical spellings used throughout.
-- `produce_photons` (Stochastic pusher only): `qedemmit` calls `create_photon` inside the `emmits` branch, so a photon exists only where an emission happened, and `push_photons` runs once per step after the particle loop (it moves each photon at c along its own momentum and appends x, y, z, energy to `photon###.dat` every `ksout` steps). Before 2026-09-20 a zero-energy photon was created for every particle on every step and pushed once per particle, which made a 10000-step single-electron run write 3.2 GB. Runs from before the postPIC trajectory layout wrote `orbt<i>q<jobno>.dat` (same columns); `examples/plot_lec_run.py` still reads those.
+- Photons are never tracked as particles: the Stochastic pusher stores each emission in `phtn` and `photon_his` bins the energies into `dist_ph###.dat`. `src/linkedlist.F90` (photon list) and `src/particles.F90` (`p_common` types) were deleted on 2026-09-20 with the obsolete `produce_photons` switch, which `assign_parameter` still accepts with a warning. Runs from before the postPIC trajectory layout wrote `orbt<i>q<jobno>.dat` (same columns); `examples/plot_lec_run.py` still reads those.
 - `kk` is module-global on purpose: the pushers set it as the QED-table index that `phemit` / `qmemit` read.
 - Precision kind is `dp`, not postPIC's `wp`, because `wp` is a physics variable (normalised pulse length) in `sim_common`.
 - `src/random.F90` (KISS): `rand_init` seeds the INTEGER(4) `/kisscom/` state and discards 64 draws. Before that fix the state was declared REAL(4) in `rand_init`, which rounded seeds (nearby seeds gave identical streams) and correlated ranks' first draws. Outputs of stochastic runs from before that commit are not reproducible with the current code; statistically they agree (see the commit message).

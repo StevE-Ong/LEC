@@ -38,7 +38,6 @@ KEYMAP = [
     ("shape",      "pulse_shape",      "Physical processes", "0 Gaussian, 1 paraxial 5th order"),
     ("OutRad",     "calculate_radiation", "Physical processes", ""),
     ("OutPairs",   "output_pairs",     "Physical processes", ""),
-    ("photons",    "produce_photons",  "Physical processes", ""),
     ("loadpar",    "load_particles",   "Particle loading and seeds", ""),
     ("loadseed",   "load_seed",        "Particle loading and seeds", ""),
     ("qedseed",    "qed_seed",         "Particle loading and seeds", ""),
@@ -49,7 +48,10 @@ OLD = {old.lower(): (old, new, sec, com) for old, new, sec, com in KEYMAP}
 # old integer codes -> new values
 PUSHERS = {"0": "Lorentz", "1": "Sokolov", "2": "Landau_Lifshitz", "3": "Stochastic"}
 # old 0/1 flags that are now logicals
-LOGICALS = {"QED", "OutRad", "OutPairs", "photons", "loadpar"}
+LOGICALS = {"QED", "OutRad", "OutPairs", "loadpar"}
+# old keys with no counterpart left: dropped, with a note on stderr
+OBSOLETE = {"photons": "photons: emitted photon energies are always binned "
+            "into dist_ph###.dat by the Stochastic pusher"}
 
 
 def translate(old, val):
@@ -73,6 +75,10 @@ def parse(text):
                 continue
             key, val = (s.strip() for s in item.split("=", 1))
             if not key:
+                continue
+            if key.lower() in OBSOLETE:
+                print(f"note: dropping obsolete {OBSOLETE[key.lower()]}",
+                      file=sys.stderr)
                 continue
             if key.lower() not in OLD:
                 raise SystemExit(f"error: unknown NAMELIST variable {key!r}")
