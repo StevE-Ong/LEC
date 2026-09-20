@@ -318,6 +318,8 @@ The file ``phtnTe001.dat`` records the radiation angular distribution. For examp
 
 For an electron bunch, there are more than 7 outputs, depending on the number of MPI processes. Each output record a sample electron information. On the other hand, file such as ``AveEne(jobno).dat``, ``dist_fn(kstep)(jobno).dat``, ``dist_fn2d(kstep)(jobno).dat`` will be output.
 
+With the Stochastic pusher and ``produce_photons = true``, each emitted photon is tracked and written to ``photon(jobno).dat`` every ``ksout`` steps, with the columns :math:`x`, :math:`y`, :math:`z` [m] and photon energy [eV]. One line is written per photon per output step, so the file grows with the number of emissions.
+
 The file ``AveENE`` records:
 
 +----------+-----------------------------+----------------------------------+---------------------------------+

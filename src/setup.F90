@@ -399,18 +399,25 @@ subroutine manual_load
    integer,parameter :: np_local = 2339, ngrid = 3000
    real(dp) :: gg1,ss,energy,random,energy_max
    real(dp),dimension(ngrid + 1) :: w
-   real(dp),dimension(np_local) :: ex_axis, dist_fn
+   ! The distribution is the same for every particle, so read the file
+   ! once (manual_load is called once per macro-particle).
+   real(dp),dimension(np_local),save :: ex_axis, dist_fn
+   logical,save :: loaded = .false.
 
-   open(loadfile_unit,file=trim(data_file)//&
-   &'load_particle.dat',status='OLD')
+   if(.not.loaded) then
+      open(loadfile_unit,file=trim(data_file)//&
+      &'load_particle.dat',status='OLD')
 
-   do ip = 1,np_local
-      read(loadfile_unit,*) ex_axis(ip), dist_fn(ip)
-      ex_axis(ip) = ex_axis(ip)/0.511d6
-      dist_fn(ip) = dist_fn(ip)*ngrid/256
-   end do
+      do ip = 1,np_local
+         read(loadfile_unit,*) ex_axis(ip), dist_fn(ip)
+         ex_axis(ip) = ex_axis(ip)/0.511d6
+         dist_fn(ip) = dist_fn(ip)*ngrid/256
+      end do
 
-   close(loadfile_unit)
+      close(loadfile_unit)
+      loaded = .true.
+   end if
+
    energy_max = maxval(ex_axis)
    rand = random()
 

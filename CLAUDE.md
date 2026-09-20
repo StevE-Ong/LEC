@@ -144,7 +144,8 @@ Fortran code is lowercase (keywords, identifiers, `!$omp` directives). String li
 
 ## Known quirks — do not "fix" casually
 
-- `qedemmit`, `photon_his`, `wight` (weight): historical spellings used throughout. Runs from before the postPIC trajectory layout wrote `orbt<i>q<jobno>.dat` (same columns); `examples/plot_lec_run.py` still reads those.
+- `qedemmit`, `photon_his`, `wight` (weight): historical spellings used throughout.
+- `produce_photons` (Stochastic pusher only): `qedemmit` calls `create_photon` inside the `emmits` branch, so a photon exists only where an emission happened, and `push_photons` runs once per step after the particle loop (it moves each photon at c along its own momentum and appends x, y, z, energy to `photon###.dat` every `ksout` steps). Before 2026-09-20 a zero-energy photon was created for every particle on every step and pushed once per particle, which made a 10000-step single-electron run write 3.2 GB. Runs from before the postPIC trajectory layout wrote `orbt<i>q<jobno>.dat` (same columns); `examples/plot_lec_run.py` still reads those.
 - `kk` is module-global on purpose: the pushers set it as the QED-table index that `phemit` / `qmemit` read.
 - Precision kind is `dp`, not postPIC's `wp`, because `wp` is a physics variable (normalised pulse length) in `sim_common`.
 - `src/random.F90` (KISS): `rand_init` seeds the INTEGER(4) `/kisscom/` state and discards 64 draws. Before that fix the state was declared REAL(4) in `rand_init`, which rounded seeds (nearby seeds gave identical streams) and correlated ranks' first draws. Outputs of stochastic runs from before that commit are not reproducible with the current code; statistically they agree (see the commit message).

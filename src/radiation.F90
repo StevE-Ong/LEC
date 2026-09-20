@@ -178,6 +178,7 @@ subroutine phemit
 !----------------------
    use random_common
    use sim_common
+   use mpi_common
    use mpi
    implicit none
    real(dp) :: det1,det2,redcomp,ss,random
@@ -190,11 +191,14 @@ subroutine phemit
    ss = totals(kk)*det1*det2*rt*vl*1.d0/ene0
 
    if(ss.ge.1.d-3) then
-      write(*,*) " W*dt > 1 --- Probability of emission > 1"
-      write(*,*) " Please reduce time step, "
-      write(*,*) " i.e. increase div in input.dat"
+      if(myrank.eq.0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) " W*dt > 1 --- Probability of emission > 1"
+         write(*,*) " Please reduce time step, "
+         write(*,*) " i.e. increase div in input.dat"
+      end if
       photon = -1
-      stop
+      call mpi_abort(mpi_comm_world, 1, ierr)
    end if
 
    rand = random()
@@ -252,7 +256,6 @@ subroutine qedemmit
    use mpi
    implicit none
    integer :: lp,iptss,iptff,i,itotal0
-   logical :: move_photons
    if(.not.associated(species_list)) then
       allocate(species_list(1))
       species_list(1)%name = photon_species
@@ -270,12 +273,13 @@ subroutine qedemmit
       nullify(species_list(1)%attached_list%prev)
    end if
 
-   move_photons = .true.
-
    if(.not.enable_qed) then
-      write(*,*) "QED must be turned on"
-      write(*,*) "set enable_qed = true in input.dat"
-      stop
+      if(myrank.eq.0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) "QED must be turned on"
+         write(*,*) "set enable_qed = true in input.dat"
+      end if
+      call mpi_abort(mpi_comm_world, 1, ierr)
    end if
 
    itotal0 = int(itotal/icpu + 1)
@@ -351,6 +355,9 @@ subroutine qedemmit
                vx = vx0*(1 - enn) !recoil
                vy = vy0*(1 - enn) !recoil
                vz = vz0*(1 - enn) !recoil
+!   A photon exists only where an emission occurred: qmemit above set its
+!   energy fraction enn, and vx0,vy0,vz0 are the emission direction.
+               if(produce_photons) call create_photon(wight(i))
             else
                eneh = alf
                vx = vx0
@@ -363,9 +370,6 @@ subroutine qedemmit
             vy = vy0
             vz = vz0
          end if
-
-         if(produce_photons) call create_photon(wight(i))
-         if(move_photons) call push_photons
 
          ene = sqrt(1.d0 + vx*vx + vy*vy + vz*vz)
          gammi = 1.d0/ene
@@ -386,6 +390,10 @@ subroutine qedemmit
       end do
    end do
 !$omp end do
+
+   ! Advance the emitted photons once per step, after the particle loop.
+   if(produce_photons) call push_photons
+
    return
 end subroutine qedemmit
 !----------------------

@@ -70,18 +70,26 @@ end subroutine create_photon
 !--------------------------------------
 subroutine push_photons
 !--------------------------------------
+!  Advance every emitted photon one step along its own direction at c
+!  and, every ksout steps, write its position and energy to
+!  photon<jobno>.dat. Called once per step from qedemmit.
    use io_common
    use p_common
    use sim_common
    use out_common
    implicit none
 
-   real(dp) :: delta_x, delta_y, delta_z,photon_x,photon_y
+   real(dp) :: delta_x, delta_y, delta_z, pp_abs, fac
    type(particle), pointer :: current
-   real(dp) :: current_energy, dtfac, fac
+   logical, save :: file_open = .false.
 
-   write(fo_name2,444) trim(data_file)//'photon',jobno
-   open(pair_unit,file=fo_name2,form='formatted')
+   if(.not.file_open) then
+      write(fo_name2,444) trim(data_file)//'photon',jobno
+      open(pair_unit,file=fo_name2,form='formatted',status='replace')
+      file_open = .true.
+   end if
+
+   fac = dt
 
 !      ! set current to point to head of list
    current => species_list(1)%attached_list%head
@@ -89,29 +97,26 @@ subroutine push_photons
    ! loop over photons
    do while(associated(current))
 
-      ! Note that this is the energy of a single REAL particle in the
-      ! pseudoparticle, NOT the energy of the pseudoparticle
-      current_energy = current%energy
-
-      fac = dt
-      tt = dsqrt(vx**2+vy**2+vz**2)
-      delta_x = vx/tt*fac
-      delta_y = vy/tt*fac
-      delta_z = vz/tt*fac
-      current%position(1) = current%position(1) + delta_x
-      current%position(2) = current%position(2) + delta_y
-      current%position(3) = current%position(3) + delta_z
-
-      photon_x = current%position(1)
-      photon_y = current%position(2)
+      ! photons move at c along their own momentum, not the electron's
+      pp_abs = dsqrt(current%momentum(1)**2 + current%momentum(2)**2&
+      &+ current%momentum(3)**2)
+      if(pp_abs.gt.0.d0) then
+         delta_x = current%momentum(1)/pp_abs*fac
+         delta_y = current%momentum(2)/pp_abs*fac
+         delta_z = current%momentum(3)/pp_abs*fac
+         current%position(1) = current%position(1) + delta_x
+         current%position(2) = current%position(2) + delta_y
+         current%position(3) = current%position(3) + delta_z
+      end if
 
       if(mod(kstep,ksout).eq.0) then
-         write(pair_unit,666) photon_x*rx, photon_y*rx
+         ! Note that this is the energy of a single REAL particle in the
+         ! pseudoparticle, NOT the energy of the pseudoparticle
+         write(pair_unit,666) current%position(1)*rx, current%position(2)*rx&
+         &, current%position(3)*rx, current%energy*0.511d6
       end if
       current => current%next
    end do
-
-
 
 444 format(a,i3.3,'.dat')
 666 format(11(e16.6,1x))
