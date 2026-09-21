@@ -352,17 +352,24 @@ The file ``dist_fn2d`` records:
 Python
 ------
 
-In this examples, the visualisation is performed by using Python in `Jupyter notebook <https://jupyter.org>`_. The python codes can be found in ``/examples/**.ipynb``. The extension ``.ipynb`` stand for Jupiter notebook. The data can be read as follows:
+The figures in these docs are made by Python scripts in ``examples/``:
+
+- ``plot_single_electron.py``: Lorentz vs Sokolov single electron (``trajectories.png``, ``energies.png``, ``photonnumber.png``, ``spectra.png``).
+- ``plot_beam.py``: the 600 MeV electron bunch (``energies_beam.png``, ``dist_function.png``, ``photonnumber_beam.png``, ``pair_beam.png``).
+- ``plot_qfactor.py``: :math:`q(\chi_e)` and the radiated power from ``examples/P_rad.dat`` (``qchi.png``).
+- ``plot_lec_run.py``: a quick trajectory/energy/spectrum overview of any run directories.
+
+Each script takes the run directories as options (defaults are the ``examples/Data_*`` decks) and ``-o`` for the output directory (default ``docs/source/figures``); see ``--help``. The data can be read as follows:
 
 .. code-block:: python
 
    #Time evolution of electron energy
-   T1,x1,y1,z1,px1,py1,E1,Xi1 = np.loadtxt(f"{run_dir}/examples/Data_single_electron_lorentz/trajectory1/data.0",
+   T1,x1,y1,z1,px1,py1,E1,Xi1 = np.loadtxt("examples/Data_single_electron_lorentz/trajectory1/data.0",
                                            unpack=True)
-   T2,x2,y2,z2,px2,py2,E2,Xi2 = np.loadtxt(f"{run_dir}/examples/Data_single_electron_sokolov/trajectory1/data.0",
+   T2,x2,y2,z2,px2,py2,E2,Xi2 = np.loadtxt("examples/Data_single_electron_sokolov/trajectory1/data.0",
                                            unpack=True)
 
-In the Jupyter notebook, there is a python function ``import figformat``. This function output/display figures with selected parameters. The figure width, **fig_width** is set to 3.4 inches, represents a single column width of a double column journal.
+The scripts use ``figformat.py`` (``import figformat``). This function output/display figures with selected parameters. The figure width, **fig_width** is set to 3.4 inches, represents a single column width of a double column journal.
 
 .. code-block:: python
 
@@ -393,7 +400,7 @@ Examples
 Single electron
 ---------------
 
-In this example, we plot several outputs of a single electron. Details of the plotting code can be referred to the Jupyter notebook. It can be viewed in GitHub. We showed the output for Lorentz (without RR) and Sokolov (with RR) in classical regime.
+In this example, we plot several outputs of a single electron. The plotting code is ``examples/plot_single_electron.py``. We showed the output for Lorentz (without RR) and Sokolov (with RR) in classical regime.
 
 The electron trajectory
 
@@ -436,7 +443,7 @@ In this examples, we show the results of :math:`10^9` electrons colliding with t
    enable_qed       = false
    calculate_radiation = true
 
-The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``beam_sigma_x = 0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``pusher = Sokolov, enable_qed = false``), Sokolov (QED-assisted, ``pusher = Sokolov, enable_qed = true``), and Stochastic (``pusher = Stochastic, enable_qed = true``). For Stochastic, ``enable_qed = true`` is mandatory.
+The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``beam_sigma_x = 0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``pusher = Sokolov, enable_qed = false``), Sokolov (QED-assisted, ``pusher = Sokolov, enable_qed = true``), and Stochastic (``pusher = Stochastic, enable_qed = true``). For Stochastic, ``enable_qed = true`` is mandatory. The three decks are ``examples/Data_beam_sokolov``, ``examples/Data_beam_sokolov_qed`` and ``examples/Data_beam_stochastic_qed``, and the figures are made by ``examples/plot_beam.py``.
 
 .. figure:: /figures/energies_beam.png
 

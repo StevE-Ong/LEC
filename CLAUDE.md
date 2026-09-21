@@ -20,13 +20,15 @@ LEC/
 │   ├── compare_outputs.sh        bitwise regression compare of two run dirs
 │   ├── convert_namelist_input.py convert old NAMELIST decks to key = value
 │   └── multirun.sh               run a numbered series Data1..DataN
-├── examples/       Example decks/outputs and Jupyter notebooks
+├── examples/       Example decks/outputs and plotting scripts
 │   ├── Data_baseline_{short,full}/  golden regression inputs (+ MD5SUMS)
 │   ├── Data_5e22/  5e22 W/cm2 three-model comparison (README + figures)
 │   ├── Data_single_electron_{lorentz,sokolov,stochastic_qed}/  100 MeV electron, 1e22 W/cm2
 │   ├── Data_beam_{sokolov,sokolov_qed,stochastic_qed}/  600 MeV beam, 1e22 W/cm2
 │   ├── Data_beam_{sokolov_pairs,stochastic_qed_pairs}/  same beam with output_pairs
-│   └── plot_lec_run.py  trajectory/energy/spectrum figures for run dirs
+│   ├── plot_lec_run.py  trajectory/energy/spectrum figures for run dirs
+│   ├── plot_single_electron.py, plot_beam.py, plot_qfactor.py  docs/source/figures/*.png
+│   └── figformat.py     matplotlib rcParams shared by the plotting scripts
 ├── docs/           Sphinx documentation
 ├── bin/, obj/      Build output (generated)
 ├── Makefile
