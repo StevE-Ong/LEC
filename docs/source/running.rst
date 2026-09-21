@@ -201,13 +201,13 @@ Parameter reference
 Output files
 ============
 
-Example of a single electron for ``Lorentz vs Sokolov``. The input parameters are in *examples/Data1(2)*
+Example of a single electron for ``Lorentz vs Sokolov``. The input parameters are in *examples/Data_single_electron_lorentz* and *examples/Data_single_electron_sokolov*
 
-The two decks differ only in the pusher (``examples/Data1/input.dat`` vs ``examples/Data2/input.dat``):
+The two decks differ only in the pusher (``examples/Data_single_electron_lorentz/input.dat`` vs ``examples/Data_single_electron_sokolov/input.dat``):
 
 .. code-block:: bash
 
-   job_number       = 1          # Data2: 2
+   job_number       = 1          # sokolov deck: 2
    max_steps        = 10000000
    div              = 128.d0
    div2             = 40.d0
@@ -219,7 +219,7 @@ The two decks differ only in the pusher (``examples/Data1/input.dat`` vs ``examp
    beam_size        = 0.0d0
    initial_position = 5.d0
    beam_sigma_x     = 0.01d0
-   pusher           = Lorentz    # Data2: Sokolov
+   pusher           = Lorentz    # sokolov deck: Sokolov
    enable_qed       = false
    calculate_radiation = true
 
@@ -357,9 +357,9 @@ In this examples, the visualisation is performed by using Python in `Jupyter not
 .. code-block:: python
 
    #Time evolution of electron energy
-   T1,x1,y1,z1,px1,py1,E1,Xi1 = np.loadtxt(f"{run_dir}/examples/Data1/trajectory1/data.0",
+   T1,x1,y1,z1,px1,py1,E1,Xi1 = np.loadtxt(f"{run_dir}/examples/Data_single_electron_lorentz/trajectory1/data.0",
                                            unpack=True)
-   T2,x2,y2,z2,px2,py2,E2,Xi2 = np.loadtxt(f"{run_dir}/examples/Data2/trajectory1/data.0",
+   T2,x2,y2,z2,px2,py2,E2,Xi2 = np.loadtxt(f"{run_dir}/examples/Data_single_electron_sokolov/trajectory1/data.0",
                                            unpack=True)
 
 In the Jupyter notebook, there is a python function ``import figformat``. This function output/display figures with selected parameters. The figure width, **fig_width** is set to 3.4 inches, represents a single column width of a double column journal.

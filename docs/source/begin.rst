@@ -92,7 +92,7 @@ Run
 
    echo Data | mpirun -np 32 ./bin/LEC
 
-where ``Data`` is a folder (or a path, e.g. ``examples/Data1``) containing ``input.dat``. Alternatively, write the folder path into a file named ``USE_DATA_DIRECTORY`` in the current directory. The option ``-np`` sets the number of MPI processes. The number of OpenMP threads is set with
+where ``Data`` is a folder (or a path, e.g. ``examples/Data_single_electron_lorentz``) containing ``input.dat``. Alternatively, write the folder path into a file named ``USE_DATA_DIRECTORY`` in the current directory. The option ``-np`` sets the number of MPI processes. The number of OpenMP threads is set with
 
 .. code-block:: bash
 
@@ -116,7 +116,7 @@ Prepare one directory per simulation, each with its own ``input.dat``, and loop 
 
 .. code-block:: bash
 
-   for d in examples/Data1 examples/Data2; do
+   for d in examples/Data_single_electron_lorentz examples/Data_single_electron_sokolov; do
        echo "$d" | mpirun -np 1 ./bin/LEC
    done
 
@@ -141,7 +141,7 @@ The output starts as follows. Every 5 % of ``max_steps`` a progress line gives t
    *****************************************************
 
    Specify output directory
-   Output directory: examples/Data1/
+   Output directory: examples/Data_single_electron_lorentz/
    Input parameters read successfully
    Profiling system initialized.
    Produce radiation

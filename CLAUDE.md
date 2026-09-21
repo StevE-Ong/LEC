@@ -23,6 +23,9 @@ LEC/
 ├── examples/       Example decks/outputs and Jupyter notebooks
 │   ├── Data_baseline_{short,full}/  golden regression inputs (+ MD5SUMS)
 │   ├── Data_5e22/  5e22 W/cm2 three-model comparison (README + figures)
+│   ├── Data_single_electron_{lorentz,sokolov,stochastic_qed}/  100 MeV electron, 1e22 W/cm2
+│   ├── Data_beam_{sokolov,sokolov_qed,stochastic_qed}/  600 MeV beam, 1e22 W/cm2
+│   ├── Data_beam_{sokolov_pairs,stochastic_qed_pairs}/  same beam with output_pairs
 │   └── plot_lec_run.py  trajectory/energy/spectrum figures for run dirs
 ├── docs/           Sphinx documentation
 ├── bin/, obj/      Build output (generated)
@@ -150,4 +153,3 @@ Fortran code is lowercase (keywords, identifiers, `!$omp` directives). String li
 - Precision kind is `dp`, not postPIC's `wp`, because `wp` is a physics variable (normalised pulse length) in `sim_common`.
 - `src/random.F90` (KISS): `rand_init` seeds the INTEGER(4) `/kisscom/` state and discards 64 draws. Before that fix the state was declared REAL(4) in `rand_init`, which rounded seeds (nearby seeds gave identical streams) and correlated ranks' first draws. Outputs of stochastic runs from before that commit are not reproducible with the current code; statistically they agree (see the commit message).
 - `angdis` is never called.
-- `examples/Data3..5/input.dat` contain unresolved git merge-conflict markers (the sides disagree on `OutRad` and `loadseed`); they are still in the old NAMELIST format.
