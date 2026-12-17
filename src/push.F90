@@ -7,7 +7,7 @@ subroutine push_particles()
 !-----------------------------------------------------------------
 !  Advance all particles one step with the pusher selected in input.dat.
    use sim_common, only: pusher
-   use radiation_common, only: qedemmit
+   use radiation_common, only: stochastic
    implicit none
 
    select case (trim(pusher))
@@ -18,7 +18,7 @@ subroutine push_particles()
    case ('landau_lifshitz')
       call landau_lifshitz
    case ('stochastic')
-      call qedemmit
+      call stochastic
    end select
 
 end subroutine push_particles
@@ -165,7 +165,7 @@ subroutine lorentz_particle(re_col, ene)
    ff = bxt*bxt + byt*byt + bzt*bzt
    gg = bxt*wx0 + byt*wy0 + bzt*wz0
 
-   xi = alf2*ene0*sqrt(abs(ff - gg**2))*0.66667d0
+   xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.d0/3.d0)
    pxs = (bxt - wx0*gg)*alf
    pys = (byt - wy0*gg)*alf
    pzs = (bzt - wz0*gg)*alf
@@ -204,7 +204,7 @@ subroutine sokolov_particle(re_col)
    real(dp) :: vx,vy,vz,gg,ff,bxt,byt,bzt,pxs,pys,pzs
    real(dp) :: ene0,gammi,wx0,wy0,wz0,dti,xi,rrr,ttt
    integer :: kk
-   real(dp) :: eneh
+   real(dp) :: eneh, aq
    dt1 = pqm*dt*0.5d0
    xe = re_col(1)
    ye = re_col(2)
@@ -252,10 +252,14 @@ subroutine sokolov_particle(re_col)
    ff = bxt*bxt + byt*byt + bzt*bzt
    gg = bxt*wx0 + byt*wy0 + bzt*wz0
 
-   xi = alf2*ene0*sqrt(abs(ff - gg**2))*0.66667d0
+   xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.d0/3.d0)
    if(xi.gt.0.001d0) then
-      kk = min(idnint(log(xi*1000.d0)*we0i + 1.5d0),200)
-      eneh = alf*totalrc(kk)
+      ! g(chi) = totalR/totalC, linear in ln chi; totals hold chi_n =
+      ! 1e-3 exp(we0 n) in column n+2 (see chi_index in radiation_common)
+      aq = min(log(xi*1000.d0)*we0i, 198.d0)
+      kk = int(aq)
+      aq = aq - kk
+      eneh = alf*(totalrc(kk + 2) + aq*(totalrc(min(kk + 3, 200)) - totalrc(kk + 2)))
    else
       eneh = alf
    end if
@@ -307,7 +311,7 @@ subroutine landau_lifshitz_particle(re_col)
    real(dp) :: vx,vy,vz,gg,ff,bxt,byt,bzt,pxs,pys,pzs
    real(dp) :: ene0,gammi,wx0,wy0,wz0,dti,xi,rrr,ttt
    integer :: kk
-   real(dp) :: eneh
+   real(dp) :: eneh, aq
    real(dp) :: bxk,byk,bzk
    real(dp) :: llt2x,llt2y,llt2z,ll3tx,ll3ty,ll3tz
    dt1 = pqm*dt*0.5d0
@@ -357,10 +361,14 @@ subroutine landau_lifshitz_particle(re_col)
    ff = bxt*bxt + byt*byt + bzt*bzt
    gg = bxt*wx0 + byt*wy0 + bzt*wz0
 
-   xi = alf2*ene0*sqrt(abs(ff - gg**2))*0.66667d0
+   xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.d0/3.d0)
    if(xi.gt.0.001d0) then
-      kk = min(idnint(log(xi*1000.d0)*we0i + 1.5d0),200)
-      eneh = alf*totalrc(kk)
+      ! g(chi) = totalR/totalC, linear in ln chi; totals hold chi_n =
+      ! 1e-3 exp(we0 n) in column n+2 (see chi_index in radiation_common)
+      aq = min(log(xi*1000.d0)*we0i, 198.d0)
+      kk = int(aq)
+      aq = aq - kk
+      eneh = alf*(totalrc(kk + 2) + aq*(totalrc(min(kk + 3, 200)) - totalrc(kk + 2)))
    else
       eneh = alf
    end if

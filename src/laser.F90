@@ -161,7 +161,7 @@ end subroutine gaussian_field
 !-----------------------------------------------------------------
 subroutine gaussian
 !-----------------------------------------------------------------
-!  Host wrapper on the sim_common globals, used by qedemmit.
+!  Host wrapper on the sim_common globals, used by the stochastic pusher.
    use sim_common, only: xe,ye,ze,avex,avey,avez,avbx,avby,avbz
    implicit none
    call gaussian_field(xe,ye,ze,avex,avey,avez,avbx,avby,avbz)
@@ -169,7 +169,7 @@ end subroutine gaussian
 !-----------------------------------------------------------------
 subroutine parax
 !-----------------------------------------------------------------
-!  Host wrapper on the sim_common globals, used by qedemmit.
+!  Host wrapper on the sim_common globals, used by the stochastic pusher.
    use sim_common, only: xe,ye,ze,avex,avey,avez,avbx,avby,avbz
    implicit none
    call parax_field(xe,ye,ze,avex,avey,avez,avbx,avby,avbz)

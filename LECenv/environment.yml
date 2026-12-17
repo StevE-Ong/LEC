@@ -1,0 +1,29 @@
+# Conda environment for the LEC Python tools: lib/python (plots with the
+# SciencePlots science + ieee styles, QED table check) and
+# etc/convert_namelist_input.py, plus Sphinx for docs/.
+#
+# Install (from the repository root):
+#   conda env create -f LECenv/environment.yml
+#   conda activate LECenv
+# Update after this file changes:
+#   conda env update -f LECenv/environment.yml --prune
+#
+# The environment is created in conda's own envs directory, not here.
+# The Fortran build (mpif90, OpenMP) uses the system compiler and MPI.
+# The 'science' style renders text with LaTeX; without a latex binary
+# lec_io.use_style() adds 'no-latex'.
+# docs/requirements.txt lists the same Sphinx packages for Read the Docs.
+
+name: LECenv
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.10
+  - numpy
+  - scipy          # lib/python/check_qed_tables.py
+  - matplotlib
+  - scienceplots   # https://github.com/garrettj403/SciencePlots
+  # documentation
+  - sphinx>=7.0
+  - sphinx_rtd_theme>=2.0
+  - sphinxcontrib-bibtex>=2.6

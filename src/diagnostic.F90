@@ -71,340 +71,84 @@ subroutine output_trajectory
 666 format(11(e16.6,1x))
    return
 end subroutine output_trajectory
-!----------------------
-subroutine avgene
-!----------------------
-   use random_common
-   use sim_common
-   use mpi_common
-   use r_common
-   use out_common
-   use omp_lib
-   use mpi
-   implicit none
-   integer :: lp,iptss,iptff,l,itotal0
-   integer :: num_p,num_n,num_pp,num_nn
-   integer,dimension(icpu) :: num_pos, num_neg
-   real(dp) :: sig_neg,sig_pos&
-   &,sige_pos,sige_neg,sss
-   real(dp),dimension(icpu) :: se,se_pos,se_neg
-
-   se = 0.d0
-   itotal0 = int(itotal/icpu + 1)
-   do lp = 1,icpu
-      iptss = itotal0*(lp - 1) + 1
-      iptff = min(itotal0*lp,itotal)
-      do l = iptss,iptff
-         vx = re(4,l)
-         vy = re(5,l)
-         vz = re(6,l)
-         gamm = sqrt(1.d0 + vx*vx + vy*vy + vz*vz)
-         se(lp) = se(lp) + gamm
-      end do
-   end do
-
-   gamm = 0.d0
-   do lp = 1,icpu,4
-      gamm = gamm + se(lp) + se(lp + 1)&
-      &+ se(lp + 2) + se(lp + 3)
-   end do
-
-   ekk = 0.d0
-
-   call mpi_allreduce(gamm,ekk,1,mpi_real8,mpi_sum&
-   &,mpi_comm_world ,ierr)
-
-   ekk = ekk/(itotal*nprocs)
-
-   se_neg = 0.d0 ; se_pos = 0.d0
-   num_pos = 0 ; num_neg = 0
-   do lp = 1, icpu
-      iptss = itotal0*(lp - 1) + 1
-      iptff = min(itotal0*lp,itotal)
-      do l = iptss,iptff
-         vx  = re(4,l)
-         vy  = re(5,l)
-         vz  = re(6,l)
-         gamm = dsqrt(1.d0 + vx*vx + vy*vy + vz*vz)
-         sss = gamm - ekk
-         if(sss.lt.0.d0) then
-            se_neg(lp) = se_neg(lp) + abs(sss)
-            num_neg(lp) = num_neg(lp) + 1
-         else
-            se_pos(lp) = se_pos(lp) + abs(sss)
-            num_pos(lp) = num_pos(lp) + 1
-         end if
-      end do
-   end do
-
-   sig_pos = 0.d0 ; sig_neg = 0.d0
-   num_p = 0 ; num_n = 0
-   do lp = 1,icpu,4
-      sig_pos = sig_pos + se_pos(lp)  + se_pos(lp + 1)&
-      &+ se_pos(lp + 2) + se_pos(lp + 3)
-      sig_neg = sig_neg + se_neg(lp)  + se_neg(lp + 1)&
-      &+ se_neg(lp + 2) + se_neg(lp + 3)
-      num_p = num_p + num_pos(lp) + num_pos(lp + 1)&
-      &+ num_pos(lp + 2) + num_pos(lp + 3)
-      num_n = num_n + num_neg(lp) + num_neg(lp + 1)&
-      &+ num_neg(lp + 2) + num_neg(lp + 3)
-   end do
-
-   sige_pos = 0.d0 ; sige_neg = 0.d0
-   num_pp = 0 ; num_nn = 0
-   call mpi_allreduce(sig_pos,sige_pos,1,mpi_real8,mpi_sum&
-   &,mpi_comm_world,ierr)
-   call mpi_allreduce(sig_neg,sige_neg,1,mpi_real8,mpi_sum&
-   &,mpi_comm_world,ierr)
-   call mpi_allreduce(num_p,num_pp,1,mpi_integer,mpi_sum&
-   &,mpi_comm_world,ierr)
-   call mpi_allreduce(num_n,num_nn,1,mpi_integer,mpi_sum&
-   &,mpi_comm_world,ierr)
-
-   sige_pos = sige_pos/num_pp
-   sige_neg = sige_neg/num_nn
-
-   if(myrank.eq.0) then
-      write(fo_name2,444) trim(data_file)//'AveEne', jobno
-      open (avgene_unit,file=fo_name2,form='formatted',status='unknown')
-      write(avgene_unit,666) t*rt2, ekk*0.511d6&
-      &, (ekk + sige_pos)*0.511d6&
-      &, (ekk - sige_neg)*0.511d6
-   end if
-
-444 format(a,i3.3,'.dat')
-666 format(11(e16.6,1x))
-   return
-end subroutine avgene
-!-------------------------
-subroutine histogram
-!-------------------------
-   use sim_common
-   use mpi_common
-   use r_common
-   use out_common
-   use omp_lib
-   use mpi
-   implicit none
-   integer :: lp,iptss,iptff,i,k,itotal0
-   integer :: enegrid
-   real(dp) :: b4,b5,b6,enediv,aa,sigma,ffsum
-   real(dp),dimension(:),allocatable :: his,his_sum
-
-   enegrid = 256
-   allocate(his(enegrid))
-   allocate(his_sum(enegrid))
-
-   sigma = max(sigmax,sigmay,sigmaz)
-!$omp workshare
-   enediv = 1/em
-   his = 0.d0
-   his_sum = 0.d0
-!$omp end workshare
-
-   itotal0 = int(itotal/icpu) + 1
-!$omp do
-   do lp = 1,icpu
-      iptss = itotal0*(lp - 1) + 1
-      iptff = min(itotal0*lp,itotal)
-      do k = iptss,iptff      ! particle loop
-         b4 = re(4,k) ; b5 = re(5,k) ; b6 = re(6,k)
-         ene = dsqrt(1.d0 + b4**2 + b5**2 + b6**2) - 1.d0
-         i = max(idnint(ene*enediv*enegrid),1)
-         i = min(enegrid,i)
-         his(i) = his(i) + wight(k)
-      end do
-   end do
-!$omp end do
-
-   ff = 0.d0
-   do i = 1,enegrid
-      ff = ff + his(i)
-   end do
-
-   call mpi_allreduce(his,his_sum,enegrid,mpi_real8&
-   &,mpi_sum,mpi_comm_world,ierr)
-   call mpi_allreduce(ff,ffsum,1,mpi_real8&
-   &,mpi_sum,mpi_comm_world,ierr)
-
-   const = (bin/0.511d6)/(em/enegrid)
-   if(myrank.eq.0) then
-
-      write(fo_name2,444) trim(data_file)//'dist_fn'&
-      &, kstep/100000, jobno
-      open (hist_unit,file = fo_name2,form='formatted',status='unknown')
-      do i = 1,enegrid
-         write(hist_unit,666) i/(enegrid*enediv)*0.511d6&
-         &, his_sum(i)
-      end do
-      close(hist_unit)
-   end if
-
-   if(kstep.eq.0) write(log_file_unit,*) 'Total init. particle', ffsum
-   if(kstep.eq.ksmax) write(log_file_unit,*) 'Total final. particle', ffsum
-   deallocate(his,his_sum)
-
-444 format(a,i4.4,i4.4,'.dat')
-666 format(2(e14.4,1x))
-   return
-end subroutine histogram
-!--------------------------
-subroutine photon_his
-!--------------------------
-   use sim_common
-   use mpi_common
-   use r_common
-   use out_common
-   use omp_lib
-   use mpi
-   implicit none
-   integer :: lp,iptss,iptff,i,j,k,l,lall
-   real(dp) :: b4,b5,b6,enediv,aa,sigma
-
-   allocate(emit3(emitgrid,icpu))
-   allocate(emitt3(emitgrid))
-   allocate(emittt(emitgrid))
-
-
-!$omp workshare
-   lall = int(ksmax/icpu)
-   emit3 = 0.d0
-   emitt3 = 0.d0
-   eneh = 1.d0*em
-   ened = eneh/emitgrid
-!$omp end workshare
-
-!$omp do
-   do lp = 1,icpu               ! parallelization loop
-      iptss = (lp - 1)*lall + 1
-      iptff = lp*lall
-      do j = iptss,iptff             ! timestep loop
-         do l = 1,itotal              ! particle loop
-            ene = phtn(4,j,l)
-            i = max(idnint(ene/ened + 0.5d0),1)
-            i = min(emitgrid,i)
-            emit3(i,lp) = emit3(i,lp) + wight(l)
-         end do
-      end do
-   end do
-!$omp end do
-
-   do i = 1,emitgrid
-      ff = 0.d0
-      do k = 1,icpu
-         ff = ff + emit3(i,k)
-      end do
-      emitt3(i) = ff
-   end do
-
-
-   call start_comm_timer()
-
-   emittt = 0.d0
-   call mpi_allreduce(emitt3,emittt,emitgrid,mpi_real8&
-   &,mpi_sum,mpi_comm_world,ierr)
-
-   call end_comm_timer(kstep)
-
-   const = pin/(ened)*enum
-   if(myrank.eq.0) then
-      write(fo_name2,444) trim(data_file)//'dist_ph', jobno
-      open (pair_unit,file=fo_name2,form='formatted',status='unknown')
-      do i = 1,emitgrid
-         ene0 = (i - 0.5d0)*ened
-         write(pair_unit,*) ene0*0.511d6, emittt(i)*const
-      end do
-      close(pair_unit)
-   end if
-   deallocate(emit3,emittt)
-444 format(a,i4.4,'.dat')
-   return
-end subroutine photon_his
-!---------------------------
-subroutine histogram2d
-!---------------------------
-   use sim_common
-   use mpi_common
-   use r_common
-   use out_common
-   use omp_lib
-   use mpi
-   implicit none
-   integer :: lp,iptss,iptff,i,j,k,itotal0
-   integer :: grid1, grid2
-   real(dp) :: b1,b4,b5,b6,momdiv1,momdiv2,aa
-   real(dp),dimension(:,:),allocatable :: his,his_sum
-
-   grid1 = 64
-   grid2 = 64
-   allocate(his(grid1,grid2))
-   allocate(his_sum(grid1,grid2))
-
-   vx = dsqrt((em + 1.d0)**2-1.d0)
-!$omp workshare
-   momdiv1 = 1.d0/(0.15*vx)
-   momdiv2 = momdiv1
-   his = 0.d0
-!$omp end workshare
-
-   itotal0 = int(itotal/icpu + 1)
-!$omp do
-   do lp = 1,icpu
-      iptss = itotal0*(lp - 1) + 1
-      iptff = min(itotal0*lp,itotal)
-      do k = iptss,iptff      ! particle loop
-         b4 = re(4,k) ; b5=re(5,k) ; b6 = re(6,k)
-         b5 = -1.d0*b4*dsin(inc_ang) + b5*dcos(inc_ang)
-         i = max(idnint(b5*momdiv1*32.d0) + 32,1)
-         j = max(idnint(b6*momdiv2*32.d0) + 32,1)
-         i = min(grid1,i)
-         j = min(grid2,j)
-         his(i,j) = his(i,j) + wight(k)
-      end do
-   end do
-!$omp end do
-
-   his_sum = 0.d0
-   call mpi_allreduce(his,his_sum,grid1*grid2,mpi_real8&
-   &,mpi_sum,mpi_comm_world,ierr)
-
-   if(myrank.eq.0) then
-      write(fo_name2,444) trim(data_file)//'dist_fn2d'&
-      &, kstep/100000, jobno
-      open (hist2d_unit,file=fo_name2,form='formatted',status='unknown')
-
-      do i = 1,grid1
-         do j = 1,grid2
-            write(hist2d_unit,666) (i - 32)/(32*momdiv1)&   !py
-            &, (j - 32)/(32*momdiv2)&   !pz
-            &, his_sum(i,j)
-         end do
-      end do
-
-      close(hist2d_unit)
-   end if
-
-   deallocate(his,his_sum)
-444 format(a,i4.4,i4.4,'.dat')
-666 format(3(e14.4,1x))
-   return
-end subroutine histogram2d
 !-----------------------------------------------------------------
 subroutine particle_diagnostic(steps)
 !-----------------------------------------------------------------
-!  Electron-bunch diagnostics: average energy every ksout steps,
-!  energy and momentum histograms at the last step.
+!  Particle snapshots particles_<steps>/data.<rank> at step 0, every
+!  diagnostic_period steps (0: ksmax/100) and at the last step. The
+!  energy histograms, the 2d momentum histogram and the mean-energy
+!  evolution (the old dist_fn, dist_fn2d and AveEne files) are made from
+!  them by lib/python/plot_particles.py.
    use sim_common
    implicit none
    integer, intent(in) :: steps
+   integer :: period
 
-   if (alpha <= 0.d0) return
-
-   if (mod(steps, ksout) == 0) call avgene
-   if (steps == ksmax) then
-      call histogram
-      call histogram2d
+   period = diagnostic_period
+   if (period <= 0) period = max(ksmax/100, 1)
+   if (steps == 0 .or. mod(steps, period) == 0 .or. steps == ksmax) then
+      call output_particles(steps)
    end if
 
 end subroutine particle_diagnostic
+!-----------------------------------------------------------------
+subroutine output_particles(steps)
+!-----------------------------------------------------------------
+!  One file per rank, like postPIC's output_particles. Columns:
+!  x, y, z [m], px, py, pz [gamma*beta], weight [electrons].
+   use sim_common
+   use mpi_common
+   use r_common
+   use out_common
+   use mpi
+   implicit none
+   integer, intent(in) :: steps
+   integer :: i, unit_out
+   character(len=256) :: dir_path, file_path
+
+   write(dir_path,'(a,i0)') trim(data_file) // 'particles_', steps
+   if (myrank == 0) call execute_command_line('mkdir -p "' // trim(dir_path) // '"')
+   call mpi_barrier(mpi_comm_world, ierr)
+
+   write(file_path,'(a,a,i0)') trim(dir_path), '/data.', myrank
+   open(newunit=unit_out, file=file_path, form='formatted', status='replace')
+   write(unit_out,'(a,i0,a,es15.7)') '# step = ', steps, '   t [s] = ', t*rt2
+   write(unit_out,'(a)') '# x[m] y[m] z[m] px py pz [gamma*beta] weight[electrons]'
+   do i = 1, itotal
+      write(unit_out,'(7(es15.7,1x))') re(1,i)*rx, re(2,i)*rx, re(3,i)*rx, &
+         re(4,i), re(5,i), re(6,i), wight(i)*enum
+   end do
+   close(unit_out)
+
+end subroutine output_particles
+!-----------------------------------------------------------------
+subroutine output_photons
+!-----------------------------------------------------------------
+!  Stochastic pusher: one row per emitted photon this step, appended to
+!  photons/data.<rank> (opened by open_orbit_files). Columns: t [s],
+!  x, y, z [m], photon energy [eV], px, py, pz of the emitting electron
+!  after the emission [gamma*beta] (the photon moves along it), chi,
+!  weight [electrons]. Also bins the photon energies per rank into
+!  emitt3, the input of the Bethe-Heitler pairs routine.
+   use sim_common
+   use r_common
+   use out_common
+   implicit none
+   integer :: i, k
+   real(dp) :: dene
+
+   dene = em/emitgrid
+   do i = 1, itotal
+      if (re(9,i) > 0.d0) then
+         write(photon_unit,'(10(es15.7,1x))') t*rt2, re(1,i)*rx, re(2,i)*rx, &
+            re(3,i)*rx, re(9,i)*0.511d6, re(4,i), re(5,i), re(6,i), &
+            re(10,i), wight(i)*enum
+         if (allocated(emitt3)) then
+            k = min(max(idnint(re(9,i)/dene + 0.5d0), 1), emitgrid)
+            emitt3(k) = emitt3(k) + wight(i)
+         end if
+      end if
+   end do
+
+end subroutine output_photons
 end module diagnostic_common

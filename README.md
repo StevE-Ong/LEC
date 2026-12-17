@@ -19,7 +19,7 @@ This code includes the following features:
   - Nonlinear Compton Scattering
 - Simulating a single electron or an electron bunch
 - Calculating radiation spectrum and photon number distribution
-- Calculating radiation angular distribution
+- Calculating radiation angular distribution (currently not active)
 - Pair production
   - Bethe-Heitler
   - nonlinear Breit-Wheeler (to do)  
@@ -51,6 +51,12 @@ Build and run into a fresh directory in one step:
 To run a numbered series `Data1` ... `DataN`:
 ```
 etc/multirun.sh -p /path/to/Data -s 1 -e N -n 32
+```
+#### Python tools
+The Python tools in `lib/python/` (plots in the SciencePlots science + ieee style, particle and photon histograms, QED table checks) and the docs build (Sphinx) run in a conda environment:
+```
+conda env create -f LECenv/environment.yml
+conda activate LECenv
 ```
 #### Old input files
 Input decks in the old NAMELIST (`&PARAM1` ...) format are no longer read. Convert them with:

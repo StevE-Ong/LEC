@@ -30,7 +30,7 @@ Features
 
 * Calculating radiation spectrum and photon number distribution
 
-* Calculating radiation angular distribution
+* Calculating radiation angular distribution (currently not active)
 
 * Pair production
 
@@ -59,6 +59,8 @@ The code is free-form Fortran 90, organised as one module per file in ``src/`` (
 * OpenMP 
 
    * OpenMP is shipped along with GCC 4.2 and above.
+
+* Python (optional), for the plotting and table tools in ``lib/python/`` and for building these docs. Create the conda environment with ``conda env create -f LECenv/environment.yml`` (see :ref:`Python <python>`).
 
 QuickStart
 ==========
@@ -98,12 +100,12 @@ where ``Data`` is a folder (or a path, e.g. ``examples/Data_single_electron_lore
 
    export OMP_NUM_THREADS=4
 
-The QED table ``vac11.dat`` is looked up in this order: ``$LEC_TABLE_DIR``, ``<run directory>/TABLE/``, ``./TABLE/``. Running from the code directory needs no extra setup; to run from elsewhere, set ``export LEC_TABLE_DIR=/path/to/LEC/TABLE`` (``etc/lec.profile`` does this).
+The QED tables ``vac11.dat`` and ``qed_sampling.dat`` are looked up in this order: ``$LEC_TABLE_DIR``, ``<run directory>/TABLE/``, ``./TABLE/``. Running from the code directory needs no extra setup; to run from elsewhere, set ``export LEC_TABLE_DIR=/path/to/LEC/TABLE`` (``etc/lec.profile`` does this).
 
 Build and run in one step
 -------------------------
 
-``run_full_simulation.sh`` copies ``Data/input.dat`` into a run directory (unless one is already there), builds the code into that directory, runs it, and plots the trajectory, electron energy and photon spectrum to ``lec_run.png`` with ``examples/plot_lec_run.py`` (``-p`` skips the plot):
+``run_full_simulation.sh`` copies ``Data/input.dat`` into a run directory (unless one is already there), builds the code into that directory, runs it, and plots the trajectory, electron energy and photon spectrum to ``lec_run.png`` with ``lib/python/plot_lec_run.py`` (``-p`` skips the plot):
 
 .. code-block:: bash
 

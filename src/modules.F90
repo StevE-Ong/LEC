@@ -3,6 +3,7 @@ module constants_common
    ! because sim_common already has a physics variable called wp
    ! (normalized pulse length).
    integer,parameter :: dp = kind(1.d0)
+   real(dp),parameter :: alpha_inv = 137.035999084d0   ! 1/fine-structure constant
 end module constants_common
 
 module random_common
@@ -19,12 +20,20 @@ module random_common
    real(dp),parameter :: emax = 10000.d0
    real(dp),save,dimension(lpx) :: totalh,totalh2
    real(dp),save,dimension(le0,lpx) :: resultl
+   ! Photon-emission table of the Stochastic pusher (TABLE/qed_sampling.dat,
+   ! lib/python/make_qed_sampling_table.py): on chi_n = 1e-3 exp(we0 n),
+   ! n = 0..nchi_samp-1, the rate w_samp(n+1) = W(chi_n) and
+   ! s_samp(m,n+1) = xi^(1/3) at cumulative probability
+   ! u = 1 - (1 - t)^4, t = (m-1)/(nu_samp-1).
+   integer :: nchi_samp = 0, nu_samp = 0
+   real(dp),dimension(:),allocatable :: w_samp
+   real(dp),dimension(:,:),allocatable :: s_samp
 end module random_common
 
 module sim_common
    use random_common
    ! NOTE: kk is deliberately module-global: the pushers (Sokolov,
-   ! Landau_Lifshitz, qedemmit) set it as the QED-table index consumed by
+   ! Landau_Lifshitz, stochastic) set it as the QED-table index consumed by
    ! phemit/qmemit. Plain loop counters were made procedure-local.
    integer :: ksmax,ksout,kk,kstep,ipl,seed&
    &,itotal,ksoutp,skl,polar,shape&
@@ -32,6 +41,7 @@ module sim_common
    &,sampled,sampled2,sampled3,sampled4&
    &,loadseed,qedseed,photon
    integer :: sample_per_proc   ! sampled particles per rank -> trajectory<i>/
+   integer :: diagnostic_period ! steps between particles_<step>/ snapshots (0: ksmax/100)
    ! pusher: 'lorentz', 'sokolov', 'landau_lifshitz' or 'stochastic' (lowercase)
    character(len=32) :: pusher
    logical :: calculate_radiation,enable_qed,output_pairs,load_particles

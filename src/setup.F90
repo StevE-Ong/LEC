@@ -14,9 +14,8 @@ subroutine initialize_simulation()
    use omp_lib
    use mpi
    implicit none
-   character(len=9) :: qed_file = 'vac11.dat'
    character(len=512) :: table_location
-   character(len=512) :: table_dir
+   integer :: nhead(2)
 
    pi = 4.d0*datan(1.d0)
    pi2 = pi*2.d0
@@ -106,10 +105,12 @@ subroutine initialize_simulation()
    write(log_file_unit,*) "physical unit time              [s]", rt2
    write(log_file_unit,*) "energy bin size of spectrum    [eV]", bin
 
-   palf = 6.2d-24
+   ! tau0 = 2 r_e/(3 c) [s] and 1/alpha (CODATA 2018). Until 2026-12-16
+   ! these were 6.2d-24 (1.1% low) and 137.
+   palf = 6.266425d-24
    alf  = palf*dt/rt
-   alf2 = alf*137.d0*9.d0/4.d0
-   comp = palf*137.d0*vl*3.d0*pi
+   alf2 = alf*alpha_inv*9.d0/4.d0
+   comp = palf*alpha_inv*vl*3.d0*pi
    write(log_file_unit,*) "coefficient for radiation [s]", palf
    write(log_file_unit,*) "Compton wavelength        [m]", comp
    select case (trim(pusher))
@@ -156,40 +157,12 @@ subroutine initialize_simulation()
 !     diffQ ;   quantum differential cross section (x energy)
 !     diffD ; classical differential cross section
 !     diffR ;   quantum differential cross section
+!     Grids (as written by ELI-NP/modifiedBessel): diff*(i,k) at
+!     xi_i = (i-0.5)/3000 and chi = 1e-3 exp(we0 (k-1)); total*(k) at
+!     chi = 1e-3 exp(we0 (k-2)), k = 2..200 (k = 1 unused). chi_index
+!     (radiation_common) gives the position on these grids.
 
-!     Locate the QED table, in priority order:
-!       1. $LEC_TABLE_DIR/vac11.dat   (environment variable)
-!       2. <data_dir>/TABLE/vac11.dat (run directory)
-!       3. ./TABLE/vac11.dat          (current working directory)
-   call get_environment_variable('LEC_TABLE_DIR', table_dir)
-   if(len_trim(table_dir).gt.0) then
-      table_location = trim(table_dir)//'/'//trim(adjustl(qed_file))
-      inquire(file=trim(table_location),exist=exists)
-   else
-      exists = .false.
-   end if
-   if(.not.exists) then
-      table_location = trim(adjustl(data_dir))//'/TABLE/'&
-      &//trim(adjustl(qed_file))
-      inquire(file=trim(table_location),exist=exists)
-   end if
-   if(.not.exists) then
-      call getcwd(cwd)
-      table_location = trim(cwd)//'/TABLE/'//trim(adjustl(qed_file))
-      inquire(file=trim(table_location),exist=exists)
-   end if
-
-   if(.not.exists) then
-      if(myrank.eq.0) then
-         write(*,*) '*** ERROR ***'
-         write(*,*) 'Unable to find the QED table ', trim(qed_file)
-         write(*,*) 'Tried: $LEC_TABLE_DIR, '&
-         &// trim(adjustl(data_dir)) // '/TABLE/, ./TABLE/'
-         write(*,*) 'Set LEC_TABLE_DIR or run from the LEC root.'
-      end if
-      call mpi_abort(mpi_comm_world,1,ierr)
-   end if
-
+   table_location = locate_table('vac11.dat')
 !     The table is big-endian unformatted; convert= keeps this working
 !     without a compiler-wide -fconvert flag (gfortran-only).
    open(table_unit,file=table_location,form='unformatted'&
@@ -197,6 +170,29 @@ subroutine initialize_simulation()
    read(table_unit) totalr,totalc,totals,totalt
    read(table_unit) diffc,diffq,diffd,diffr
    close(table_unit)
+
+!     Photon-emission table of the Stochastic pusher (same format rules)
+   if(trim(pusher) == 'stochastic') then
+      table_location = locate_table('qed_sampling.dat')
+      open(table_unit,file=table_location,form='unformatted'&
+      &,convert='big_endian')
+      read(table_unit) nhead
+      nchi_samp = nhead(1)
+      nu_samp = nhead(2)
+      allocate(w_samp(nchi_samp), s_samp(nu_samp,nchi_samp))
+      read(table_unit) w_samp
+      read(table_unit) s_samp
+      close(table_unit)
+      if((nchi_samp.ne.200).or.(w_samp(1).ne.w_samp(1))&
+      &.or.(maxval(abs(w_samp)).gt.1.d100)) then
+         if(myrank.eq.0) then
+            write(*,*) '*** ERROR ***'
+            write(*,*) 'qed_sampling.dat read garbage or wrong chi grid'
+            write(*,*) trim(table_location)
+         end if
+         call mpi_abort(mpi_comm_world,1,ierr)
+      end if
+   end if
 
 !     Sanity check: a wrong-endianness read produces absurd magnitudes
    if((maxval(abs(totalr)).gt.1.d100)&
@@ -321,8 +317,6 @@ subroutine initialize_beam()
          wight(i)= wight0(i + jj)
       end do
       re = rh
-      call histogram
-      call histogram2d
    else
       sampled3 = 0
       enum = 1.d0
@@ -362,9 +356,16 @@ subroutine initialize_beam()
       ne_sample(1) = i - jj
    end if
 
-   if(calculate_radiation) then
+   ! phtn feeds the spectra of the deterministic pushers (radiation). The
+   ! Stochastic pusher writes photons/data.<rank> instead and bins the
+   ! photon energies into emitt3 for the Bethe-Heitler pairs.
+   if(calculate_radiation .and. trim(pusher) /= 'stochastic') then
       allocate(phtn(6,ksmax,itotal))
       phtn = 0.d0
+   end if
+   if(trim(pusher) == 'stochastic') then
+      allocate(emitt3(emitgrid))
+      emitt3 = 0.d0
    end if
 
    if(myrank.eq.0) then
@@ -376,7 +377,10 @@ subroutine initialize_beam()
    if(trim(pusher) == 'stochastic') then
       seed = 20201129
       if(use_qed_seed) seed = qedseed
-      seed = seed*(1 + myrank)
+      ! integer(8) product reduced mod 2**31-1: a default-integer product
+      ! overflows from about rank 106. Unchanged for smaller ranks.
+      seed = int(mod(int(seed,8)*(1 + myrank),2147483647_8))
+      if(seed.eq.0) seed = 1
       call rand_init(seed)
       write(log_file_unit,*) " "
       write(log_file_unit,*) 'QED seed =', seed, '(rank r: seed of rank 0 x (1 + r))'
@@ -623,4 +627,46 @@ subroutine log_unit()
    write(log_file_unit,*) "total number of threads=", threads
 
 end subroutine log_unit
+!-----------------------------------------------------------------
+function locate_table(fname) result(location)
+!-----------------------------------------------------------------
+!  A QED table, in priority order:
+!    1. $LEC_TABLE_DIR/<fname>   (environment variable)
+!    2. <data_dir>/TABLE/<fname> (run directory)
+!    3. ./TABLE/<fname>          (current working directory)
+!  Aborts with a clear message if none exists.
+   use sim_common, only: exists
+   use mpi_common
+   use out_common
+   use mpi
+   implicit none
+   character(len=*), intent(in) :: fname
+   character(len=512) :: location, table_dir
+
+   call get_environment_variable('LEC_TABLE_DIR', table_dir)
+   exists = .false.
+   if(len_trim(table_dir).gt.0) then
+      location = trim(table_dir)//'/'//trim(fname)
+      inquire(file=trim(location),exist=exists)
+   end if
+   if(.not.exists) then
+      location = trim(adjustl(data_dir))//'/TABLE/'//trim(fname)
+      inquire(file=trim(location),exist=exists)
+   end if
+   if(.not.exists) then
+      call getcwd(cwd)
+      location = trim(cwd)//'/TABLE/'//trim(fname)
+      inquire(file=trim(location),exist=exists)
+   end if
+   if(.not.exists) then
+      if(myrank.eq.0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) 'Unable to find the QED table ', trim(fname)
+         write(*,*) 'Tried: $LEC_TABLE_DIR, '&
+         &// trim(adjustl(data_dir)) // '/TABLE/, ./TABLE/'
+         write(*,*) 'Set LEC_TABLE_DIR or run from the LEC root.'
+      end if
+      call mpi_abort(mpi_comm_world,1,ierr)
+   end if
+end function locate_table
 end module setup_common

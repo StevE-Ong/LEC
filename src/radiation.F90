@@ -16,7 +16,8 @@ subroutine radiation
    use omp_lib
    use mpi
    implicit none
-   integer :: lp,iptss,iptff,i,j,k,l,ii,lall
+   integer :: lp,iptss,iptff,i,j,k,l,ii,lall,n
+   real(dp) :: frac
    real(dp),dimension(:),allocatable :: total
    real(dp),dimension(:,:),allocatable :: diff1,diff2
 
@@ -56,7 +57,7 @@ subroutine radiation
 !     diffR ;   quantum differential cross section
 
 !$omp parallel do private(lp,iptss,iptff,j,l,xi &
-!$omp   ,ene,um,hh,kk,ff,ff1,gg,k,ene0,xe,ttt,pxs) &
+!$omp   ,ene,um,hh,kk,ff,ff1,gg,k,ene0,xe,ttt,pxs,ii,n,frac) &
 !$omp shared(we0i,phtn,pksout,total,wight &
 !$omp   ,emit3,fmit3,diffr,diffq,wmit3,vmit3)
    do lp = 1,icpu             ! parallelization loop
@@ -69,9 +70,12 @@ subroutine radiation
             um = phtn(4,j,l)*pksout ! energy defference
             hh = phtn(5,j,l)*pksout ! energy defference
             if(xi.gt.0.001d0) then
-               kk = min(idnint(log(xi*1000.d0)*we0i + 1.5d0),200)
+!          nearest grid point chi_n: diff column n+1, total n+2
+               call chi_index(xi, n, frac)
+               if(frac.ge.0.5d0 .and. n.lt.198) n = n + 1
+               kk = n + 1
 !          Integration of total cross section
-               ff = total(kk)*3000.d0
+               ff = total(n + 2)*3000.d0
 !          Coefficient
                ff1 = ene/3000.d0
                gg = um/ff*ened/ff1*wight(l)
@@ -174,21 +178,48 @@ subroutine radiation
    return
 end subroutine radiation
 !----------------------
+subroutine chi_index(chi, n, frac)
+!----------------------
+!  Position of chi on the table grid chi_n = 1e-3 exp(we0 n): chi =
+!  1e-3 exp(we0 (n + frac)), 0 <= n <= 198, frac in [0,1) (clamped at the
+!  ends of the grid, 1e-3 <= chi <= 1e3). The differential arrays of
+!  vac11.dat and the sampling table have chi_n in column n+1; the totals
+!  of vac11.dat in column n+2.
+   use sim_common, only: we0i
+   implicit none
+   real(dp), intent(in) :: chi
+   integer, intent(out) :: n
+   real(dp), intent(out) :: frac
+   real(dp) :: a
+
+   a = log(chi*1000.d0)*we0i
+   a = min(max(a, 0.d0), 199.d0)
+   n = min(int(a), 198)
+   frac = a - n
+end subroutine chi_index
+!----------------------
 subroutine phemit
 !----------------------
+!  Elkina et al. PRSTAB 14, 054401 (2011), Sec. IV: a photon is emitted
+!  in this step if r < W(chi) dt. W(chi) is interpolated linearly in
+!  (ln chi, ln W) from the sampling table; chi is the global xi.
    use random_common
    use sim_common
    use mpi_common
    use mpi
    implicit none
-   real(dp) :: det1,det2,redcomp,ss,random
+   real(dp) :: det1,det2,redcomp,ss,random,frac,wrate
+   integer :: n
 
    redcomp = comp/(2.d0*pi)
    det1 = 1.d0/(pi*dsqrt(3.d0))
-   det2 = 1.d0/(137.d0*redcomp) ! probability coefficient
+   det2 = 1.d0/(alpha_inv*redcomp) ! probability coefficient
 
-   ff = totals(kk)*3000
-   ss = totals(kk)*det1*det2*rt*vl*1.d0/ene0
+   call chi_index(xi, n, frac)
+   wrate = exp((1.d0 - frac)*log(w_samp(n + 1)) + frac*log(w_samp(n + 2)))
+!  below the grid (chi < 1e-3) the classical limit W ~ chi (0.1% at 1e-3)
+   if(xi.lt.1.d-3) wrate = w_samp(1)*xi*1.d3
+   ss = wrate*det1*det2*rt*vl*1.d0/ene0
 
    if(ss.ge.1.d-3) then
       if(myrank.eq.0) then
@@ -214,38 +245,36 @@ end subroutine phemit
 !----------------------
 subroutine qmemit
 !----------------------
+!  Energy fraction xi = hbar omega/(gamma m c^2) of the emitted photon:
+!  the root of int_0^xi dW = r' W (Elkina et al., Sec. IV), from the
+!  inverse CDF in the sampling table. s = xi^(1/3) is tabulated at
+!  u = 1 - (1 - t)^4 on a uniform t grid; it is interpolated linearly in t
+!  and in ln chi between the two neighbouring columns. Returns xi in enn.
    use random_common
    use sim_common
    use mpi_common
    use mpi
    implicit none
-   integer :: k,ii
-   real(dp) :: gg1,ss,random
-   real(dp),dimension(6001) :: w
+   integer :: n, m
+   real(dp) :: random, frac, pos, g, s_lo, s_hi
 
    rand = random()
 
-   ened = 0.5d0
-
-   do k = 1,6000
-      ii = idnint((k - 0.5d0)*ened + 0.5d0)
-      ss = (k - 0.5d0)*ened + 0.5d0 - dble(ii)
-      if(ii.gt.2999) exit
-      ttt = diffr(ii,kk)&
-      &+ ss*(diffr(ii + 1,kk) - diffr(ii,kk))
-      w(k + 1) = w(k) + ttt*ened/ff
-      gg1 = w(k + 1)
-
-      if(gg1.ge.rand) then
-         enn = k + (rand - w(k))/(w(k + 1) - w(k))
-         exit
-      end if
-   end do
+   call chi_index(xi, n, frac)
+   pos = (1.d0 - (1.d0 - rand)**0.25d0)*(nu_samp - 1)
+   m = min(int(pos), nu_samp - 2)
+   g = pos - m
+   ! columns n+1 and n+2, rows m+1 and m+2
+   s_lo = s_samp(m + 1, n + 1) + g*(s_samp(m + 2, n + 1) - s_samp(m + 1, n + 1))
+   s_hi = s_samp(m + 1, n + 2) + g*(s_samp(m + 2, n + 2) - s_samp(m + 1, n + 2))
+   enn = ((1.d0 - frac)*s_lo + frac*s_hi)**3
+!  below the grid (chi < 1e-3) the classical limit xi ~ chi (0.5% at 1e-3)
+   if(xi.lt.1.d-3) enn = enn*xi*1.d3
 
    return
 end subroutine qmemit
 !------------------------
-subroutine qedemmit
+subroutine stochastic
 !------------------------
    use sim_common
    use mpi_common
@@ -272,6 +301,7 @@ subroutine qedemmit
       iptss = itotal0*(lp - 1) + 1
       iptff = min(itotal0*lp,itotal)
       do i = iptss,iptff      ! particle loop
+         enn = 0.d0           ! no photon unless qmemit sets one this step
          dt1 = pqm*dt*0.5d0
          xe = re(1,i)
          ye = re(2,i)
@@ -323,21 +353,21 @@ subroutine qedemmit
          ff = bxt*bxt + byt*byt + bzt*bzt
          gg = bxt*wx0 + byt*wy0 + bzt*wz0
 
-         xi = alf2*ene0*sqrt(abs(ff - gg**2))*0.66667d0
-         if(xi.gt.0.001d0) then
-            kk = min(idnint(log(xi*1000.d0)*we0i + 1.5d0),200)
-            eneh = alf*totalrc(kk)
+         xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.d0/3.d0)
+!   chi < 1e-3 radiates too (classical limit in phemit/qmemit), as the
+!   deterministic pushers do with g = 1
+         if(xi.gt.1.d-12) then
 !   Calculates whether emission should occur or not
             call phemit
             if(emmits) then
-               call qmemit
-               enn = enn/6000.d0
-!   Update electron momentum due to recoil
+               call qmemit             ! enn = xi of the photon
+!   Recoil: the photon (energy enn*ene0, along the electron momentum)
+!   takes momentum enn*ene0 from |u| (momentum conservation)
                uu = dsqrt(vx0*vx0 + vy0*vy0 + vz0*vz0)
-               recoil = (uu - enn*ene0)/uu
-               vx = vx0*(1 - enn) !recoil
-               vy = vy0*(1 - enn) !recoil
-               vz = vz0*(1 - enn) !recoil
+               recoil = max(uu - enn*ene0, 0.d0)/uu
+               vx = vx0*recoil
+               vy = vy0*recoil
+               vz = vz0*recoil
             else
                eneh = alf
                vx = vx0
@@ -372,7 +402,7 @@ subroutine qedemmit
 !$omp end do
 
    return
-end subroutine qedemmit
+end subroutine stochastic
 !----------------------
 subroutine angdis
 !----------------------
@@ -471,18 +501,16 @@ end subroutine angdis
 !-----------------------------------------------------------------
 subroutine output_radiation_spectrum()
 !-----------------------------------------------------------------
-!  Photon spectra from the stored emission data (phtn).
+!  Photon spectra from the stored emission data (phtn) of the
+!  deterministic pushers. The Stochastic pusher writes each photon to
+!  photons/data.<rank> instead (output_photons); its spectrum is made by
+!  lib/python/plot_particles.py.
    use sim_common
    use r_common
-   use diagnostic_common, only: photon_his
    implicit none
 
-   if (trim(pusher) == 'stochastic') then
-      call photon_his
-   else
-      call radiation
-   end if
-   deallocate(phtn)
+   if (trim(pusher) /= 'stochastic') call radiation
+   if (allocated(phtn)) deallocate(phtn)
 
 end subroutine output_radiation_spectrum
 end module radiation_common

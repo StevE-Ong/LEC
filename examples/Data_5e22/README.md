@@ -51,26 +51,41 @@ is then
 
 ```bash
 seeds=$(ls -d examples/Data_5e22/seeds/st? | paste -sd+)
-python3 examples/plot_lec_run.py \
+python3 lib/python/plot_lec_run.py \
     "examples/Data_5e22/classical:Classical" \
     "examples/Data_5e22/qed:QED-assisted" \
     "$seeds:Stochastic (8 seeds)" \
     --spectra -o examples/Data_5e22/spectra_5e22.png \
-    --title 'Photon spectra at 5×10$^{22}$ W/cm$^2$ (100 MeV electron)'
+    --title 'Photon spectra at 5$\times$10$^{22}$ W/cm$^2$ (100 MeV electron)'
 ```
 
 ## What the figure shows
 
 `spectra_5e22.png`: the continuous spectra (`phtne###.dat`) as lines and the
-stochastic one (`dist_ph###.dat`) as a histogram, both normalised to unit sum
-because the two files carry different constants. The stochastic spectrum lies
-above both curves below ~7 MeV and cuts off near 9 MeV, while the continuous
-ones run past 20 MeV; classical and QED-assisted separate above ~7 MeV, with
-the QED-assisted spectrum lower.
+stochastic photons (`photons/data.*`, 1 MeV bins, averaged over the 8 seeds)
+as a histogram, all in absolute units: dN/dE in photons per MeV per
+electron. The dotted line is one photon in one bin of the 8 runs
+(1/8 photon/MeV), the lowest non-zero value the histogram can take.
+
+Why the stochastic histogram ends near 10 MeV: a single electron emits only
+about 130 photons in this pulse (QED-assisted: 133; stochastic: about 100,
+the trajectory differs, see below), and most are soft. Integrating the
+QED-assisted curve gives 3.4 photons above 5 MeV per electron, 0.41 above
+10 MeV, 0.06 above 15 MeV and 0.008 above 20 MeV. The curve falls below one
+photon per MeV at 5.9 MeV. With one run (`overview_5e22.png`, dotted line at
+1 photon/MeV) a photon above ~6 MeV is a matter of luck; with 8 runs about
+3 photons above 10 MeV are expected (3 seen above 9 MeV, highest 9.7 MeV).
+The tail is still there in the physics; resolving it to 20 MeV needs
+hundreds of seeds or a beam of many electrons (as in
+`docs/source/figures/photonnumber_beam.png`, where the stochastic histogram
+follows the QED-assisted curve to ~300 MeV and its sparse tail reaches ~450 MeV). Figures made before 2026-12-16
+showed the stochastic histogram a decade above the curves with a sharp cut
+at 9 MeV: that was the stale-photon bug (each photon counted again on every
+later step) and a normalisation per bin across different bin widths.
 
 `overview_5e22.png`: the same three runs as trajectory, electron energy and
-spectra (`plot_lec_run.py` without `--spectra`, one stochastic seed). It shows
-the expulsion described below.
+spectra (`plot_lec_run.py` without `--spectra`, one stochastic seed, same
+absolute units). It shows the expulsion described below.
 
 ## Caveat: the electron does not pass through the focus
 
@@ -80,12 +95,13 @@ cross the focus:
 
 | run        | final energy | max \|y\| | final x  |
 |------------|--------------|-----------|----------|
-| classical  | 90.9 MeV     | 96 µm     | +105 µm  |
-| qed        | 96.8 MeV     | 96 µm     | +104 µm  |
-| stochastic | 52–53 MeV    | 142 µm    | −16…−35 µm |
+| classical  | 85.7 MeV     | 98 µm     | +103 µm  |
+| qed        | 96.9 MeV     | 96 µm     | +105 µm  |
+| stochastic (8 seeds) | 48–60 MeV | 142–149 µm | −35…+19 µm |
 
-The classical and QED-assisted electrons are turned around (they end at
-positive x, travelling back the way they came); the stochastic ones are not.
+(Numbers from 2026-12-16, after the QED-table and τ₀ = 6.266×10⁻²⁴ s fixes.)
+The classical and QED-assisted electrons are turned around (they end well
+beyond the focus at positive x); the stochastic ones stop near the focus.
 So part of the difference between the models here is a difference in
 trajectory, not only in emission. At the 10²¹ baseline (a₀ ≈ 27) the electron
 stays on axis and the three models agree within a few MeV. For a comparison of

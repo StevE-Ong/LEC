@@ -13,6 +13,7 @@ This section describes the input parameters, output files, and examples. The inp
    job_number       = 1
    max_steps        = 10000000
    sample_per_proc  = 7
+   diagnostic_period = 0        # particles_<step>/ every n steps; 0 = max_steps/100
    div              = 64.d0
    div2             = 40.d0
 
@@ -133,6 +134,8 @@ Parameter reference
 
 **sample_per_proc** [*Integer*] Number of particles per MPI rank whose trajectories are written, evenly spaced over the rank's particles. Sample ``i`` of rank ``r`` goes to ``trajectory<i>/data.<r>``. Default 7, at least 1.
 
+**diagnostic_period** [*Integer*] Steps between the particle snapshots ``particles_<step>/data.<rank>``. A snapshot is also written at step 0 and at the last step. Default 0, meaning ``max_steps/100``.
+
 **max_steps** [*Integer*] Maximum number of time steps.
 
 **div, div2** [*Float*] Cells per Larmor radius and per laser wavelength; the grid size is the smaller of the two.
@@ -147,11 +150,11 @@ Parameter reference
 
 **spot_size** [*Float*] Laser waist radius (at :math:`1/e^2`) [meter].
 
-**beam_size** [*Float*] Electron waist radius (at :math:`1/e^2`) [meter]. Set to 0 for a single electron. If larger than 0, electron energy distributions in 1D and 2D are written.
+**beam_size** [*Float*] Electron waist radius (at :math:`1/e^2`) [meter]. Set to 0 for a single electron.
 
 **electron_number** [*Float*] Electron number in a bunch. Used for the radiation calculation. For a single electron, use 1.
 
-**energy_bin** [*Float*] Radiation spectrum bin size [eV].
+**energy_bin** [*Float*] Bin size of the radiation spectrum ``phtne###.dat`` [eV]; also the default bin of the Python photon histograms.
 
 **num_shots** [*Integer*] Number of shots.
 
@@ -168,7 +171,7 @@ Parameter reference
    * ``Lorentz`` Lorentz force
    * ``Sokolov`` Sokolov
    * ``Landau_Lifshitz`` Reduced Landau-Lifshitz
-   * ``Stochastic`` Stochastic QED emission
+   * ``Stochastic`` Stochastic QED emission (see :ref:`Models <stochastic>`). Needs ``TABLE/qed_sampling.dat``. The emission probability per step must stay below :math:`10^{-3}`; otherwise the code stops and asks for a larger ``div``.
 
 **enable_qed** [*Logical*] Use the QED-assisted model for Sokolov and reduced Landau-Lifshitz. ``enable_qed = true`` is mandatory for ``pusher = Stochastic``.
 
@@ -188,7 +191,7 @@ Parameter reference
 
 **load_particles** [*Logical*] Load the particle energy distribution from ``load_particle.dat`` in the run directory (see subroutine ``manual_load``).
 
-**calculate_radiation** [*Logical*] Calculate radiation. When ``true``, the emission spectrum, photon number distribution and radiation angular distribution are calculated. This part consumes most of the simulation time.
+**calculate_radiation** [*Logical*] Calculate the radiation spectrum ``phtne###.dat`` after the run (Lorentz, Sokolov and Landau_Lifshitz). The emission data of every step are stored, so this part takes most of the memory and much of the run time. The Stochastic pusher ignores it and writes its photons to ``photons/`` instead. The angular distribution (``phtnTe###.dat``, subroutine ``angdis``) is currently not computed.
 
 **output_pairs** [*Logical*] Calculate Bethe-Heitler pair production. The Z of the converter nucleus is set in ``module random_common`` (``src/modules.F90``).
 
@@ -278,13 +281,13 @@ For example, ``trajectory3/data.1``:
    The numbers **0**, **1**, **2**,...indicate the columns to extract the data by using **usecols=[0,1,2,...]** in :ref:`Python <python>`.
    For :ref:`gnuplot <gnu>`, the columns number becomes **($1)**, **($2)**, **($3)**,...
 
-The file ``phtne001.dat`` records the radiation output. For example:
+The file ``phtne001.dat`` records the radiation spectrum of the deterministic pushers (``calculate_radiation = true``). Column 1 is the number of photons in each ``energy_bin`` for the whole bunch (``electron_number`` electrons, so per electron for a single electron); with ``energy_bin = 1.d6`` it is :math:`dN_\gamma/dE` in photons/MeV. The energy integral of the spectrum equals the radiated energy written in ``LEC.log`` (to 0.1 %). For example:
 
-+-------------+---------------+-------------------------------------+
-|    0        |   1           |   2   				    |
-+=============+===============+=====================================+
-| energy [eV] | photon number | photon number :math:`\times` energy |
-+-------------+---------------+-------------------------------------+
++-------------+-----------------------------+-------------------------------------+
+|    0        |   1                         |   2                                 |
++=============+=============================+=====================================+
+| energy [eV] | photon number per bin       | photon number :math:`\times` energy |
++-------------+-----------------------------+-------------------------------------+
 
 .. code-block:: fortran
 
@@ -296,89 +299,93 @@ The file ``phtne001.dat`` records the radiation output. For example:
    91666.666666666657        63.363841302196569        11.199199843048401
    ...
 
-The file ``phtnTe001.dat`` records the radiation angular distribution. For example:
+The radiation angular distribution ``phtnTe001.dat`` (columns :math:`\theta_z`, :math:`\theta_y` [rad], radiated energy [a.u.]) is written by subroutine ``angdis``, which is currently not called.
 
-+------------------------+------------------------+-----------------------+
-|    0                   |   1                    |   2         	  |
-+========================+========================+=======================+
-| :math:`\theta_z` [rad] | :math:`\theta_y` [rad] | radiated energy [a.u] |
-+------------------------+------------------------+-----------------------+
+For an electron bunch, there are more than 7 trajectory outputs, depending on the number of MPI processes; each records one sample electron.
 
-.. code-block:: fortran
+Every run also writes particle snapshots, in the layout of postPIC's ``output_particles``: ``particles_<step>/data.<rank>`` holds all particles of MPI rank ``<rank>`` at step 0, every ``diagnostic_period`` steps (default ``max_steps/100``) and at the last step. The header gives the step and the time; the columns are:
 
-   -0.3139E+01    -0.3139E+01     0.0000E+00
-   -0.3132E+01    -0.3139E+01     0.0000E+00
-   -0.3126E+01    -0.3139E+01     0.0000E+00
-   -0.3120E+01    -0.3139E+01     0.0000E+00
+.. list-table::
+   :header-rows: 1
 
-For an electron bunch, there are more than 7 outputs, depending on the number of MPI processes. Each output record a sample electron information. On the other hand, file such as ``AveEne(jobno).dat``, ``dist_fn(kstep)(jobno).dat``, ``dist_fn2d(kstep)(jobno).dat`` will be output.
+   * - 0
+     - 1
+     - 2
+     - 3
+     - 4
+     - 5
+     - 6
+   * - x [m]
+     - y [m]
+     - z [m]
+     - :math:`p_x` [:math:`\gamma\beta`]
+     - :math:`p_y` [:math:`\gamma\beta`]
+     - :math:`p_z` [:math:`\gamma\beta`]
+     - weight [electrons]
 
-With the Stochastic pusher, the energy of every emitted photon is binned into the histogram ``dist_ph(jobno).dat`` (photon energy [eV], photon number) instead of the ``phtne(jobno).dat`` spectrum of the deterministic pushers. Photons are not tracked as particles; the old ``photons``/``produce_photons`` switch is obsolete and ignored.
+With the Stochastic pusher every emitted photon is written to ``photons/data.<rank>``, one row per emission, instead of the ``phtne###.dat`` spectrum of the deterministic pushers. Each row is one macro-photon carrying the weight of its electron, so a histogram in ``energy_bin`` bins has a lowest non-zero value of weight/``energy_bin``. Photons are not tracked after emission; the old ``photons``/``produce_photons`` switch is obsolete and ignored. The columns are:
 
-The file ``AveENE`` records:
+.. list-table::
+   :header-rows: 1
 
-+----------+-----------------------------+----------------------------------+---------------------------------+
-|    0     |   1                         |   2                              | 3                               |
-+==========+=============================+==================================+=================================+
-| time [s] | average kinetic energy [eV] |  average + :math:`\sigma_+` [eV] | average - :math:`\sigma_-` [eV] |
-+----------+-----------------------------+----------------------------------+---------------------------------+
+   * - 0
+     - 1, 2, 3
+     - 4
+     - 5, 6, 7
+     - 8
+     - 9
+   * - time [s]
+     - x, y, z [m]
+     - photon energy [eV]
+     - :math:`p_x, p_y, p_z` of the electron after the emission (the photon direction)
+     - :math:`\chi_e`
+     - weight [electrons]
 
-The meaning of :math:`\sigma_\pm` is slightly different from standard deviation. It is defined as:
-
-.. math::
-
-   \sigma_\pm = \frac{\sum |\gamma_i - \langle \gamma \rangle|_\pm}{N_\pm}
-
-where :math:`\sigma_+` is the energy deviation above the average while :math:`\sigma_-` is the energy deviation below the average. :math:`N_\pm` is the number of particles above and below the average energy. In most circumstances, :math:`\sigma_+=\sigma_-` and we can say that the particle energy has a normal distribution. In some cases, a deviation from normal distribution after the interaction may be observed.
-
-The file ``dist_fn`` records:
-
-+-------------+-----------------------+
-|    0        |   1                   |
-+=============+=======================+
-| energy [eV] | electron number [a.u] |
-+-------------+-----------------------+
-
-The file ``dist_fn2d`` records:
-
-+--------------------------+--------------------------+------------------------+
-|    0                     |   1                      |   2       	       |
-+==========================+==========================+========================+
-| :math:`p_y` [normalized] | :math:`p_z` [normalized] |  electron number [a.u] |
-+--------------------------+--------------------------+------------------------+
+The histograms are made in Python from these files (``lib/python/plot_particles.py``, see :ref:`Python <python>`): the weighted mean electron energy against time with the mean deviations above and below it, :math:`\sigma_\pm = \sum_\pm w_i |\gamma_i - \langle\gamma\rangle| / \sum_\pm w_i` (formerly ``AveEne(jobno).dat``), the electron energy distribution (formerly ``dist_fn``), the :math:`(p_y, p_z)` distribution (formerly ``dist_fn2d``) and, for the Stochastic pusher, the photon spectrum :math:`dN_\gamma/dE` (formerly ``dist_ph``).
 
 .. _python:
 
 Python
 ------
 
-The figures in these docs are made by Python scripts in ``examples/``:
+The Python tools are in ``lib/python/`` (the same place as in postPIC). They need the conda environment defined in ``LECenv/environment.yml`` (numpy, scipy, matplotlib, `SciencePlots <https://github.com/garrettj403/SciencePlots>`_, and Sphinx for the docs)::
 
+   conda env create -f LECenv/environment.yml
+   conda activate LECenv
+
+- ``lec_io.py``: readers for run directories (trajectories, particle snapshots, photons, ``input.dat``) and ``use_style()``.
+- ``plot_particles.py RUN_DIR``: mean energy against time, energy and :math:`(p_y,p_z)` histograms and, for the Stochastic pusher, the photon spectrum of one run.
 - ``plot_single_electron.py``: Lorentz vs Sokolov single electron (``trajectories.png``, ``energies.png``, ``photonnumber.png``, ``spectra.png``).
 - ``plot_beam.py``: the 600 MeV electron bunch (``energies_beam.png``, ``dist_function.png``, ``photonnumber_beam.png``, ``pair_beam.png``).
+- ``plot_load_beam.py``: a beam loaded from ``load_particle.dat`` (``load_beam.png``); takes the run directory as argument.
 - ``plot_qfactor.py``: :math:`q(\chi_e)` and the radiated power from ``examples/P_rad.dat`` (``qchi.png``).
 - ``plot_lec_run.py``: a quick trajectory/energy/spectrum overview of any run directories.
+- ``make_qed_sampling_table.py``: builds ``TABLE/qed_sampling.dat``, the emission rate and photon-energy table of the Stochastic pusher (scipy).
+- ``check_qed_tables.py``: compares ``TABLE/vac11.dat``, ``TABLE/qed_sampling.dat`` and the way LEC interpolates them with the exact rates (scipy).
+- ``check_stochastic.py``: energy bookkeeping of Stochastic runs and comparison with a QED-assisted run.
 
-Each script takes the run directories as options (defaults are the ``examples/Data_*`` decks) and ``-o`` for the output directory (default ``docs/source/figures``); see ``--help``. The data can be read as follows:
+The docs scripts take the run directories as options (defaults are the ``examples/Data_*`` decks) and ``-o`` for the output directory (default ``docs/source/figures``); see ``--help``. Run them from ``lib/python`` or put it on ``PYTHONPATH``. The data can be read with ``lec_io`` or directly:
 
 .. code-block:: python
 
-   #Time evolution of electron energy
+   import numpy as np
+   # trajectory: t, x, y, z, px, py, energy [eV], Xi
    T1,x1,y1,z1,px1,py1,E1,Xi1 = np.loadtxt("examples/Data_single_electron_lorentz/trajectory1/data.0",
                                            unpack=True)
-   T2,x2,y2,z2,px2,py2,E2,Xi2 = np.loadtxt("examples/Data_single_electron_sokolov/trajectory1/data.0",
-                                           unpack=True)
+   # all particles at the last snapshot of a beam run
+   import lec_io
+   steps = lec_io.particle_steps("examples/Data_beam_sokolov")
+   t, p = lec_io.load_particles("examples/Data_beam_sokolov", steps[-1])
 
-The scripts use ``figformat.py`` (``import figformat``). This function output/display figures with selected parameters. The figure width, **fig_width** is set to 3.4 inches, represents a single column width of a double column journal.
+All figures use the SciencePlots ``science`` and ``ieee`` styles:
 
 .. code-block:: python
 
-   import matplotlib as mpl
-   import figformat
-   fig_width,fig_height,params=figformat.figure_format(fig_width=3.4,fig_height=2)
-   mpl.rcParams.update(params)
+   import matplotlib.pyplot as plt
+   import scienceplots
+   plt.style.use(["science", "ieee"])
 
-The figure width can be override to any number by writing ``fig.set_size_inches(fig_width*2,fig_width/1.618)`` at each plot. The number ``1.618`` is the Golden ratio. Multiplying or dividing the **fig_width** by the Golden ratio for figure height ensure the nice appearance of a figure. Other parameters such as font size, plot line width, ticks width and etc. can be changed in the file ``figformat.py``.
+``lec_io.use_style()`` does this, adding ``no-latex`` when no LaTeX installation is found.
 
 .. _gnu:
 
@@ -400,7 +407,7 @@ Examples
 Single electron
 ---------------
 
-In this example, we plot several outputs of a single electron. The plotting code is ``examples/plot_single_electron.py``. We showed the output for Lorentz (without RR) and Sokolov (with RR) in classical regime.
+In this example, we plot several outputs of a single electron. The plotting code is ``lib/python/plot_single_electron.py``. We showed the output for Lorentz (without RR) and Sokolov (with RR) in classical regime.
 
 The electron trajectory
 
@@ -443,13 +450,26 @@ In this examples, we show the results of :math:`10^9` electrons colliding with t
    enable_qed       = false
    calculate_radiation = true
 
-The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``beam_sigma_x = 0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``pusher = Sokolov, enable_qed = false``), Sokolov (QED-assisted, ``pusher = Sokolov, enable_qed = true``), and Stochastic (``pusher = Stochastic, enable_qed = true``). For Stochastic, ``enable_qed = true`` is mandatory. The three decks are ``examples/Data_beam_sokolov``, ``examples/Data_beam_sokolov_qed`` and ``examples/Data_beam_stochastic_qed``, and the figures are made by ``examples/plot_beam.py``.
+With 1444 macro-electrons the run divides evenly over 1, 2, 4, 19, 38 ... ranks; other rank counts drop the remainder (``itotal = int(1444/nprocs)`` per rank), which changes the beam slightly. The longitudinal momentum spread is :math:`10\%` of its initial kinetic energy, i.e. ``beam_sigma_x = 0.1d0``. Other components are set to a very small value. The simulations were run for Sokolov (classical, ``pusher = Sokolov, enable_qed = false``), Sokolov (QED-assisted, ``pusher = Sokolov, enable_qed = true``), and Stochastic (``pusher = Stochastic, enable_qed = true``). For Stochastic, ``enable_qed = true`` is mandatory. The three decks are ``examples/Data_beam_sokolov``, ``examples/Data_beam_sokolov_qed`` and ``examples/Data_beam_stochastic_qed``, and the figures are made by ``lib/python/plot_beam.py``. Starting from a mean of 603 MeV, the bunch ends at 163 MeV (classical), 257 MeV (QED-assisted) and 252 MeV (Stochastic). The radiated energy of the Stochastic run agrees with the QED-assisted one to 1.6 %, and the energy of its photons with the energy its electrons lost to 0.05 % (``lib/python/check_stochastic.py``).
 
 .. figure:: /figures/energies_beam.png
 
 .. figure:: /figures/dist_function.png
 
 .. figure:: /figures/photonnumber_beam.png
+
+   Photon spectra of the bunch. The Stochastic photons are binned in 10 MeV bins
+   (``plot_beam.py --photon-bin``). A bar at the dotted level holds a single
+   macro-photon, so above about 300 MeV only the number of bars is meaningful,
+   not their height. The Stochastic tail lies above the QED-assisted curve
+   (electrons that have not emitted yet keep a higher :math:`\chi_e`) but far
+   below the classical one.
+
+More examples
+-------------
+
+- ``examples/Data_single_electron_stochastic_qed``: the 100 MeV electron at :math:`10^{22}~\mathrm{W cm^{-2}}` with the Stochastic pusher. Plot it with ``plot_particles.py``: the electron energy drops in discrete steps, one per emitted photon (a few tens of photons in a run).
+- ``examples/Data_5e22``: a 100 MeV electron at :math:`5\times10^{22}~\mathrm{W cm^{-2}}` with the classical, QED-assisted and Stochastic models, with its own ``README.md``. It shows why a single electron's Stochastic spectrum stops near 10 MeV (too few photons above that) and that at this intensity the electron is pushed out of the focus.
 
 Load particle from file
 -----------------------
@@ -461,9 +481,11 @@ The particle energy distribution can be loaded from the output of PIC simulation
 Models
 ======
 
-.. todo:: To do
+Details of the numerical implementation can be found in Ref. :cite:`mypop`. The radiation-reaction time is :math:`\tau_0 = 2r_e/3c = 6.266\times10^{-24}` s and the fine-structure constant :math:`\alpha = 1/137.036`.
 
-   Details numerical implementation can be found in Ref. :cite:`mypop`.
+.. admonition:: Note!
+
+   Results made before 2026-12-16 differ from the current code. The QED-assisted factor :math:`q(\chi_e)` was read from a table column up to 1.5 grid points away (up to 10 % too large at large :math:`\chi_e`), the Stochastic photon energies were sampled from an incompletely normalised table (mean photon energy up to 60 % too high at small :math:`\chi_e`, no emission below :math:`\chi_e = 10^{-3}`), every Stochastic photon was counted again on each later step in the old ``dist_ph`` spectrum, and :math:`\tau_0` was 6.2e-24 s. Regenerate older results before comparing them with new runs.
 
 Landau-Liftshitz
 ----------------
@@ -480,14 +502,26 @@ Sokolov
 
    \frac{ dp^{\mu}}{d\tau}=\frac{e}{mc}F^{\mu\nu}v_{\nu}-\frac{I_{QED}}{mc^2}p^{\mu}+\tau_{0}\frac{e^{2}}{(mc)^{2}}\frac{I_{QED}}{I_{E}}F^{\mu\nu}F_{\nu\alpha}p^{\alpha}
 
+QED-assisted model
+------------------
+
+With ``enable_qed = true`` the Sokolov and reduced Landau-Lifshitz pushers multiply the classical radiated power :math:`I_E` by :math:`q(\chi_e) = I_{QED}/I_E` (figure below). :math:`q` is read from ``TABLE/vac11.dat`` on 200 logarithmic points :math:`10^{-3} \le \chi_e \le 10^3` and interpolated linearly in :math:`\ln\chi_e`; below :math:`\chi_e = 10^{-3}`, :math:`q = 1`. The spectrum ``phtne###.dat`` uses the quantum spectral shape :math:`dW_{em}/d\xi` of the nearest :math:`\chi_e` column. The motion stays deterministic: every electron loses energy continuously.
+
+.. _stochastic:
+
 Stochastic
 ----------
 
+The Stochastic pusher follows Elkina et al., Phys. Rev. ST Accel. Beams 14, 054401 (2011), Sec. IV. Between emissions the electron moves under the Lorentz force only. In each time step :math:`\Delta t`:
 
+1. :math:`\chi_e` is computed from the local fields and momentum.
+2. A photon is emitted if a uniform random number :math:`r < W(\chi_e)\,\Delta t`, where :math:`W = \int_0^1 (dW_{em}/d\xi)\, d\xi` is the total emission rate.
+3. The energy fraction :math:`\xi = \hbar\omega/\gamma mc^2` of the photon is the root of :math:`\int_0^\xi (dW_{em}/d\xi')\, d\xi' = r' W` with a second random number :math:`r'`.
+4. The photon momentum :math:`\xi\gamma mc` is subtracted from the electron momentum along its direction (recoil), and the photon is written to ``photons/data.<rank>``.
 
-Quantum
--------
+:math:`W(\chi_e)` and the inverse of the cumulative distribution come from ``TABLE/qed_sampling.dat``, built by ``lib/python/make_qed_sampling_table.py`` from the cross-section below: :math:`W` on the same 200 :math:`\chi_e` points as ``vac11.dat``, and :math:`\xi^{1/3}` at 1024 values of the cumulative probability, spaced densely towards the hard-photon end. LEC interpolates :math:`W` linearly in :math:`(\ln\chi_e, \ln W)` and :math:`\xi^{1/3}` linearly in probability and :math:`\ln\chi_e`. Below :math:`\chi_e = 10^{-3}` it uses the classical scaling :math:`W \propto \chi_e`, :math:`\xi \propto \chi_e` from the first column. ``lib/python/check_qed_tables.py`` compares the tables and this interpolation with the exact rates: :math:`W`, the mean photon energy and :math:`q(\chi_e)` agree to better than :math:`10^{-3}` at every :math:`\chi_e`.
 
+Averaged over many electrons, the Stochastic and QED-assisted models lose the same energy. The Stochastic electrons straggle: some keep their energy for longer, reach a higher :math:`\chi_e`, and emit harder photons, so the Stochastic photon spectrum extends above the QED-assisted one (see the electron bunch example).
 
 
 Emission cross-section

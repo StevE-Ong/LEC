@@ -7,15 +7,13 @@ module io_common
    integer, parameter :: input_unit      = 8   ! input.dat
    integer, parameter :: log_file_unit   = 9   ! LEC.log run log (rank 0)
    integer, parameter :: phtne_unit      = 19  ! photon spectrum
-   integer, parameter :: avgene_unit     = 20  ! average energy
    integer, parameter :: angdist_unit    = 21  ! angular distribution
-   integer, parameter :: hist_unit       = 31  ! energy histogram
-   integer, parameter :: hist2d_unit     = 32  ! 2d momentum histogram
    integer, parameter :: loadfile_unit   = 33  ! load_particle.dat / Bethe-Heitler
    integer, parameter :: pair_unit       = 34  ! pairTT / dist_ph
    integer, parameter :: datadir_unit    = 41  ! USE_DATA_DIRECTORY file
    integer, parameter :: table_unit      = 96  ! TABLE/vac11.dat
    integer, dimension(:), allocatable :: trajectory_unit
+   integer :: photon_unit = -1   ! photons/data.<rank> (stochastic pusher)
 contains
 !-----------------------------------------------------------------
 subroutine set_default_parameters
@@ -28,6 +26,7 @@ subroutine set_default_parameters
    jobno   = 1
    ksmax   = 10000000
    sample_per_proc = 7
+   diagnostic_period = 0     ! particle snapshots; 0 = ksmax/100
    div     = 64.d0
    div2    = 40.d0
    sl      = 1.0d21          ! laser intensity        [W/cm2]
@@ -162,6 +161,8 @@ subroutine assign_parameter(keyword, value_str)
       read(value_str,*,iostat=ios) jobno
    case ('sample_per_proc')
       read(value_str,*,iostat=ios) sample_per_proc
+   case ('diagnostic_period')
+      read(value_str,*,iostat=ios) diagnostic_period
    case ('max_steps', 'ksmax')
       read(value_str,*,iostat=ios) ksmax
    case ('div')
@@ -221,10 +222,10 @@ subroutine assign_parameter(keyword, value_str)
    case ('output_pairs', 'outpairs')
       output_pairs = parse_logical(keyword, value_str)
    case ('produce_photons', 'photons')
-      ! Obsolete: the Stochastic pusher always bins the emitted photon
-      ! energies into dist_ph###.dat; photons are no longer tracked.
+      ! Obsolete: the Stochastic pusher always writes every emitted photon
+      ! to photons/data.<rank>; photons are not tracked after emission.
       if (myrank == 0) write(*,*) 'WARNING: produce_photons is obsolete and ignored; ', &
-         'the Stochastic pusher always writes the photon energy histogram'
+         'the Stochastic pusher always writes photons/data.<rank>'
    case ('load_particles', 'loadpar')
       load_particles = parse_logical(keyword, value_str)
    case ('load_seed', 'loadseed')
@@ -261,6 +262,13 @@ subroutine check_parameters
       end if
       call mpi_abort(mpi_comm_world, 1, ierr)
    end if
+   if (diagnostic_period < 0) then
+      if (myrank == 0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) 'diagnostic_period must be >= 0 (0 = max_steps/100)'
+      end if
+      call mpi_abort(mpi_comm_world, 1, ierr)
+   end if
 end subroutine check_parameters
 !-----------------------------------------------------------------
 subroutine echo_parameters
@@ -273,6 +281,7 @@ subroutine echo_parameters
    write(log_file_unit,100) 'job_number', jobno
    write(log_file_unit,100) 'max_steps', ksmax
    write(log_file_unit,100) 'sample_per_proc', sample_per_proc
+   write(log_file_unit,100) 'diagnostic_period', diagnostic_period
    write(log_file_unit,101) 'div', div
    write(log_file_unit,101) 'div2', div2
    write(log_file_unit,101) 'laser_intensity', sl
@@ -310,8 +319,9 @@ subroutine open_orbit_files
 !-----------------------------------------------------------------
 !  trajectory<i>/data.<rank> for the sampled particles i = 1..sample_per_proc,
 !  the same layout as postPIC. Each rank creates the directories (mkdir -p
-!  is safe when several ranks race).
-   use sim_common, only: sample_per_proc
+!  is safe when several ranks race). The Stochastic pusher also gets
+!  photons/data.<rank>, one row per emitted photon (output_photons).
+   use sim_common, only: sample_per_proc, pusher
    use mpi_common, only: myrank
    use out_common
    implicit none
@@ -323,6 +333,13 @@ subroutine open_orbit_files
       write(fo_name2,'(a,i0,a,i0)') trim(data_file) // 'trajectory', i, '/data.', myrank
       open(newunit=trajectory_unit(i), file=fo_name2, form='formatted', status='replace')
    end do
+   if (trim(pusher) == 'stochastic') then
+      call execute_command_line('mkdir -p "' // trim(data_file) // 'photons"')
+      write(fo_name2,'(a,i0)') trim(data_file) // 'photons/data.', myrank
+      open(newunit=photon_unit, file=fo_name2, form='formatted', status='replace')
+      write(photon_unit,'(a)') '# t[s] x[m] y[m] z[m] E_photon[eV] px py pz [gamma*beta]' // &
+         ' chi weight[electrons]'
+   end if
 end subroutine open_orbit_files
 !-----------------------------------------------------------------
 subroutine close_orbit_files
@@ -333,6 +350,10 @@ subroutine close_orbit_files
       close(trajectory_unit(i))
    end do
    deallocate(trajectory_unit)
+   if (photon_unit /= -1) then
+      close(photon_unit)
+      photon_unit = -1
+   end if
 end subroutine close_orbit_files
 !-----------------------------------------------------------------
 pure function to_lower(str) result(lower)

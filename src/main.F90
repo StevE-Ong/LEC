@@ -52,6 +52,7 @@ program main
       call end_init_timer()
 
       t = -wp*xinit
+      call particle_diagnostic(0)   ! initial particles_0/ snapshot
       kstep = 1
       do while(kstep.le.ksmax)
 
@@ -65,9 +66,11 @@ program main
 
          call start_io_timer()
          call output_trajectory  ! output sampled electron orbits
+         if (trim(pusher) == 'stochastic') call output_photons   ! photons/data.<rank>
          call end_io_timer(kstep)
 
-         if (calculate_radiation) call outphtn   ! store emission data for the spectra
+         ! store emission data for the spectra of the deterministic pushers
+         if (calculate_radiation .and. trim(pusher) /= 'stochastic') call outphtn
 
          call start_io_timer()
          call particle_diagnostic(kstep)

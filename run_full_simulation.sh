@@ -88,7 +88,7 @@ rm -rf "$TARGET_DIR/obj"
 #    python/matplotlib only skips the plot.
 if [ "$PLOT" -eq 1 ]; then
     echo -e "${YELLOW}Plotting...${NC}"
-    if plot_out=$(python3 "$SCRIPT_DIR/examples/plot_lec_run.py" "$TARGET_DIR" \
+    if plot_out=$(python3 "$SCRIPT_DIR/lib/python/plot_lec_run.py" "$TARGET_DIR" \
             -o "$TARGET_DIR/lec_run.png" 2>&1); then
         echo -e "${GREEN}✓${NC} Plot written ($TARGET_DIR/lec_run.png)"
     else

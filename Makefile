@@ -54,7 +54,7 @@ DEFINES := $(DEFINE)
 
 # --- GPU build (NVIDIA HPC SDK: mpifort wrapping nvfortran) ---
 # OpenMP target offload of the deterministic pushers (lorentz, Sokolov,
-# Landau_Lifshitz) and laser_field. The stochastic pusher (qedemmit) and all
+# Landau_Lifshitz) and laser_field. The stochastic pusher (stochastic) and all
 # diagnostics stay on the host. nvfortran offload needs compute capability
 # >= 7.0; override the list with e.g. make gpu-nvidia NVIDIA_CC=cc80.
 NVIDIA_FC      = mpifort

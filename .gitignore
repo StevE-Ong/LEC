@@ -46,6 +46,9 @@ docs/source/_templates/
 
 # Under development files
 .ipynb_checkpoints
+
+# Jupyter notebooks are not used: analysis lives in Python scripts
+*.ipynb
 TABLE/vac4.dat
 
 # Build directories
@@ -57,8 +60,11 @@ fort.*
 *.log
 compile.log
 
-# Local Python environment
-LECenv/
+# LECenv/ holds only the conda spec; never install packages into the repo
+LECenv/*
+!LECenv/environment.yml
+.venv/
+venv/
 
 # Python caches
 __pycache__/
@@ -69,6 +75,9 @@ examples/Data*/*.log
 
 # Trajectory outputs (any run directory; orbt*q*.dat is the old layout)
 **/trajectory*/data.*
+# Particle snapshots and Stochastic photons (any run directory)
+**/particles_*/data.*
+**/photons/data.*
 orbt*q*.dat
 
 
