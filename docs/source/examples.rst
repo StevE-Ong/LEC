@@ -25,8 +25,6 @@ All example decks use ``laser_pulse = wavepacket``, the plane wave with Gaussian
      - 100 MeV electron at :math:`5\times10^{22}~\mathrm{W cm^{-2}}`, three models, with its own ``README.md``
    * - ``Data_baseline_short``, ``Data_baseline_full``
      - regression tests (see :doc:`developers`)
-   * - ``P_rad.dat``
-     - :math:`q(\chi_e)` and radiated power, input of ``plot_qfactor.py``
 
 Single electron: Lorentz vs Sokolov
 -----------------------------------

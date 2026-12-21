@@ -200,12 +200,12 @@ the ratio of the quantum to the classical emitted power, computed from the emiss
 
 .. figure:: /figures/qchi.png
 
-   :math:`q(\chi_e)` and its limits for :math:`\chi_e \ll 1` (blue) and :math:`\chi_e \gg 1` (green):
+   :math:`q(\chi_e)` from ``TABLE/qed_table.dat`` (black) and its limits for :math:`\chi_e \ll 1` (blue) and :math:`\chi_e \gg 1` (green); right axis: the classical power :math:`P_C = \tfrac{2}{3}\alpha (mc^2)^2\chi_e^2/\hbar` (red dashed) and the quantum power :math:`P_Q = q P_C` (red solid). Made by ``lib/python/plot_qfactor.py``. The limits are:
 
 .. math::
 
    q(\chi_e\ll 1)\approx 1-\frac{55}{16}\sqrt{3}\,\chi_e + 48\chi_e^2,\qquad
-   q(\chi_e\gg 1)\approx\frac{48}{243}\Gamma\left(\tfrac{2}{3}\right)\chi_e^{-4/3}
+   q(\chi_e\gg 1)\approx\frac{48}{243}\Gamma\left(\tfrac{2}{3}\right)3^{2/3}\chi_e^{-4/3}
    \left[ 1 -\frac{81}{16\Gamma(2/3)}(3\chi_e)^{-2/3} \right].
 
 .. _stochastic:

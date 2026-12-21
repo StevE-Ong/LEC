@@ -24,8 +24,7 @@ LEC/
 │   ├── Data_5e22/  5e22 W/cm2 three-model comparison (README + figures)
 │   ├── Data_single_electron_{lorentz,sokolov,stochastic_qed}/  100 MeV electron, 1e22 W/cm2
 │   ├── Data_beam_{sokolov,sokolov_qed,stochastic_qed}/  600 MeV beam, 1e22 W/cm2
-│   ├── Data_beam_{sokolov_pairs,stochastic_qed_pairs}/  same beam with output_pairs (to do: pairs disabled)
-│   └── P_rad.dat        input of plot_qfactor.py
+│   └── Data_beam_{sokolov_pairs,stochastic_qed_pairs}/  same beam with output_pairs (to do: pairs disabled)
 ├── lib/python/     All Python, SciencePlots 'science'+'ieee' style
 │   ├── lec_io.py        readers (trajectory, particles_<step>/, photons/, input.dat),
 │   │                    histograms, use_style(), save()

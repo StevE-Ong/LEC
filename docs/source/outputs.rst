@@ -192,7 +192,7 @@ Figures of this documentation (defaults are the ``examples/`` decks and ``docs/s
 - ``plot_beam.py [--photon-bin MEV]``: the 600 MeV electron bunch (``energies_beam.png``, ``dist_function.png``, ``photonnumber_beam.png``, ``pair_beam.png`` if the pair runs exist).
 - ``plot_load_beam.py RUN_DIR [--final]``: energy distribution of a beam loaded from ``load_particle.dat`` against the file, at step 0 (``--final`` adds the last snapshot) (``load_beam.png``).
 - ``plot_setup.py``: the set-up schematic of the Overview (``setup.png``).
-- ``plot_qfactor.py``: :math:`q(\chi_e)` and the radiated power from ``examples/P_rad.dat`` (``qchi.png``).
+- ``plot_qfactor.py``: :math:`q(\chi_e)` from ``TABLE/qed_table.dat`` and the radiated power (``qchi.png``).
 - ``plot_spectrum_grid.py``: the photon-energy grid of the spectrum table in ``TABLE/qed_table.dat`` (``spectrum_grid.png``, see :ref:`spectrum-grid`).
 
 QED tables:
