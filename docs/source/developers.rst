@@ -53,7 +53,7 @@ Parallelisation
 Adding an input parameter
 -------------------------
 
-Update ``set_default_parameters``, ``assign_parameter`` and ``echo_parameters`` (``src/IO.F90``), the ``KEYMAP`` of ``etc/convert_namelist_input.py`` if it has a NAMELIST alias, ``Data/input.dat`` and :doc:`running`.
+Update ``set_default_parameters``, ``assign_parameter`` and ``echo_parameters`` (``src/IO.F90``), the ``KEYMAP`` of ``etc/convert_namelist_input.py`` if it has a NAMELIST name, ``Data/input.dat`` and :doc:`running`.
 
 QED tables
 ----------

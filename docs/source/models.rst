@@ -35,7 +35,7 @@ The constants are the radiation-reaction time :math:`\tau_0 = 2r_e/3c = 6.266\ti
 Laser fields
 ------------
 
-The electrons move along :math:`+z` and the laser along :math:`-z`, with its focus at the origin. The laser is not changed by the electrons. Three field models are selected with ``laser_pulse`` (``src/laser.F90``). All use the pulse length :math:`L` (``pulse_length``), the waist :math:`w_0` (``spot_size``), :math:`k = 2\pi/\lambda` and :math:`P = 0` (linear, :math:`E` along :math:`x`) or 1 (circular polarisation); the peak field is :math:`E_L` (``laser_intensity``).
+The electrons move along :math:`+z` and the laser along :math:`-z`, with its focus at the origin. The laser is not changed by the electrons. Three field models are selected with ``laser_pulse`` (``src/laser.F90``). All use the pulse length :math:`L` (``pulse_length``), the waist :math:`w_0` (``spot_size``), :math:`k = 2\pi/\lambda` and :math:`P = 0` for ``polarization = linear`` (:math:`E` along :math:`x`) or :math:`P = 1` for ``polarization = circular``; the peak field is :math:`E_L` (``laser_intensity``).
 
 ``laser_pulse = wavepacket``
    A plane wave with Gaussian temporal and transverse envelopes. It does not diffract and has no wavefront curvature, Gouy phase or longitudinal field:
@@ -45,7 +45,7 @@ The electrons move along :math:`+z` and the laser along :math:`-z`, with its foc
       E_x &= E_L\, g \sin\phi,\quad E_y = -P\,E_L\, g\cos\phi,\quad B_x = E_y,\quad B_y = -E_x,\\
       g &= \exp\left[-\frac{(ct+z)^2}{L^2} - \frac{x^2+y^2}{w_0^2}\right],\qquad \phi = k(ct + z).
 
-   It satisfies Maxwell's equations only to first order in :math:`1/(kw_0)`, and only near the focus: use it when the electrons cross the pulse well within a Rayleigh length. It is the model of earlier LEC versions (``pulse_shape = 0``).
+   It satisfies Maxwell's equations only to first order in :math:`1/(kw_0)`, and only near the focus: use it when the electrons cross the pulse well within a Rayleigh length. It is the model of earlier LEC versions.
 
 ``laser_pulse = gaussian_beam``
    A focused Gaussian beam, the lowest-order (TEM\ :sub:`00`) paraxial mode, with a Gaussian temporal envelope. With :math:`z' = -z` the distance from the focus along the propagation direction, the Rayleigh length :math:`z_R = k w_0^2/2`, the beam radius :math:`w(z') = w_0\sqrt{1 + z'^2/z_R^2}`, the wavefront curvature :math:`1/R(z') = z'/(z'^2 + z_R^2)` and :math:`r^2 = x^2 + y^2`,

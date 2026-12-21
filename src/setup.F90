@@ -62,13 +62,14 @@ subroutine initialize_simulation()
    write(log_file_unit,*) " "
    write(log_file_unit,*) "Parameters for pulse laser"
    write(log_file_unit,*) " "
-   if(ipl.eq.0) then
-      write(log_file_unit,*) "Laser polarization: linear"
-      polar = 0.0_dp
-   else
+   select case (trim(polarization))
+   case ('circular')
       write(log_file_unit,*) "Laser polarization: circular"
       polar = 1.0_dp
-   end if
+   case default   ! linear (check_parameters rejects anything else)
+      write(log_file_unit,*) "Laser polarization: linear"
+      polar = 0.0_dp
+   end select
    write(log_file_unit,*) " "
    select case (trim(laser_pulse))
    case ('wavepacket')

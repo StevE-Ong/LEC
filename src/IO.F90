@@ -48,7 +48,7 @@ subroutine set_default_parameters
    sigmaz  = 0.1_dp
    pusher  = 'sokolov'
    enable_qed = .true.
-   ipl     = 0               ! 0 linear, 1 circular
+   polarization = 'linear'   ! linear or circular
    laser_pulse = 'wavepacket' ! wavepacket, gaussian_beam or paraxial (5th order)
    calculate_radiation = .true.
    output_pairs = .false.
@@ -146,138 +146,142 @@ end subroutine parse_input_line
 !-----------------------------------------------------------------
 subroutine assign_parameter(keyword, value_str)
 !-----------------------------------------------------------------
-!  Keys are case-insensitive. The NAMELIST short names are accepted as
-!  aliases, and integer pusher_model / output_radiation values are
-!  translated.
+!  Keys and text values are case-insensitive. Only the key names below
+!  and the listed text values are accepted; anything else stops the run
+!  (old NAMELIST decks: convert with etc/convert_namelist_input.py).
    use sim_common
    use mpi_common
    use out_common
    use mpi
    implicit none
    character(len=*), intent(in) :: keyword, value_str
-   integer :: ios, ival
-   real(dp) :: bgval
+   character(len=32) :: word
+   integer :: ios
+
+   word = ' '
+   read(value_str,*,iostat=ios) word
+   word = to_lower(word)
 
    select case (to_lower(trim(keyword)))
-   case ('job_number', 'jobno')
+   case ('job_number')
       read(value_str,*,iostat=ios) jobno
    case ('sample_per_proc')
       read(value_str,*,iostat=ios) sample_per_proc
    case ('diagnostic_period')
       read(value_str,*,iostat=ios) diagnostic_period
-   case ('max_steps', 'ksmax')
+   case ('max_steps')
       read(value_str,*,iostat=ios) ksmax
    case ('div')
       read(value_str,*,iostat=ios) div
    case ('div2')
       read(value_str,*,iostat=ios) div2
-   case ('laser_intensity', 'sl')
+   case ('laser_intensity')
       read(value_str,*,iostat=ios) sl
-   case ('electron_energy', 'ev')
+   case ('electron_energy')
       read(value_str,*,iostat=ios) ev
-   case ('laser_wavelength', 'pw')
+   case ('laser_wavelength')
       read(value_str,*,iostat=ios) pw
-   case ('pulse_length', 'pp')
+   case ('pulse_length')
       read(value_str,*,iostat=ios) pp
-   case ('spot_size', 'sp')
+   case ('spot_size')
       read(value_str,*,iostat=ios) sp
    case ('load_particle_profile')
-      read(value_str,*,iostat=ios) load_particle_profile
-      load_particle_profile = to_lower(load_particle_profile)
+      select case (trim(word))
+      case ('single')       ; load_particle_profile = 'single'
+      case ('gaussian')     ; load_particle_profile = 'gaussian'
+      case ('uniform')      ; load_particle_profile = 'uniform'
+      case ('maxwellian')   ; load_particle_profile = 'maxwellian'
+      case ('distribution') ; load_particle_profile = 'distribution'
+      case default
+         call invalid_value(keyword, value_str, 'single, gaussian, uniform, maxwellian or distribution')
+      end select
    case ('particle_sample')
       read(value_str,*,iostat=ios) particle_sample
    case ('temperature')
       read(value_str,*,iostat=ios) temperature
-   case ('beam_size', 'alpha')
+   case ('beam_size')
       read(value_str,*,iostat=ios) alpha
-   case ('electron_number', 'enum')
+   case ('electron_number')
       read(value_str,*,iostat=ios) enum
-   case ('energy_bin', 'bin')
+   case ('energy_bin')
       read(value_str,*,iostat=ios) bin
-   case ('num_shots', 'shot')
+   case ('num_shots')
       read(value_str,*,iostat=ios) shot
-   case ('incident_angle', 'inc_ang')
+   case ('incident_angle')
       read(value_str,*,iostat=ios) inc_ang
-   case ('initial_position', 'xinit')
+   case ('initial_position')
       read(value_str,*,iostat=ios) xinit
-   case ('mass_ratio', 'rmass')
+   case ('mass_ratio')
       read(value_str,*,iostat=ios) rmass
-   ! beam_sigma_z is longitudinal (beam along +z). The NAMELIST aliases
-   ! refer to a frame with the beam along -x: sigmax is longitudinal,
-   ! sigmay / sigmaz are the spreads along x / y.
-   case ('beam_sigma_x', 'sigmay')
+   case ('beam_sigma_x')
       read(value_str,*,iostat=ios) sigmax
-   case ('beam_sigma_y', 'sigmaz')
+   case ('beam_sigma_y')
       read(value_str,*,iostat=ios) sigmay
-   case ('beam_sigma_z', 'sigmax')
+   case ('beam_sigma_z')
       read(value_str,*,iostat=ios) sigmaz
    case ('pusher')
-      read(value_str,*,iostat=ios) pusher
-      pusher = to_lower(pusher)
-   case ('pusher_model', 'iconr')
-      read(value_str,*,iostat=ios) ival
-      select case (ival)
-      case (0) ; pusher = 'lorentz'
-      case (1) ; pusher = 'sokolov'
-      case (2) ; pusher = 'landau_lifshitz'
-      case (3) ; pusher = 'stochastic'
-      case default ; pusher = 'invalid'
+      select case (trim(word))
+      case ('lorentz')         ; pusher = 'lorentz'
+      case ('sokolov')         ; pusher = 'sokolov'
+      case ('landau_lifshitz') ; pusher = 'landau_lifshitz'
+      case ('stochastic')      ; pusher = 'stochastic'
+      case default
+         call invalid_value(keyword, value_str, 'Lorentz, Sokolov, Landau_Lifshitz or Stochastic')
       end select
-   case ('enable_qed', 'qed')
+   case ('enable_qed')
       enable_qed = parse_logical(keyword, value_str)
-   case ('polarization', 'ipl')
-      read(value_str,*,iostat=ios) ipl
-   case ('laser_pulse', 'pulse_shape', 'shape')
-      ! wavepacket, gaussian_beam or paraxial. Older decks: key pulse_shape (or
-      ! NAMELIST shape) with the integers 0 (wavepacket) and 1 (paraxial)
-      read(value_str,*,iostat=ios) laser_pulse
-      laser_pulse = to_lower(laser_pulse)
-      select case (trim(laser_pulse))
-      case ('0') ; laser_pulse = 'wavepacket'
-      case ('1') ; laser_pulse = 'paraxial'
+   case ('polarization')
+      select case (trim(word))
+      case ('linear')   ; polarization = 'linear'
+      case ('circular') ; polarization = 'circular'
+      case default
+         call invalid_value(keyword, value_str, 'linear or circular')
       end select
-   case ('calculate_radiation', 'output_radiation', 'outrad')
+   case ('laser_pulse')
+      select case (trim(word))
+      case ('wavepacket')    ; laser_pulse = 'wavepacket'
+      case ('gaussian_beam') ; laser_pulse = 'gaussian_beam'
+      case ('paraxial')      ; laser_pulse = 'paraxial'
+      case default
+         call invalid_value(keyword, value_str, 'wavepacket, gaussian_beam or paraxial')
+      end select
+   case ('calculate_radiation')
       calculate_radiation = parse_logical(keyword, value_str)
-   case ('output_pairs', 'outpairs')
+   case ('output_pairs')
       ! (to do) pair production is disabled in this version: the value is
       ! checked but output_pairs stays false.
       output_pairs = parse_logical(keyword, value_str)
       if (output_pairs .and. myrank == 0) write(*,*) 'WARNING: output_pairs: ', &
          'pair production is disabled in this version (to do); ignored'
       output_pairs = .false.
-   case ('produce_photons', 'photons')
-      ! Obsolete: the Stochastic pusher always writes every emitted photon
-      ! to photons/data.<node>; photons are not tracked after emission.
-      if (myrank == 0) write(*,*) 'WARNING: produce_photons is obsolete and ignored; ', &
-         'the Stochastic pusher always writes photons/data.<node>'
-   case ('load_particles', 'loadpar')
-      ! Obsolete: true selects the distribution profile, false is ignored.
-      if (parse_logical(keyword, value_str)) then
-         load_particle_profile = 'distribution'
-         if (myrank == 0) write(*,*) 'WARNING: load_particles is obsolete; ', &
-            'use load_particle_profile = distribution'
-      else
-         if (myrank == 0) write(*,*) 'WARNING: load_particles is obsolete and ignored'
-      end if
-   case ('load_seed', 'loadseed')
+   case ('load_seed')
       read(value_str,*,iostat=ios) loadseed
-   case ('qed_seed', 'qedseed')
+   case ('qed_seed')
       read(value_str,*,iostat=ios) qedseed
-   case ('background_field', 'background')
-      ! Not supported: 0 is ignored with a warning, any other value stops
-      ! the run rather than silently dropping the field.
-      read(value_str,*,iostat=ios) bgval
-      if (ios == 0 .and. bgval == 0.0_dp) then
-         if (myrank == 0) write(*,*) 'WARNING: background_field is obsolete and ignored'
-      else
-         if (myrank == 0) write(*,*) '*** ERROR *** background_field has been removed; ', &
-            'delete it from the input deck'
-         call mpi_abort(mpi_comm_world, 1, ierr)
-      end if
    case default
-      if (myrank == 0) write(*,*) 'WARNING: unknown parameter: ', trim(keyword)
+      if (myrank == 0) then
+         write(*,*) '*** ERROR ***'
+         write(*,*) 'Unknown parameter "', trim(keyword), '" in input.dat.'
+         write(*,*) 'See docs/source/running.rst for the parameter names.'
+      end if
+      call mpi_abort(mpi_comm_world, 1, ierr)
    end select
 end subroutine assign_parameter
+!-----------------------------------------------------------------
+subroutine invalid_value(keyword, value_str, allowed)
+!-----------------------------------------------------------------
+!  Stops the run on a text value that is not one of the allowed names.
+   use mpi_common, only: myrank, ierr
+   use mpi
+   implicit none
+   character(len=*), intent(in) :: keyword, value_str, allowed
+   if (myrank == 0) then
+      write(*,*) '*** ERROR ***'
+      write(*,*) 'Invalid value "', trim(value_str), '" for ', trim(keyword), &
+         '. Use ', allowed, '.'
+   end if
+   call mpi_abort(mpi_comm_world, 1, ierr)
+end subroutine invalid_value
 !-----------------------------------------------------------------
 subroutine check_parameters
 !-----------------------------------------------------------------
@@ -285,25 +289,6 @@ subroutine check_parameters
    use mpi_common
    use mpi
    implicit none
-   select case (trim(laser_pulse))
-   case ('wavepacket', 'gaussian_beam', 'paraxial')
-   case default
-      if (myrank == 0) then
-         write(*,*) '*** ERROR ***'
-         write(*,*) 'Unknown laser_pulse "', trim(laser_pulse), '". Use wavepacket, gaussian_beam or paraxial'
-      end if
-      call mpi_abort(mpi_comm_world, 1, ierr)
-   end select
-   select case (trim(pusher))
-   case ('lorentz', 'sokolov', 'landau_lifshitz', 'stochastic')
-   case default
-      if (myrank == 0) then
-         write(*,*) '*** ERROR ***'
-         write(*,*) 'Unknown pusher "', trim(pusher), '". Use one of:'
-         write(*,*) '  Lorentz, Sokolov, Landau_Lifshitz, Stochastic'
-      end if
-      call mpi_abort(mpi_comm_world, 1, ierr)
-   end select
    if (sample_per_proc < 1) then
       if (myrank == 0) then
          write(*,*) '*** ERROR ***'
@@ -318,16 +303,6 @@ subroutine check_parameters
       end if
       call mpi_abort(mpi_comm_world, 1, ierr)
    end if
-   select case (trim(load_particle_profile))
-   case ('single', 'gaussian', 'uniform', 'maxwellian', 'distribution')
-   case default
-      if (myrank == 0) then
-         write(*,*) '*** ERROR ***'
-         write(*,*) 'Unknown load_particle_profile "', trim(load_particle_profile), '". Use one of:'
-         write(*,*) '  single, gaussian, uniform, maxwellian, distribution'
-      end if
-      call mpi_abort(mpi_comm_world, 1, ierr)
-   end select
    if (trim(load_particle_profile) /= 'single' .and. particle_sample < nprocs) then
       if (myrank == 0) then
          write(*,*) '*** ERROR ***'
@@ -382,7 +357,7 @@ subroutine echo_parameters
    write(log_file_unit,101) 'beam_sigma_z', sigmaz
    write(log_file_unit,103) 'pusher', trim(pusher)
    write(log_file_unit,102) 'enable_qed', enable_qed
-   write(log_file_unit,100) 'polarization', ipl
+   write(log_file_unit,103) 'polarization', trim(polarization)
    write(log_file_unit,103) 'laser_pulse', trim(laser_pulse)
    write(log_file_unit,102) 'calculate_radiation', calculate_radiation
    write(log_file_unit,102) 'output_pairs', output_pairs
@@ -508,7 +483,7 @@ function parse_logical(keyword, value_str) result(flag)
       if (myrank == 0) then
          write(*,*) '*** ERROR ***'
          write(*,*) 'Invalid value "', trim(value_str), '" for ', trim(keyword), &
-            '. Use true or false (0/1 is no longer accepted).'
+            '. Use true or false.'
       end if
       call mpi_abort(mpi_comm_world, 1, ierr)
       flag = .false.

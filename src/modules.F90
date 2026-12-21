@@ -51,7 +51,7 @@ module sim_common
    ! NOTE: kk is deliberately module-global: the pushers (Sokolov,
    ! Landau_Lifshitz, stochastic) set it as the QED-table index consumed by
    ! phemit/qmemit. Loop counters are procedure-local.
-   integer :: ksmax,ksout,kk,kstep,ipl,seed&
+   integer :: ksmax,ksout,kk,kstep,seed&
    &,itotal,ksoutp,skl,polar&
    &,species,shot&
    &,loadseed,qedseed,photon
@@ -62,6 +62,8 @@ module sim_common
    character(len=32) :: pusher
    ! laser_pulse: laser field model, 'wavepacket', 'gaussian_beam' or 'paraxial' (lowercase)
    character(len=32) :: laser_pulse
+   ! polarization: laser polarisation, 'linear' (E along x) or 'circular' (lowercase)
+   character(len=32) :: polarization
    ! load_particle_profile: 'single', 'gaussian', 'uniform', 'maxwellian' or
    ! 'distribution' (lowercase); selects the loader in initialize_beam
    character(len=32) :: load_particle_profile

@@ -31,7 +31,7 @@ beam_sigma_z     = 0.1d0
 # --- Physical processes ---
 pusher           = Sokolov    # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
 enable_qed       = false
-polarization     = 0          # 0 linear, 1 circular
+polarization     = linear     # linear or circular
 laser_pulse      = wavepacket  # wavepacket, gaussian_beam, paraxial (5th order)
 calculate_radiation = true
 output_pairs     = false

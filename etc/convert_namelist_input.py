@@ -35,7 +35,7 @@ KEYMAP = [
     ("sigmaz",     "beam_sigma_y",     "Configuration", ""),
     ("iconR",      "pusher",           "Physical processes", "Lorentz, Sokolov, Landau_Lifshitz, Stochastic"),
     ("QED",        "enable_qed",       "Physical processes", ""),
-    ("ipl",        "polarization",     "Physical processes", "0 linear, 1 circular"),
+    ("ipl",        "polarization",     "Physical processes", "linear or circular"),
     ("shape",      "laser_pulse",      "Physical processes", "wavepacket, gaussian_beam, paraxial (5th order)"),
     ("OutRad",     "calculate_radiation", "Physical processes", ""),
     ("OutPairs",   "output_pairs",     "Physical processes", ""),
@@ -47,6 +47,7 @@ OLD = {old.lower(): (old, new, sec, com) for old, new, sec, com in KEYMAP}
 # old integer codes -> new values
 PUSHERS = {"0": "Lorentz", "1": "Sokolov", "2": "Landau_Lifshitz", "3": "Stochastic"}
 SHAPES = {"0": "wavepacket", "1": "paraxial"}
+POLARIZATIONS = {"0": "linear", "1": "circular"}
 # NAMELIST 0/1 flags that are logicals (true/false) in key = value decks
 LOGICALS = {"QED", "OutRad", "OutPairs"}
 # NAMELIST keys without a counterpart: dropped, with a note on stderr
@@ -65,6 +66,10 @@ def translate(old, val):
         if val.strip() not in SHAPES:
             raise SystemExit(f"error: unknown shape value {val!r}")
         return SHAPES[val.strip()]
+    if old == "ipl":
+        if val.strip() not in POLARIZATIONS:
+            raise SystemExit(f"error: unknown ipl value {val!r}")
+        return POLARIZATIONS[val.strip()]
     if old in LOGICALS:
         return "false" if val.strip() == "0" else "true"
     return val

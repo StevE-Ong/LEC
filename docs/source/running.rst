@@ -5,7 +5,7 @@ Input parameters
 
 This section describes the input parameters, output files, and examples. The input parameters are read from the file ``input.dat`` in the run directory (the default template is ``Data/input.dat``).
 
-``input.dat`` is a plain text file with one ``key = value`` per line. Lines starting with ``#`` and trailing ``# comments`` are ignored. Keys and text values are case-insensitive. Every key is optional: missing keys take the default value listed below. Fortran number literals such as ``1.0d21`` are accepted; logical values are ``true``/``false``. Unknown keys produce a warning at start-up.
+``input.dat`` is a plain text file with one ``key = value`` per line. Lines starting with ``#`` and trailing ``# comments`` are ignored. Keys and text values are case-insensitive. Every key is optional: missing keys take the default value listed below. Fortran number literals such as ``1.0d21`` are accepted; logical values are ``true``/``false``. Only the keys below are accepted: an unknown key, or a text value that is not one of those listed, stops the run with an error.
 
 .. code-block:: bash
 
@@ -44,7 +44,7 @@ This section describes the input parameters, output files, and examples. The inp
    # --- Physical processes ---
    pusher           = Sokolov    # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
    enable_qed       = true
-   polarization     = 0
+   polarization     = linear
    laser_pulse      = wavepacket
    calculate_radiation = true
    output_pairs     = false
@@ -64,7 +64,7 @@ Decks in the Fortran NAMELIST format (six groups ``&PARAM1`` ... ``&PARAM6``) ar
 
    etc/convert_namelist_input.py namelist_input.dat input.dat
 
-The NAMELIST short names are accepted as aliases (e.g. ``ksmax = 1000``), so partially converted decks work too. ``iconR``/``pusher_model`` accept integer codes (0 Lorentz, 1 Sokolov, 2 Landau_Lifshitz, 3 Stochastic). ``pulse_shape`` (renamed ``laser_pulse``) and ``shape`` accept 0 (wavepacket, the old 0th-order Gaussian beam) and 1 (paraxial). The logical flags (``enable_qed``, ``calculate_radiation``, ``output_pairs``) take ``true`` or ``false`` only; 0/1 values abort with an error (``etc/convert_namelist_input.py`` translates them). The old ``load_particles`` key is obsolete: ``true`` selects ``load_particle_profile = distribution`` and ``false`` is ignored, both with a warning. The converter sets ``load_particle_profile`` from the old deck: ``distribution`` if ``loadpar = 1``, otherwise ``gaussian`` if ``alpha > 0`` and ``single`` if not. The old bunch was a grid of 1444 particles with Gaussian weights; the ``gaussian`` profile samples equally weighted particles from a Gaussian of rms ``beam_size`` in x, y and z instead, so set ``particle_sample`` and check ``beam_size``. The NAMELIST momentum spreads refer to the frame of the laser, so ``sigmax`` (longitudinal) maps to ``beam_sigma_z``, ``sigmay`` to ``beam_sigma_x`` and ``sigmaz`` to ``beam_sigma_y``; the converter and the aliases do this. A static background field is not supported: ``background_field = 0`` is ignored with a warning, any other value stops the run (and the converter).
+The code reads only the keys and values of this page: the NAMELIST short names (``ksmax``, ``iconR``, ``ipl``, ...), the integer codes of the old switches and the old keys ``pusher_model``, ``pulse_shape``, ``load_particles``, ``produce_photons`` and ``background_field`` stop the run as unknown parameters or invalid values. The converter writes the new names and values: it maps the table below, turns the integer codes into names (``iconR``: 0 Lorentz, 1 Sokolov, 2 Landau_Lifshitz, 3 Stochastic; ``shape``: 0 wavepacket, 1 paraxial; ``ipl``: 0 linear, 1 circular) and the 0/1 flags into ``true``/``false``, and drops ``photons``. It sets ``load_particle_profile`` from the old deck: ``distribution`` if ``loadpar = 1``, otherwise ``gaussian`` if ``alpha > 0`` and ``single`` if not. The old bunch was a grid of 1444 particles with Gaussian weights; the ``gaussian`` profile samples equally weighted particles from a Gaussian of rms ``beam_size`` in x, y and z instead, so set ``particle_sample`` and check ``beam_size``. The NAMELIST momentum spreads refer to the frame of the laser, so ``sigmax`` (longitudinal) maps to ``beam_sigma_z``, ``sigmay`` to ``beam_sigma_x`` and ``sigmaz`` to ``beam_sigma_y``. A static background field is not supported: the converter drops ``background = 0`` and stops on any other value.
 
 +----------------+-----------+-------------------------+------------+
 | Old name       | Old group | New key                 | Default    |
@@ -111,7 +111,7 @@ The NAMELIST short names are accepted as aliases (e.g. ``ksmax = 1000``), so par
 +----------------+-----------+-------------------------+------------+
 | ``QED``        | PARAM5    | ``enable_qed``          | true       |
 +----------------+-----------+-------------------------+------------+
-| ``ipl``        | PARAM5    | ``polarization``        | 0          |
+| ``ipl``        | PARAM5    | ``polarization``        | linear     |
 +----------------+-----------+-------------------------+------------+
 | ``shape``      | PARAM5    | ``laser_pulse``         | wavepacket |
 +----------------+-----------+-------------------------+------------+
@@ -155,18 +155,16 @@ Laser
 
 **spot_size** [*Float*] Laser waist radius :math:`w_0` (intensity at :math:`1/e^2`) [m].
 
-**polarization** [*Integer*] Laser polarisation.
+**polarization** [*String*] Laser polarisation. Default ``linear``.
 
-   * ``0`` linear polarisation (LP), electric field along :math:`x`
-   * ``1`` circular polarisation (CP)
+   * ``linear``: linear polarisation (LP), electric field along :math:`x`
+   * ``circular``: circular polarisation (CP)
 
 **laser_pulse** [*String*] Laser field model (``src/laser.F90``, see :ref:`laser fields <laser>`). Default ``wavepacket``.
 
    * ``wavepacket``: plane wave with Gaussian temporal and transverse envelopes (no diffraction, Gouy phase or longitudinal fields)
    * ``gaussian_beam``: focused Gaussian beam (paraxial TEM\ :sub:`00`): Rayleigh length, beam spreading, wavefront curvature, Gouy phase and first-order longitudinal fields
    * ``paraxial``: 5th-order fields beyond the paraxial approximation (Salamin and Keitel, Phys. Rev. Lett. **88**, 095005 (2002)), sech temporal envelope, linear polarisation only
-
-   Older decks are accepted: the key ``pulse_shape`` (and the NAMELIST ``shape``) is read as ``laser_pulse``, and its integers ``0`` and ``1`` mean ``wavepacket`` and ``paraxial``. Any other value stops the run with an error.
 
 .. admonition:: Note!
 
