@@ -42,8 +42,10 @@ The electrons move along :math:`+z` and the laser along :math:`-z`, with its foc
 
    .. math::
 
-      E_x &= E_L\, g \sin\phi,\quad E_y = -P\,E_L\, g\cos\phi,\quad B_x = E_y/c,\quad B_y = -E_x/c,\\
-      g &= \exp\left[-2\ln 2\,\frac{(t+z/c)^2}{\tau^2} - \frac{x^2+y^2}{w_0^2}\right],\qquad \phi = k(ct + z).
+      E_x &= E_L\, g \sin\phi,\qquad E_y = -P\,E_L\, g\cos\phi,\\
+      B_x &= E_y/c,\qquad B_y = -E_x/c,\\
+      g &= \exp\left[-2\ln 2\,\frac{(t+z/c)^2}{\tau^2} - \frac{x^2+y^2}{w_0^2}\right],\\
+      \phi &= k(ct + z).
 
    It satisfies Maxwell's equations only to first order in :math:`1/(kw_0)`, and only near the focus: use it when the electrons cross the pulse well within a Rayleigh length. It is the model of earlier LEC versions.
 
@@ -59,7 +61,8 @@ The electrons move along :math:`+z` and the laser along :math:`-z`, with its foc
 
    .. math::
 
-      S_n &= \left(\frac{w_0}{w}\right)^n \sin(\psi + n\psi_G),\qquad C_n = \left(\frac{w_0}{w}\right)^n \cos(\psi + n\psi_G),\\
+      S_n &= \left(\frac{w_0}{w}\right)^n \sin(\psi + n\psi_G),\\
+      C_n &= \left(\frac{w_0}{w}\right)^n \cos(\psi + n\psi_G),\\
       E &= E_L\,\frac{w_0}{w}\, \exp\left(-\frac{r^2}{w^2}\right) \exp\left(-2\ln 2\,\frac{\eta^2}{c^2\tau^2}\right).
 
    The phase is :math:`\psi = \psi_0 + \psi_P - \psi_R + \psi_G`. It is made of the plane-wave phase :math:`\psi_P = k\eta`, the curvature term :math:`\psi_R = k r^2/(2R)`, the Gouy phase :math:`\psi_G = \arctan\zeta` and the constant :math:`\psi_0 = 0`. :math:`E_{z'}` and :math:`B_{y'}` are the components along the propagation direction :math:`z'` and along :math:`y` in Salamin's frame. In the lab frame :math:`E_z = -E_{z'}` and :math:`B_y = -B_{y'}`, so that :math:`cB_y = -E_x` as in the wave packet. For linear polarisation (:math:`P = 0`) these are the :math:`\epsilon^0` and :math:`\epsilon^1` terms of the 5th-order fields below. The :math:`P` terms add the second, :math:`y`-polarised component for circular polarisation. The longitudinal fields :math:`E_{z'}` and :math:`B_z` follow from :math:`\nabla\cdot\mathbf{E} = \nabla\cdot\mathbf{B} = 0`.
@@ -163,7 +166,7 @@ All pushers start with a Boris step of the Lorentz force,
 
    \chi_e = \frac{\gamma}{E_s}\sqrt{\left(\mathbf{E} + \mathbf{v}\times\mathbf{B}\right)^2 - \left(\boldsymbol{\beta}\cdot\mathbf{E}\right)^2}
 
-and the classically radiated power :math:`I_E \propto \tau_0\gamma^2[f_L^2 - (\mathbf{f}_L\cdot\mathbf{w})^2]`. :math:`\chi_e` is the electron's field strength in its rest frame in units of :math:`E_s`; quantum effects matter from :math:`\chi_e \sim 0.1`.
+and the classically radiated power :math:`I_E \propto \tau_0\gamma^2[f_L^2 - (\mathbf{f}_L\cdot\mathbf{w})^2]`.
 
 Lorentz
 ^^^^^^^
@@ -177,8 +180,10 @@ The Landau-Lifshitz force without the field-derivative term, which is small for 
 
 .. math::
 
-   \mathbf{F}_{RR} = q(\chi_e)\left\{ \frac{2e^4}{3m^2c^4}\left[\left(\mathbf{E} + \frac{\mathbf{v}}{c}\times\mathbf{B}\right)\times\mathbf{B} + \frac{1}{c}\left(\mathbf{v}\cdot\mathbf{E}\right)\mathbf{E}\right]
-   - \frac{2e^4\gamma^2}{3m^2c^5}\left[\left(\mathbf{E} + \frac{\mathbf{v}}{c}\times\mathbf{B}\right)^2 - \frac{(\mathbf{v}\cdot\mathbf{E})^2}{c^2}\right]\mathbf{v}\right\}
+   \mathbf{F}_{RR} = q(\chi_e)\bigg\{&\frac{2e^4}{3m^2c^4}\bigg[\Big(\mathbf{E} + \frac{\mathbf{v}}{c}\times\mathbf{B}\Big)\times\mathbf{B}
+      + \frac{1}{c}(\mathbf{v}\cdot\mathbf{E})\,\mathbf{E}\bigg]\\
+   &- \frac{2e^4\gamma^2}{3m^2c^5}\bigg[\Big(\mathbf{E} + \frac{\mathbf{v}}{c}\times\mathbf{B}\Big)^2
+      - \frac{(\mathbf{v}\cdot\mathbf{E})^2}{c^2}\bigg]\mathbf{v}\bigg\}
 
 is added to the Lorentz force; the second term is the radiated power and dominates for :math:`\gamma \gg 1`. :math:`q = 1` for the classical model.
 
@@ -189,9 +194,9 @@ Sokolov's equations of motion add to the velocity a deviation :math:`\delta\math
 
 .. math::
 
-   \delta\mathbf{w} = \frac{\tau q(\chi_e)\left[\mathbf{f}_L - \mathbf{w}(\mathbf{f}_L\cdot\mathbf{w})\right]}{1 + \tau q(\chi_e)\,\mathbf{f}_L\cdot\mathbf{w}},\qquad
-   \frac{d\mathbf{x}}{dt} = \mathbf{w} + \delta\mathbf{w},\qquad
-   \frac{d\mathbf{u}}{dt} = -\left[\mathbf{E} + (\mathbf{w} + \delta\mathbf{w})\times\mathbf{B}\right] - \gamma^2(\mathbf{f}_L\cdot\delta\mathbf{w})\,\mathbf{w}.
+   \delta\mathbf{w} &= \frac{\tau q(\chi_e)\left[\mathbf{f}_L - \mathbf{w}(\mathbf{f}_L\cdot\mathbf{w})\right]}{1 + \tau q(\chi_e)\,\mathbf{f}_L\cdot\mathbf{w}},\\
+   \frac{d\mathbf{x}}{dt} &= \mathbf{w} + \delta\mathbf{w},\\
+   \frac{d\mathbf{u}}{dt} &= -\left[\mathbf{E} + (\mathbf{w} + \delta\mathbf{w})\times\mathbf{B}\right] - \gamma^2(\mathbf{f}_L\cdot\delta\mathbf{w})\,\mathbf{w}.
 
 The last term is the radiated power :math:`I_{QED} = q(\chi_e) I_E`. :math:`q = 1` for the classical model.
 
@@ -214,8 +219,8 @@ the ratio of the quantum to the classical emitted power, computed from the emiss
 
 .. math::
 
-   q(\chi_e\ll 1)\approx 1-\frac{55}{16}\sqrt{3}\,\chi_e + 48\chi_e^2,\qquad
-   q(\chi_e\gg 1)\approx\frac{48}{243}\Gamma\left(\tfrac{2}{3}\right)3^{2/3}\chi_e^{-4/3}
+   q(\chi_e\ll 1) &\approx 1-\frac{55}{16}\sqrt{3}\,\chi_e + 48\chi_e^2,\\
+   q(\chi_e\gg 1) &\approx\frac{48}{243}\Gamma\left(\tfrac{2}{3}\right)3^{2/3}\chi_e^{-4/3}
    \left[ 1 -\frac{81}{16\Gamma(2/3)}(3\chi_e)^{-2/3} \right].
 
 .. _stochastic:
@@ -243,15 +248,16 @@ The rate of emission of a photon with energy fraction :math:`\xi` by an electron
 
 .. math::
 
-   \frac{dW_{em}}{d\xi}=\frac{\alpha mc^{2}}{\sqrt{3}\pi\hbar\gamma}\left[\left(1-\xi+\frac{1}{1-\xi} \right)K_{2/3}(\delta)
-   -\int_{\delta}^{\infty}K_{1/3}(s)ds  \right],\qquad
-   \xi=\frac{\hbar\omega}{\gamma mc^{2}},\quad \delta=\frac{2\xi}{3(1-\xi)\chi_e},
+   \frac{dW_{em}}{d\xi} &= \frac{\alpha mc^{2}}{\sqrt{3}\pi\hbar\gamma}\left[\left(1-\xi+\frac{1}{1-\xi} \right)K_{2/3}(\delta)
+   -\int_{\delta}^{\infty}K_{1/3}(s)\,ds \right],\\
+   \xi &= \frac{\hbar\omega}{\gamma mc^{2}},\qquad \delta=\frac{2\xi}{3(1-\xi)\chi_e},
 
 with the modified Bessel functions :math:`K_\nu`. For :math:`\chi_e \ll 1`, :math:`\delta \to 2\xi/3\chi_e` and the emitted power :math:`\gamma mc^2\xi\,dW_{em}` becomes the classical synchrotron spectrum
 
 .. math::
 
-   dP = \frac{e^{2}\omega_{c}}{\sqrt{3}\pi c\gamma^{2}}\frac{\omega}{\omega_{c}}\left[2K_{2/3}(\delta)-\int_{\delta}^{\infty}K_{1/3}(s)ds\right]d\omega
+   dP = {}&\frac{e^{2}\omega_{c}}{\sqrt{3}\pi c\gamma^{2}}\frac{\omega}{\omega_{c}}\\
+   &\times\left[2K_{2/3}(\delta)-\int_{\delta}^{\infty}K_{1/3}(s)\,ds\right]d\omega
 
 with the critical frequency :math:`\omega_c` (``enable_qed = false`` uses this classical spectrum, cut at :math:`\xi = 1`).
 
@@ -266,9 +272,9 @@ Photon-energy grid of the spectrum table
 
 .. math::
 
-   C_N(\xi) = \frac{1}{P}\int_0^{\xi}\frac{dW_{em}}{d\xi'}\,d\xi',\qquad
-   C_E(\xi) = \frac{1}{P}\int_0^{\xi}\xi'\,\frac{dW_{em}}{d\xi'}\,d\xi',\qquad
-   P = \int_0^{1}\xi\,\frac{dW_{em}}{d\xi}\,d\xi,
+   C_N(\xi) &= \frac{1}{P}\int_0^{\xi}\frac{dW_{em}}{d\xi'}\,d\xi',\\
+   C_E(\xi) &= \frac{1}{P}\int_0^{\xi}\xi'\,\frac{dW_{em}}{d\xi'}\,d\xi',\\
+   P &= \int_0^{1}\xi\,\frac{dW_{em}}{d\xi}\,d\xi,
 
 so :math:`C_E(1) = 1` (and the same pair for the classical spectrum). Each is stored at 1024 values :math:`\xi_0 = 0 < \xi_1 < \dots < \xi_{1023} = 1`, the *nodes*.
 
@@ -276,8 +282,8 @@ so :math:`C_E(1) = 1` (and the same pair for the classical spectrum). Each is st
 
 .. math::
 
-   g(\xi) = \tfrac{1}{2}\left[\xi^{1/3} + 1 - (1-\xi)^{1/3}\right],\qquad
-   g(\xi_m) = \frac{m}{1023},\quad m = 0,\dots,1023.
+   g(\xi) &= \tfrac{1}{2}\left[\xi^{1/3} + 1 - (1-\xi)^{1/3}\right],\\
+   g(\xi_m) &= \frac{m}{1023},\qquad m = 0,\dots,1023.
 
 :math:`g` is not a physical quantity and does not come from the emission rate or any cross section: it is a change of variable that only decides where the spectrum is sampled. Any monotone map from [0, 1] onto [0, 1] would give a valid table; this one puts the nodes where the spectrum changes fastest (see the figure below, panels a and b):
 
