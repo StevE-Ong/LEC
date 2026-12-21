@@ -8,7 +8,7 @@ This section describes what LEC computes: units, laser fields, electron beam, th
 Units and time step
 -------------------
 
-The input is in SI units. Internally LEC uses normalised units based on the peak laser field:
+The input is in SI units. LEC uses normalised units based on the peak laser field:
 
 .. list-table::
    :header-rows: 1
@@ -18,7 +18,7 @@ The input is in SI units. Internally LEC uses normalised units based on the peak
    * - field
      - peak laser field :math:`E_L = 2.74\times10^3\sqrt{I~[\mathrm{W\,cm^{-2}}]}` V/m, :math:`B_L = E_L/c`
    * - length
-     - :math:`R_m = mc^2/(eB_L)`, the radius of an electron at speed :math:`c` in the field :math:`B_L` (:math:`R_m = 17/B_L[\mathrm{G}]` m)
+     - :math:`R_m = mc/(eB_L)`, the radius of an electron at speed :math:`c` in the field :math:`B_L` (:math:`R_m = 1.70\times10^{-3}/B_L[\mathrm{T}]` m)
    * - time
      - :math:`R_m/c`
    * - momentum
@@ -28,46 +28,44 @@ The input is in SI units. Internally LEC uses normalised units based on the peak
 
 The grid size is :math:`R_d = \min(R_m/\mathrm{div}, \lambda/\mathrm{div2})` and the time step :math:`\Delta t = 0.5\,R_d/c`. ``div`` thus resolves the electron's motion in the peak field, ``div2`` the laser wavelength. :math:`R_m` falls as :math:`1/\sqrt{I}`, so higher intensities need more steps for the same pulse (``LEC.log`` gives :math:`\Delta t`). The run starts at :math:`t = -\mathrm{initial\_position}\times L/c` and the pulse centre meets the electrons at :math:`x = 0`, :math:`t = 0`.
 
-The constants are the radiation-reaction time :math:`\tau_0 = 2r_e/3c = 6.266\times10^{-24}` s, the fine-structure constant :math:`\alpha = 1/137.036` and the critical field :math:`E_s = m^2c^3/(e\hbar) = 1.32\times10^{18}` V/m.
+The constants are :math:`\tau_0 = 2r_e/3c = 6.266\times10^{-24}` s, the fine-structure constant :math:`\alpha = 1/137.036` and the Schwinger limit :math:`E_s = m^2c^3/(e\hbar) = 1.32\times10^{18}` V/m.
 
 .. _laser:
 
 Laser fields
 ------------
 
-The electrons move along :math:`+z` and the laser along :math:`-z`, with its focus at the origin. The laser is not changed by the electrons. Three field models are selected with ``laser_pulse`` (``src/laser.F90``). All use the pulse length :math:`L`, derived from the intensity FWHM ``pulse_duration`` for each envelope (see :doc:`running`), the waist radius :math:`w_0 = d_\mathrm{FWHM}/1.1774` (from the intensity FWHM diameter ``spot_fwhm``), :math:`k = 2\pi/\lambda` and :math:`P = 0` for ``polarization = linear`` (:math:`E` along :math:`x`) or :math:`P = 1` for ``polarization = circular``; the peak field is :math:`E_L` (``laser_intensity``).
+The electrons move along :math:`+z` and the laser along :math:`-z`, with its focus at the origin. The laser energy is constant throughout the interactions. Three field models are selected with ``laser_pulse`` (``src/laser.F90``). For every envelope, ``pulse_duration`` is the FWHM duration :math:`\tau` of the intensity (see :doc:`running`). The beam's starting point ``initial_position`` is given in units of the envelope length :math:`L`, which is :math:`c\tau/\sqrt{2\ln 2} = c\tau/1.1774` for the Gaussian envelopes and :math:`c\tau/(2\,\mathrm{asinh}\,1) = c\tau/1.7627` for the sech envelope of ``paraxial``. The waist radius is :math:`w_0 = d_\mathrm{FWHM}/1.1774` (from the intensity FWHM diameter ``spot_fwhm``). The wave vector is :math:`k = 2\pi/\lambda` with :math:`P = 0` for ``polarization = linear`` (:math:`E` along :math:`x`) or :math:`P = 1` for ``polarization = circular``; the peak laser electric field is :math:`E_L` (``laser_intensity``).
 
 ``laser_pulse = wavepacket``
    A plane wave with Gaussian temporal and transverse envelopes. It does not diffract and has no wavefront curvature, Gouy phase or longitudinal field:
 
    .. math::
 
-      E_x &= E_L\, g \sin\phi,\quad E_y = -P\,E_L\, g\cos\phi,\quad B_x = E_y,\quad B_y = -E_x,\\
-      g &= \exp\left[-\frac{(ct+z)^2}{L^2} - \frac{x^2+y^2}{w_0^2}\right],\qquad \phi = k(ct + z).
+      E_x &= E_L\, g \sin\phi,\quad E_y = -P\,E_L\, g\cos\phi,\quad B_x = E_y/c,\quad B_y = -E_x/c,\\
+      g &= \exp\left[-2\ln 2\,\frac{(t+z/c)^2}{\tau^2} - \frac{x^2+y^2}{w_0^2}\right],\qquad \phi = k(ct + z).
 
    It satisfies Maxwell's equations only to first order in :math:`1/(kw_0)`, and only near the focus: use it when the electrons cross the pulse well within a Rayleigh length. It is the model of earlier LEC versions.
 
 ``laser_pulse = gaussian_beam``
-   A focused Gaussian beam, the lowest-order (TEM\ :sub:`00`) paraxial mode, with a Gaussian temporal envelope. With :math:`z' = -z` the distance from the focus along the propagation direction, the Rayleigh length :math:`z_R = k w_0^2/2`, the beam radius :math:`w(z') = w_0\sqrt{1 + z'^2/z_R^2}`, the wavefront curvature :math:`1/R(z') = z'/(z'^2 + z_R^2)` and :math:`r^2 = x^2 + y^2`,
+   A focused Gaussian beam, the lowest-order (TEM\ :sub:`00`) paraxial mode, with a Gaussian temporal envelope. It is written in the notation of Salamin and Keitel :cite:`Salamin2002,Salamin2007`. Let :math:`z' = -z` be the distance from the focus along the propagation direction, :math:`z_R = k w_0^2/2` the Rayleigh length and :math:`\epsilon = w_0/z_R` the diffraction angle. The beam radius is :math:`w = w_0\sqrt{1 + \zeta^2}` with :math:`\zeta = z'/z_R`, and the wavefront radius of curvature is :math:`R = z'(1 + 1/\zeta^2)`. With :math:`\eta = ct + z`, :math:`r^2 = x^2 + y^2` and the scaled coordinates :math:`\xi = x/w_0`, :math:`\nu = y/w_0`, :math:`\rho = r/w_0`, the fields are
 
    .. math::
 
-      A &= E_L\,\frac{w_0}{w}\exp\left[-\frac{r^2}{w^2} - \frac{(ct+z)^2}{L^2}\right],\\
-      \phi &= k(ct + z) - \frac{k r^2}{2R} + \arctan\frac{z'}{z_R},
+      E_x &= E\,S_0,\qquad E_y = -P\,E\,C_0,\qquad E_{z'} = E\,\epsilon\,(\xi C_1 + P\,\nu S_1),\\
+      cB_x &= -P\,E\,C_0,\qquad cB_{y'} = E\,S_0,\qquad cB_z = E\,\epsilon\,(\nu C_1 - P\,\xi S_1),
 
-   where the last term is the Gouy phase. The transverse fields are those of the wave packet with :math:`E_L g` replaced by :math:`A` (:math:`E_x = A\sin\phi`, :math:`E_y = -PA\cos\phi`, :math:`B_x = E_y`, :math:`B_y = -E_x`). The longitudinal fields follow from :math:`\nabla\cdot\mathbf{E} = \nabla\cdot\mathbf{B} = 0` to first order:
+   with
 
    .. math::
 
-      E_z = -A\Big[&\frac{2x}{kw^2}\cos\phi - \frac{x}{R}\sin\phi\\
-          &+ P\Big(\frac{2y}{kw^2}\sin\phi + \frac{y}{R}\cos\phi\Big)\Big],\\
-      B_z = -A\Big[&-\frac{2y}{kw^2}\cos\phi + \frac{y}{R}\sin\phi\\
-          &+ P\Big(\frac{2x}{kw^2}\sin\phi + \frac{x}{R}\cos\phi\Big)\Big].
+      S_n &= \left(\frac{w_0}{w}\right)^n \sin(\psi + n\psi_G),\qquad C_n = \left(\frac{w_0}{w}\right)^n \cos(\psi + n\psi_G),\\
+      E &= E_L\,\frac{w_0}{w}\, \exp\left(-\frac{r^2}{w^2}\right) \exp\left(-2\ln 2\,\frac{\eta^2}{c^2\tau^2}\right).
 
-   The beam spreads beyond :math:`|z| \gtrsim z_R`, its peak field falls as :math:`w_0/w`, and the phase shifts by the Gouy phase through the focus. Maxwell's equations hold to second order in :math:`\epsilon = 1/(kw_0)`: for :math:`w_0 = 3\lambda` (:math:`\epsilon = 0.053`) the residuals of :math:`\nabla\cdot\mathbf{E}`, :math:`\nabla\cdot\mathbf{B}`, Faraday's and Ampère's laws are below :math:`7\times10^{-3}` of :math:`k|E|` out to :math:`|z| = z_R` (wave packet: 0.08 to 0.09), and the fields agree with the 5th-order fields below to :math:`1.3\times10^{-3}` :math:`E_L` out to :math:`3z_R` (wave packet: up to 0.16). At the focus, on the axis, it coincides with the wave packet.
+   The phase is :math:`\psi = \psi_0 + \psi_P - \psi_R + \psi_G`. It is made of the plane-wave phase :math:`\psi_P = k\eta`, the curvature term :math:`\psi_R = k r^2/(2R)`, the Gouy phase :math:`\psi_G = \arctan\zeta` and the constant :math:`\psi_0 = 0`. :math:`E_{z'}` and :math:`B_{y'}` are the components along the propagation direction :math:`z'` and along :math:`y` in Salamin's frame. In the lab frame :math:`E_z = -E_{z'}` and :math:`B_y = -B_{y'}`, so that :math:`cB_y = -E_x` as in the wave packet. For linear polarisation (:math:`P = 0`) these are the :math:`\epsilon^0` and :math:`\epsilon^1` terms of the 5th-order fields below. The :math:`P` terms add the second, :math:`y`-polarised component for circular polarisation. The longitudinal fields :math:`E_{z'}` and :math:`B_z` follow from :math:`\nabla\cdot\mathbf{E} = \nabla\cdot\mathbf{B} = 0`.
 
 ``laser_pulse = paraxial``
-   The fields of a tightly focused, linearly polarised Gaussian beam to 5th order in :math:`\epsilon = w_0/z_R` beyond the paraxial approximation, from Salamin and Keitel :cite:`Salamin2002`. The paraxial (``gaussian_beam``) fields above are the lowest order of this expansion. The higher orders are needed when the waist is not large compared with the wavelength: :math:`\epsilon = \lambda/(\pi w_0)`, e.g. :math:`\epsilon = 0.18` for :math:`w_0 = 1.44~\mu\mathrm{m}` and :math:`\lambda = 0.8~\mu\mathrm{m}`, so the :math:`\epsilon^2` terms are a few per cent. With :math:`\eta = ct + z`, :math:`z' = -z`, :math:`\zeta = z'/z_R`, :math:`w`, :math:`R` and :math:`r` as for ``gaussian_beam``, and the scaled coordinates :math:`\xi = x/w_0`, :math:`\nu = y/w_0`, :math:`\rho = r/w_0`, the fields are
+   The fields of a tightly focused, linearly polarised Gaussian beam to 5th order in :math:`\epsilon = w_0/z_R` beyond the paraxial approximation, from Salamin and Keitel :cite:`Salamin2002`. The paraxial (``gaussian_beam``) fields above are the lowest order of this expansion. The higher orders are needed when the waist is not large compared with the wavelength: :math:`\epsilon = \lambda/(\pi w_0)`, e.g. :math:`\epsilon = 0.18` for :math:`w_0 = 1.44~\mu\mathrm{m}` and :math:`\lambda = 0.8~\mu\mathrm{m}`, so the :math:`\epsilon^2` terms are a few per cent. With :math:`\epsilon`, :math:`\eta`, :math:`\zeta`, :math:`w`, :math:`R`, :math:`\xi`, :math:`\nu`, :math:`\rho`, :math:`S_n`, :math:`C_n` and the phase :math:`\psi` as for ``gaussian_beam``, the fields are
 
    .. math::
 
@@ -79,29 +77,32 @@ The electrons move along :math:`+z` and the laser along :math:`-z`, with its foc
       E_{z'} = E\,\xi\Big[&\epsilon C_1 + \epsilon^3\Big(-\frac{C_2}{2} + \rho^2 C_3 - \frac{\rho^4 C_4}{4}\Big)\\
           &+ \epsilon^5\Big(-\frac{3C_3}{8} - \frac{3\rho^2 C_4}{8} + \frac{17\rho^4 C_5}{16}
           - \frac{3\rho^6 C_6}{8} + \frac{\rho^8 C_7}{32}\Big)\Big],\\
-      B_x = {}&0,\\
-      B_{y'} = E\Big[&S_0 + \epsilon^2\Big(\frac{\rho^2 S_2}{2} - \frac{\rho^4 S_3}{4}\Big)\\
+      cB_x = {}&0,\\
+      cB_{y'} = E\Big[&S_0 + \epsilon^2\Big(\frac{\rho^2 S_2}{2} - \frac{\rho^4 S_3}{4}\Big)\\
           &+ \epsilon^4\Big(-\frac{S_2}{8} + \frac{\rho^2 S_3}{4} + \frac{5\rho^4 S_4}{16}
           - \frac{\rho^6 S_5}{4} + \frac{\rho^8 S_6}{32}\Big)\Big],\\
-      B_z = E\,\nu\Big[&\epsilon C_1 + \epsilon^3\Big(\frac{C_2}{2} + \frac{\rho^2 C_3}{2} - \frac{\rho^4 C_4}{4}\Big)\\
+      cB_z = E\,\nu\Big[&\epsilon C_1 + \epsilon^3\Big(\frac{C_2}{2} + \frac{\rho^2 C_3}{2} - \frac{\rho^4 C_4}{4}\Big)\\
           &+ \epsilon^5\Big(\frac{3C_3}{8} + \frac{3\rho^2 C_4}{8} + \frac{3\rho^4 C_5}{16}
           - \frac{\rho^6 C_6}{4} + \frac{\rho^8 C_7}{32}\Big)\Big],
 
-   with
+   with the sech envelope
 
    .. math::
 
-      S_n &= \left(\frac{w_0}{w}\right)^n \sin(\psi + n\psi_G),\qquad C_n = \left(\frac{w_0}{w}\right)^n \cos(\psi + n\psi_G),\\
-      E &= E_L\,\frac{w_0}{w}\, \exp\left(-\frac{r^2}{w^2}\right) \mathrm{sech}\left(\frac{\eta}{L}\right),
+      E = E_L\,\frac{w_0}{w}\, \exp\left(-\frac{r^2}{w^2}\right) \mathrm{sech}\left(2\,\mathrm{asinh}(1)\,\frac{\eta}{c\tau}\right).
 
-   and the phase :math:`\psi = \psi_0 + \psi_P - \psi_R + \psi_G`: the plane-wave phase :math:`\psi_P = k\eta`, the curvature term :math:`\psi_R = k r^2/(2R)`, the Gouy phase :math:`\psi_G = \arctan\zeta` and the constant :math:`\psi_0 = 0`. :math:`E_{z'}` and :math:`B_{y'}` are the components along the propagation direction :math:`z' = -z` and along :math:`y` in Salamin's frame; in the lab frame :math:`E_z = -E_{z'}` and :math:`B_y = -B_{y'}`, so that :math:`B_y = -E_x` at lowest order as for the other models. The :math:`\epsilon` terms of :math:`E_z` and :math:`B_z` are the longitudinal fields of the ``gaussian_beam`` model, and the :math:`\epsilon^2` terms correct the transverse profile. Unlike the other two models, LEC uses the temporal envelope :math:`\mathrm{sech}(\eta/L)` here, which has longer tails than :math:`\exp(-\eta^2/L^2)`. ``pulse_duration`` sets the same intensity FWHM :math:`\tau` for every model, so :math:`L = c\tau/1.7627` here against :math:`c\tau/1.1774` for the other two; because of its tails the sech pulse still carries 6.6 % more energy at the same FWHM (:math:`\int\mathrm{sech}^2(\eta/L)\,d\eta = 2L = 1.135\,c\tau` against :math:`\sqrt{\pi/2}\,L = 1.065\,c\tau`). The electron of the single-electron Sokolov example ends at 56.1 MeV with ``paraxial``, against 56.7 MeV (``wavepacket``) and 57.4 MeV (``gaussian_beam``). The envelope enters as a slowly varying factor and is not part of the expansion, so the fields are accurate for :math:`L \gg \lambda`. The fields are linearly polarised only (along :math:`x`): ``polarization`` is ignored.
+   As for ``gaussian_beam``, :math:`E_z = -E_{z'}` and :math:`B_y = -B_{y'}` in the lab frame. The :math:`\epsilon` terms of :math:`E_z` and :math:`B_z` are the longitudinal fields of the ``gaussian_beam`` model, and the :math:`\epsilon^2` terms correct the transverse profile. Unlike the other two models, LEC uses a sech temporal envelope here, which has longer tails than the Gaussian one. The factor :math:`2\,\mathrm{asinh}\,1 = 1.7627` makes the intensity :math:`\mathrm{sech}^2` have the same FWHM :math:`\tau` as the Gaussian models. Because of its tails, the sech pulse still carries 6.6 % more energy at the same FWHM: :math:`\int\mathrm{sech}^2(1.7627\,\eta/c\tau)\,d\eta = 1.135\,c\tau`, against :math:`\int\exp(-4\ln 2\,\eta^2/c^2\tau^2)\,d\eta = \sqrt{\pi/(4\ln 2)}\,c\tau = 1.065\,c\tau`. The envelope enters as a slowly varying factor and is not part of the expansion, so the fields are accurate for :math:`c\tau \gg \lambda`. The fields are linearly polarised only (along :math:`x`): ``polarization`` is ignored.
 
 .. _beam:
 
 Electron beam
 -------------
 
-The electrons are loaded by the routine named in ``load_particle_profile`` (``initialize_beam`` in ``src/setup.F90``). All profiles start the beam centred at :math:`z_0 = -\mathrm{initial\_position}\times L` and moving along :math:`+z`; :math:`u_0 = \sqrt{(E_0/mc^2 + 1)^2 - 1}` is the momentum of the kinetic energy :math:`E_0` = ``electron_energy``, and :math:`N_j` are independent standard normal random numbers (Box-Muller, from the Mersenne Twister seeded with ``load_seed``).
+The electrons are loaded by the routine named in ``load_particle_profile`` (``initialize_beam`` in ``src/setup.F90``). All profiles start the beam centred at :math:`z_0 = -\mathrm{initial\_position}\times L` and moving along :math:`+z`; :math:`u_0 = \sqrt{(E_0/mc^2 + 1)^2 - 1}` is the momentum of the kinetic energy :math:`E_0` = ``electron_energy``. The random numbers :math:`r_1, r_2, \dots` are independent and uniform in (0,1), drawn from the Mersenne Twister seeded with ``load_seed``. Each :math:`N_j` is a standard normal number (zero mean, unit variance), made by the Box-Muller transform from two random numbers :math:`r_a, r_b` not used elsewhere:
+
+.. math::
+
+   N_j = \sqrt{-2\ln r_a}\,\cos(2\pi r_b).
 
 ``single``
    One electron on the laser axis at :math:`z_0` with momentum :math:`u_0` along :math:`+z`, weight 1 (``electron_number`` is set to 1). No random numbers are drawn.
@@ -122,17 +123,26 @@ The electrons are loaded by the routine named in ``load_particle_profile`` (``in
    with :math:`\sigma` = ``beam_sigma_x/y/z``.
 
 ``uniform``
-   A point source: all macro-particles start at :math:`(0, 0, z_0)`. The kinetic energy is flat in :math:`(0, E_0]`, :math:`E = E_0 u` with :math:`u` uniform in (0,1).
+   A point source: all macro-particles start at :math:`(0, 0, z_0)`. The kinetic energy is flat in :math:`(0, E_0]`, :math:`E = E_0 r_1`.
 
 ``maxwellian``
-   A point source with the exponential spectrum :math:`f(E) \propto \exp(-E/T)` (:math:`T` = ``temperature``), truncated at :math:`E_0`. It is sampled by inverting the truncated cumulative distribution, so that every macro-particle lands in :math:`(0, E_0]`:
+   A point source with the exponential spectrum :math:`f(E) \propto \exp(-E/T)` (:math:`T` = ``temperature``), truncated at :math:`E_0`. It is sampled by inverse-transform sampling. The normalised distribution on :math:`(0, E_0]` and its cumulative distribution are
 
    .. math::
 
-      E = -T \ln\left[1 - u\left(1 - e^{-E_0/T}\right)\right].
+      f(E) = \frac{e^{-E/T}}{T\left(1 - e^{-E_0/T}\right)},\qquad
+      F(E) = \int_0^E f(E')\,dE' = \frac{1 - e^{-E/T}}{1 - e^{-E_0/T}}.
+
+   :math:`F` rises from :math:`F(0) = 0` to :math:`F(E_0) = 1`, so :math:`E = F^{-1}(r_1)` has the distribution :math:`f`. Solving :math:`F(E) = r_1` gives
+
+   .. math::
+
+      E = -T \ln\left[1 - r_1\left(1 - e^{-E_0/T}\right)\right].
+
+   Every macro-particle lands in :math:`(0, E_0]` and none is rejected. Without the cutoff (:math:`E_0 \to \infty`) this is :math:`E = -T\ln(1 - r_1)`.
 
 ``distribution``
-   A point source with the kinetic energy sampled from ``load_particle.dat`` in the run directory (``load_from_distribution``): kinetic energy [eV] in ascending order in the first column and the distribution in the second, in any normalisation. The cumulative distribution is built with the trapezoid rule and inverted by linear interpolation. The largest energy in the file sets the range of the photon spectra in place of :math:`E_0`.
+   A point source with the kinetic energy sampled from ``load_particle.dat`` in the run directory (``load_from_distribution``): kinetic energy [eV] in ascending order in the first column and the distribution in the second, in any normalisation. The cumulative distribution is built with the trapezoid rule and inverted at :math:`r_1` by linear interpolation. The largest energy in the file sets the range of the photon spectra in place of :math:`E_0`.
 
 For the point sources the momentum :math:`u = \sqrt{(E/mc^2 + 1)^2 - 1}` of each sampled energy points along :math:`+z`, with the transverse spreads :math:`u_x = \sigma_x u N_1`, :math:`u_y = \sigma_y u N_2`; ``beam_sigma_z`` is not used (the spectrum sets the longitudinal spread). With ``incident_angle`` the positions (about the focus) and momenta of every profile are rotated in the :math:`z`-:math:`x` plane (the plane of linear polarisation).
 
