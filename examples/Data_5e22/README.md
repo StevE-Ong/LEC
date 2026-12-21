@@ -93,15 +93,19 @@ At this intensity the laser strength parameter is a₀ ≈ 190, about equal to t
 electron's γ ≈ 197, so the pulse expels the electron instead of letting it
 cross the focus:
 
-| run        | final energy | max \|y\| | final x  |
+| run        | final energy | max \|x\| | final z  |
 |------------|--------------|-----------|----------|
-| classical  | 85.7 MeV     | 98 µm     | +103 µm  |
-| qed        | 96.9 MeV     | 96 µm     | +105 µm  |
-| stochastic (8 seeds) | 48–60 MeV | 142–149 µm | −35…+19 µm |
+| classical  | 85.7 MeV     | 98 µm     | −103 µm  |
+| qed        | 96.9 MeV     | 96 µm     | −105 µm  |
+| stochastic (8 seeds) | 47–56 MeV | 132–148 µm | −15…+62 µm |
 
-(Numbers from 2026-12-16, after the QED-table and τ₀ = 6.266×10⁻²⁴ s fixes.)
-The classical and QED-assisted electrons are turned around (they end well
-beyond the focus at positive x); the stochastic ones stop near the focus.
+(Numbers from 2026-12-17, in the postPIC frame: electrons start at negative z
+and move along +z, the laser moves along −z with E along x. Classical and QED-assisted
+are the 2026-12-16 values rotated; the stochastic seeds were rerun with the
+Mersenne Twister generator, so individual runs differ from the KISS ones.)
+The classical and QED-assisted electrons are turned around (they end back
+at negative z, on the side they came from); the stochastic ones stop near
+the focus.
 So part of the difference between the models here is a difference in
 trajectory, not only in emission. At the 10²¹ baseline (a₀ ≈ 27) the electron
 stays on axis and the three models agree within a few MeV. For a comparison of

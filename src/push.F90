@@ -22,17 +22,6 @@ subroutine push_particles()
    end select
 
 end subroutine push_particles
-#ifdef GPU
-!-----------------------------------------------------------------
-subroutine update_device_parameters
-!-----------------------------------------------------------------
-!  Push the scalar/table parameters used by the device kernels.
-   use sim_common
-   implicit none
-!$omp target update to(t,dt,pqm,alf,alf2,we0i,totalrc,shape &
-!$omp   ,wk,ws,wsi,wpi,wp,polar,background,use_background_field)
-end subroutine update_device_parameters
-#endif
 !-----------------------
 subroutine lorentz
 !-----------------------
@@ -42,17 +31,12 @@ subroutine lorentz
    integer :: i
    real(dp) :: ene_start
    ene_start = ene
-#ifdef GPU
-   call update_device_parameters
-!$omp target teams distribute parallel do map(tofrom:re)
-#else
 !$omp parallel do
-#endif
    do i = 1,itotal      ! particle loop
       call lorentz_particle(re(:,i), ene_start)
    end do
-   ! Globals that later diagnostics read (output_trajectory writes Xi) keep the
-   ! value of the last particle, as with the former serial loop.
+   ! Globals that later diagnostics read (output_trajectory writes Xi) take
+   ! the value of the last particle.
    xi = re(10,itotal)
 end subroutine lorentz
 !-----------------------
@@ -63,17 +47,12 @@ subroutine sokolov
    implicit none
    integer :: i
 
-#ifdef GPU
-   call update_device_parameters
-!$omp target teams distribute parallel do map(tofrom:re)
-#else
 !$omp parallel do
-#endif
    do i = 1,itotal      ! particle loop
       call sokolov_particle(re(:,i))
    end do
-   ! Globals that later diagnostics read (output_trajectory writes Xi) keep the
-   ! value of the last particle, as with the former serial loop.
+   ! Globals that later diagnostics read (output_trajectory writes Xi) take
+   ! the value of the last particle.
    xi = re(10,itotal)
    ene = re(11,itotal)
 end subroutine sokolov
@@ -85,32 +64,23 @@ subroutine landau_lifshitz
    implicit none
    integer :: i
 
-#ifdef GPU
-   call update_device_parameters
-!$omp target teams distribute parallel do map(tofrom:re)
-#else
 !$omp parallel do
-#endif
    do i = 1,itotal      ! particle loop
       call landau_lifshitz_particle(re(:,i))
    end do
-   ! Globals that later diagnostics read (output_trajectory writes Xi) keep the
-   ! value of the last particle, as with the former serial loop.
+   ! Globals that later diagnostics read (output_trajectory writes Xi) take
+   ! the value of the last particle.
    xi = re(10,itotal)
    ene = re(11,itotal)
 end subroutine landau_lifshitz
 !-----------------------------------------------------------------
 subroutine lorentz_particle(re_col, ene)
 !-----------------------------------------------------------------
-!  Per-particle kernel. The body is kept textually identical to the
-!  former loop body so results stay bitwise-identical; temporaries that
-!  used to be module globals are locals here (thread/device safe).
+!  Per-particle kernel: uses only its arguments, locals and read-only
+!  parameters, so it is thread-safe.
    use sim_common, only: pqm, dt, alf, alf2
    use laser_common, only: laser_field
    implicit none
-#ifdef GPU
-!$omp declare target
-#endif
    real(dp),dimension(11),intent(inout) :: re_col
    real(dp),intent(in) :: ene   ! global ENE at step start (read-only here)
    real(dp) :: dt1,xe,ye,ze,vx0,vy0,vz0,ene00
@@ -118,14 +88,14 @@ subroutine lorentz_particle(re_col, ene)
    real(dp) :: vx,vy,vz,gg,ff,bxt,byt,bzt,pxs,pys,pzs
    real(dp) :: ene0,gammi,wx0,wy0,wz0,dti,xi,rrr,ttt
 
-   dt1 = pqm*dt*0.5d0
+   dt1 = pqm*dt*0.5_dp
    xe = re_col(1)
    ye = re_col(2)
    ze = re_col(3)
    vx0 = re_col(4)
    vy0 = re_col(5)
    vz0 = re_col(6)
-   ene00 = dsqrt(1.d0 + vx0**2 + vy0**2 + vz0**2)
+   ene00 = sqrt(1.0_dp + vx0**2 + vy0**2 + vz0**2)
 
    call laser_field(xe,ye,ze,avex,avey,avez,avbx,avby,avbz)
 
@@ -147,13 +117,13 @@ subroutine lorentz_particle(re_col, ene)
    vy = vy + avey*dt1 + ff*(pzs*bxt - pxs*bzt)
    vz = vz + avez*dt1 + ff*(pxs*byt - pys*bxt)
 
-   ene0 = dsqrt(1.d0 + vx*vx  + vy*vy + vz*vz)
-   gammi = 1.d0/ene0
+   ene0 = sqrt(1.0_dp + vx*vx  + vy*vy + vz*vz)
+   gammi = 1.0_dp/ene0
    wx0 = vx*gammi
    wy0 = vy*gammi
    wz0 = vz*gammi
 
-   dti = 1.0d0/dt
+   dti = 1.0_dp/dt
    bxt = (vx - vx0)*dti ! fVx
    byt = (vy - vy0)*dti ! fVy
    bzt = (vz - vz0)*dti ! fVz
@@ -165,7 +135,7 @@ subroutine lorentz_particle(re_col, ene)
    ff = bxt*bxt + byt*byt + bzt*bzt
    gg = bxt*wx0 + byt*wy0 + bzt*wz0
 
-   xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.d0/3.d0)
+   xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.0_dp/3.0_dp)
    pxs = (bxt - wx0*gg)*alf
    pys = (byt - wy0*gg)*alf
    pzs = (bzt - wz0*gg)*alf
@@ -188,15 +158,11 @@ end subroutine lorentz_particle
 !-----------------------------------------------------------------
 subroutine sokolov_particle(re_col)
 !-----------------------------------------------------------------
-!  Per-particle kernel. The body is kept textually identical to the
-!  former loop body so results stay bitwise-identical; temporaries that
-!  used to be module globals are locals here (thread/device safe).
-   use sim_common, only: pqm, dt, alf, alf2, we0i, totalrc
+!  Per-particle kernel: uses only its arguments, locals and read-only
+!  parameters, so it is thread-safe.
+   use sim_common, only: pqm, dt, alf, alf2, we0i, q_tab
    use laser_common, only: laser_field
    implicit none
-#ifdef GPU
-!$omp declare target
-#endif
    real(dp),dimension(11),intent(inout) :: re_col
    real(dp) :: ene
    real(dp) :: dt1,xe,ye,ze,vx0,vy0,vz0,ene00
@@ -205,14 +171,14 @@ subroutine sokolov_particle(re_col)
    real(dp) :: ene0,gammi,wx0,wy0,wz0,dti,xi,rrr,ttt
    integer :: kk
    real(dp) :: eneh, aq
-   dt1 = pqm*dt*0.5d0
+   dt1 = pqm*dt*0.5_dp
    xe = re_col(1)
    ye = re_col(2)
    ze = re_col(3)
    vx0 = re_col(4)
    vy0 = re_col(5)
    vz0 = re_col(6)
-   ene00 = dsqrt(1.d0 + vx0**2 + vy0**2 + vz0**2)
+   ene00 = sqrt(1.0_dp + vx0**2 + vy0**2 + vz0**2)
 
    call laser_field(xe,ye,ze,avex,avey,avez,avbx,avby,avbz)
 
@@ -234,13 +200,13 @@ subroutine sokolov_particle(re_col)
    vy  = vy + avey*dt1 + ff*(pzs*bxt - pxs*bzt)
    vz  = vz + avez*dt1 + ff*(pxs*byt - pys*bxt)
 
-   ene0 = dsqrt(1.d0 + vx*vx  + vy*vy + vz*vz)
-   gammi = 1.d0/ene0
+   ene0 = sqrt(1.0_dp + vx*vx  + vy*vy + vz*vz)
+   gammi = 1.0_dp/ene0
    wx0 = vx*gammi
    wy0 = vy*gammi
    wz0 = vz*gammi
 
-   dti = 1.0d0/dt
+   dti = 1.0_dp/dt
    bxt = (vx - vx0)*dti ! fVx
    byt = (vy - vy0)*dti ! fVy
    bzt = (vz - vz0)*dti ! fVz
@@ -252,14 +218,14 @@ subroutine sokolov_particle(re_col)
    ff = bxt*bxt + byt*byt + bzt*bzt
    gg = bxt*wx0 + byt*wy0 + bzt*wz0
 
-   xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.d0/3.d0)
-   if(xi.gt.0.001d0) then
-      ! g(chi) = totalR/totalC, linear in ln chi; totals hold chi_n =
-      ! 1e-3 exp(we0 n) in column n+2 (see chi_index in radiation_common)
-      aq = min(log(xi*1000.d0)*we0i, 198.d0)
+   xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.0_dp/3.0_dp)
+   if(xi.gt.0.001_dp) then
+      ! q(chi), linear in ln chi; q_tab(n+1) holds chi_n = 1e-3 exp(we0 n)
+      ! (see chi_index in radiation_common)
+      aq = min(log(xi*1000.0_dp)*we0i, 198.0_dp)
       kk = int(aq)
       aq = aq - kk
-      eneh = alf*(totalrc(kk + 2) + aq*(totalrc(min(kk + 3, 200)) - totalrc(kk + 2)))
+      eneh = alf*(q_tab(kk + 1) + aq*(q_tab(kk + 2) - q_tab(kk + 1)))
    else
       eneh = alf
    end if
@@ -274,8 +240,8 @@ subroutine sokolov_particle(re_col)
    vy = vy0 - ((pzs*avbx - pxs*avbz) + wy0*gammi)*dt
    vz = vz0 - ((pxs*avby - pys*avbx) + wz0*gammi)*dt
 
-   ene = sqrt(1.d0 + vx*vx + vy*vy + vz*vz)
-   gammi = 1.d0/ene
+   ene = sqrt(1.0_dp + vx*vx + vy*vy + vz*vz)
+   gammi = 1.0_dp/ene
    ttt = avex*(vx*gammi + pxs)*dt&
    &+ avey*(vy*gammi + pys)*dt&
    &+ avez*(vz*gammi + pzs)*dt
@@ -295,15 +261,11 @@ end subroutine sokolov_particle
 !-----------------------------------------------------------------
 subroutine landau_lifshitz_particle(re_col)
 !-----------------------------------------------------------------
-!  Per-particle kernel. The body is kept textually identical to the
-!  former loop body so results stay bitwise-identical; temporaries that
-!  used to be module globals are locals here (thread/device safe).
-   use sim_common, only: pqm, dt, alf, alf2, we0i, totalrc
+!  Per-particle kernel: uses only its arguments, locals and read-only
+!  parameters, so it is thread-safe.
+   use sim_common, only: pqm, dt, alf, alf2, we0i, q_tab
    use laser_common, only: laser_field
    implicit none
-#ifdef GPU
-!$omp declare target
-#endif
    real(dp),dimension(11),intent(inout) :: re_col
    real(dp) :: ene
    real(dp) :: dt1,xe,ye,ze,vx0,vy0,vz0,ene00
@@ -314,14 +276,14 @@ subroutine landau_lifshitz_particle(re_col)
    real(dp) :: eneh, aq
    real(dp) :: bxk,byk,bzk
    real(dp) :: llt2x,llt2y,llt2z,ll3tx,ll3ty,ll3tz
-   dt1 = pqm*dt*0.5d0
+   dt1 = pqm*dt*0.5_dp
    xe = re_col(1)
    ye = re_col(2)
    ze = re_col(3)
    vx0 = re_col(4)
    vy0 = re_col(5)
    vz0 = re_col(6)
-   ene00 = dsqrt(1.d0 + vx0**2 + vy0**2 + vz0**2)
+   ene00 = sqrt(1.0_dp + vx0**2 + vy0**2 + vz0**2)
 
    call laser_field(xe,ye,ze,avex,avey,avez,avbx,avby,avbz)
 
@@ -343,13 +305,13 @@ subroutine landau_lifshitz_particle(re_col)
    vy  = vy + avey*dt1 + ff*(pzs*bxt - pxs*bzt)
    vz  = vz + avez*dt1 + ff*(pxs*byt - pys*bxt)
 
-   ene0 = dsqrt(1.d0 + vx*vx  + vy*vy + vz*vz)
-   gammi = 1.d0/ene0
+   ene0 = sqrt(1.0_dp + vx*vx  + vy*vy + vz*vz)
+   gammi = 1.0_dp/ene0
    wx0 = vx*gammi
    wy0 = vy*gammi
    wz0 = vz*gammi
 
-   dti = 1.0d0/dt
+   dti = 1.0_dp/dt
    bxt = (vx - vx0)*dti ! fVx
    byt = (vy - vy0)*dti ! fVy
    bzt = (vz - vz0)*dti ! fVz
@@ -361,14 +323,14 @@ subroutine landau_lifshitz_particle(re_col)
    ff = bxt*bxt + byt*byt + bzt*bzt
    gg = bxt*wx0 + byt*wy0 + bzt*wz0
 
-   xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.d0/3.d0)
-   if(xi.gt.0.001d0) then
-      ! g(chi) = totalR/totalC, linear in ln chi; totals hold chi_n =
-      ! 1e-3 exp(we0 n) in column n+2 (see chi_index in radiation_common)
-      aq = min(log(xi*1000.d0)*we0i, 198.d0)
+   xi = alf2*ene0*sqrt(abs(ff - gg**2))*(2.0_dp/3.0_dp)
+   if(xi.gt.0.001_dp) then
+      ! q(chi), linear in ln chi; q_tab(n+1) holds chi_n = 1e-3 exp(we0 n)
+      ! (see chi_index in radiation_common)
+      aq = min(log(xi*1000.0_dp)*we0i, 198.0_dp)
       kk = int(aq)
       aq = aq - kk
-      eneh = alf*(totalrc(kk + 2) + aq*(totalrc(min(kk + 3, 200)) - totalrc(kk + 2)))
+      eneh = alf*(q_tab(kk + 1) + aq*(q_tab(kk + 2) - q_tab(kk + 1)))
    else
       eneh = alf
    end if
@@ -395,8 +357,8 @@ subroutine landau_lifshitz_particle(re_col)
    vy = vy0 + dt*(llt2y - ll3ty)
    vz = vz0 + dt*(llt2z - ll3tz)
 
-   ene = sqrt(1.d0 + vx*vx + vy*vy + vz*vz)
-   gammi = 1.d0/ene
+   ene = sqrt(1.0_dp + vx*vx + vy*vy + vz*vz)
+   gammi = 1.0_dp/ene
    ttt = avex*(vx*gammi)*dt&
    &+ avey*(vy*gammi)*dt&
    &+ avez*(vz*gammi)*dt

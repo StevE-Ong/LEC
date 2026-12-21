@@ -6,22 +6,22 @@ module profile_common
    implicit none
 
    ! Timing variables
-   real(dp) :: total_start_time, total_end_time
-   real(dp) :: step_start_time
-   real(dp) :: comm_start_time
-   real(dp) :: compute_start_time
-   real(dp) :: init_start_time
-   real(dp) :: io_start_time
-   real(dp) :: postprocess_start_time
+   real(r8) :: total_start_time, total_end_time
+   real(r8) :: step_start_time
+   real(r8) :: comm_start_time
+   real(r8) :: compute_start_time
+   real(r8) :: init_start_time
+   real(r8) :: io_start_time
+   real(r8) :: postprocess_start_time
 
-   ! Accumulated times. Unlike postPIC, no per-step arrays are kept:
-   ! max_steps is typically 1e7, which would cost ~320 MB.
-   real(dp) :: total_compute_time = 0.0_dp
-   real(dp) :: total_comm_time = 0.0_dp
-   real(dp) :: total_io_time = 0.0_dp
-   real(dp) :: total_init_time = 0.0_dp
-   real(dp) :: total_step_time = 0.0_dp
-   real(dp) :: total_postprocess_time = 0.0_dp
+   ! Accumulated times only, no per-step arrays: max_steps is typically
+   ! 1e7, which would cost ~320 MB.
+   real(r8) :: total_compute_time = 0.0_r8
+   real(r8) :: total_comm_time = 0.0_r8
+   real(r8) :: total_io_time = 0.0_r8
+   real(r8) :: total_init_time = 0.0_r8
+   real(r8) :: total_step_time = 0.0_r8
+   real(r8) :: total_postprocess_time = 0.0_r8
 
    ! Profiling flags
    logical :: profiling_enabled = .true.
@@ -63,9 +63,9 @@ contains
 
       stride = max(1, ksmax/20)
       if (myrank == 0 .and. mod(steps, stride) == 0) then
-         write(*,444) nint(100.0_dp*steps/ksmax), steps, rt*steps, &
+         write(*,444) nint(100.0_r8*steps/ksmax), steps, rt*steps, &
             mpi_wtime() - total_start_time
-         write(log_file_unit,444) nint(100.0_dp*steps/ksmax), steps, rt*steps, &
+         write(log_file_unit,444) nint(100.0_r8*steps/ksmax), steps, rt*steps, &
             mpi_wtime() - total_start_time
       end if
 444   format(i3,' % | iteration =',i10,' | time =',es12.4,' s | elapsed =',f10.2,' s')
@@ -89,8 +89,8 @@ contains
       total_init_time = mpi_wtime() - init_start_time
 
       if (myrank == 0) then
-         write(*,'(a20,f12.4,a5)') 'Initialization time:', total_init_time*1e3_dp, ' msec'
-         write(log_file_unit,'(a20,f12.4,a5)') 'Initialization time:', total_init_time*1e3_dp, ' msec'
+         write(*,'(a20,f12.4,a5)') 'Initialization time:', total_init_time*1e3_r8, ' msec'
+         write(log_file_unit,'(a20,f12.4,a5)') 'Initialization time:', total_init_time*1e3_r8, ' msec'
       end if
    end subroutine end_init_timer
 
@@ -173,8 +173,8 @@ contains
       ! Calculate and write performance metrics to the run log
       implicit none
       integer, intent(in) :: steps
-      real(dp) :: avg_step_time, avg_compute_time, avg_io_time
-      real(dp) :: total_time, compute_efficiency, comm_efficiency
+      real(r8) :: avg_step_time, avg_compute_time, avg_io_time
+      real(r8) :: total_time, compute_efficiency, comm_efficiency
 
       if (.not. profiling_enabled .or. steps == 0) return
 
@@ -182,13 +182,13 @@ contains
       total_time = total_end_time - total_start_time
 
       ! Calculate averages
-      avg_step_time = total_step_time / real(steps, dp)
-      avg_compute_time = total_compute_time / real(steps, dp)
-      avg_io_time = total_io_time / real(steps, dp)
+      avg_step_time = total_step_time / real(steps, r8)
+      avg_compute_time = total_compute_time / real(steps, r8)
+      avg_io_time = total_io_time / real(steps, r8)
 
       ! Calculate efficiency metrics
-      compute_efficiency = total_compute_time / total_time * 100.0_dp
-      comm_efficiency = total_comm_time / total_time * 100.0_dp
+      compute_efficiency = total_compute_time / total_time * 100.0_r8
+      comm_efficiency = total_comm_time / total_time * 100.0_r8
 
       if (myrank == 0) then
          write(log_file_unit,*) ''

@@ -5,19 +5,17 @@ Usage:
     lib/python/plot_particles.py RUN_DIR [-o OUTDIR] [--steps S1 S2 ...]
 
 Replaces the Fortran avgene / histogram / histogram2d / photon_his
-diagnostics. From particles_<step>/data.<rank> it writes
+diagnostics. From particles_<step>/data.<node> it writes
 
     energy_evolution.png   weighted mean electron energy vs time, with the
                            mean positive / negative deviation as a band
-                           (the old AveEne<job>.dat)
     energy_histogram.png   electron kinetic-energy distribution at the first
-                           and last snapshot, or at --steps (old dist_fn)
-    momentum_2d.png        (py, pz) distribution at the last snapshot
-                           (old dist_fn2d)
+                           and last snapshot, or at --steps
+    momentum_2d.png        transverse (px, py) distribution at the last snapshot
 
-and, for the Stochastic pusher, from photons/data.<rank>
+and, for the Stochastic pusher, from photons/data.<node>
 
-    photon_spectrum.png    dN/dE of the emitted photons (old dist_ph)
+    photon_spectrum.png    dN/dE of the emitted photons
 
 OUTDIR defaults to RUN_DIR.
 """
@@ -88,8 +86,8 @@ def main():
     fig, ax = plt.subplots()
     m = ax.pcolormesh(ey, ez, h.T, shading="flat", cmap="viridis")
     fig.colorbar(m, ax=ax, label="Electrons per bin")
-    ax.set_xlabel(r"$p_y$ ($\gamma\beta$)")
-    ax.set_ylabel(r"$p_z$ ($\gamma\beta$)")
+    ax.set_xlabel(r"$p_x$ ($\gamma\beta$)")
+    ax.set_ylabel(r"$p_y$ ($\gamma\beta$)")
     lec_io.save(fig, outdir, "momentum_2d.png")
 
     spec = lec_io.photon_spectrum(args.run)

@@ -7,14 +7,15 @@ Usage:
 Run directories joined with "+" are summed into one spectrum, which is how
 several seeds of the Stochastic pusher are combined.
 
-Each run directory must contain trajectory1/data.<rank> (runs from before the
-postPIC layout: orbt1q<job>.dat) and, for the spectrum, phtne<job>.dat, or
-photons/data.<rank> for the Stochastic pusher. Several runs are overlaid in
+Each run directory must contain trajectory1/data.<node> (or the single-file
+orbt1q<job>.dat) and, for the spectrum, phtne<job>.dat, or
+photons/data.<node> for the Stochastic pusher. Several runs are overlaid in
 one figure.
 
-trajectory<i>/data.<rank> columns: t [s], x, y, z [m], px, py [gamma*beta],
-electron energy [eV], Xi. Decks from before the z column was added have
-7 columns (no z); both are handled.
+trajectory<i>/data.<node> columns: global rank, t [s], x, y, z [m], px,
+py, pz [gamma*beta], electron energy [eV], Xi (one row per rank of the node). The trajectory panel shows z (beam
+axis) against x (polarisation). Files in the laser frame (8 or 7 columns)
+are converted by lec_io.load_orbit.
 phtne<job>.dat columns: photon energy [eV] (grid of electron_energy/6000),
 dN/dE [photons per energy_bin of the deck, per shot], and the radiated
 energy spectrum [mc^2 per energy_bin]; the energy integral of column 2
@@ -47,7 +48,7 @@ def load_spectrum(run):
     the discrete (histogram) spectrum of the Stochastic pusher.
 
     phtne<job>.dat is the continuous spectrum of the deterministic pushers.
-    The Stochastic pusher writes each photon to photons/data.<rank>; they
+    The Stochastic pusher writes each photon to photons/data.<node>; they
     are binned here and drawn as a histogram."""
     runs = run.split("+")            # "a+b+c": average the spectra (seeds)
     f = find(runs[0], "phtne")
@@ -122,7 +123,7 @@ def main():
         # later runs dashed on top, so identical curves stay visible
         ls = "-" if k == 0 else (0, (3, 2))
         if ax_xy is not None:
-            t, x, y, ene = load_orbit(run)
+            t, x, y, ene = load_orbit(run)   # x: beam axis z, y: polarisation x
             ax_xy.plot(x * 1e6, y * 1e6, color=c, lw=1.2, label=label,
                        ls=ls, zorder=2 + k)
             inside = np.abs(y) > 0.02 * np.abs(y).max() if np.abs(y).max() > 0 else None
@@ -187,8 +188,12 @@ def main():
                               lw=1.5, label=label, zorder=2 + k, baseline=None)
                     ymin_hist = min(ymin_hist, y[y > 0].min())
                 else:
-                    ax.plot(e * 1e-6, y, color=c, lw=1.5, label=label, ls=ls,
-                            zorder=2 + k)
+                    # the first phtne bin [0, dE] holds the integrated
+                    # xi^(-2/3) soft-photon divergence: its mean is ~3x the
+                    # value at dE and it has no place on a log energy axis
+                    s0 = 1 if (ax is ax_ne and log_ne) else 0
+                    ax.plot(e[s0:] * 1e-6, y[s0:], color=c, lw=1.5, label=label,
+                            ls=ls, zorder=2 + k)
             nmax = max(nmax, n.max())
             nemax = max(nemax, ne.max())
             # ignore the empty tail of the spectrum grid: stop where the
@@ -201,7 +206,7 @@ def main():
         if np.isfinite(xlo):
             pad = 0.1 * (xhi - xlo)
             ax_xy.set_xlim(xlo - pad, xhi + pad)
-        ax_xy.set(xlabel=r"$x$ ($\mu$m)", ylabel=r"$y$ ($\mu$m)",
+        ax_xy.set(xlabel=r"$z$ ($\mu$m)", ylabel=r"$x$ ($\mu$m)",
                   title="Electron trajectory (interaction region)")
         ax_e.set(xlabel="time (fs)", ylabel="electron energy (MeV)",
                  title="Electron energy")

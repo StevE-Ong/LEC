@@ -29,29 +29,29 @@ subroutine pairs
    allocate(qmitt3(emitgrid) )
    allocate(qmittt(emitgrid) )
 
-   eneh = 1.d0*em
+   eneh = 1.0_dp*em
    ened = eneh/emitgrid
    lall = emitgrid/30
-   qmit3 = 0.d0
+   qmit3 = 0.0_dp
    do lp = 1,30
       iptss = (lp - 1)*lall + 1
       iptff = lp*lall
       do i = iptss,iptff
-         ene0 = (dble(i) - 0.5d0)*ened
-         if(ene0.ge.2.d0) then
-            kk = min(idnint(log(ene0*0.5d0)/dp1 + 1.d0),lpx)
+         ene0 = (real(i,dp) - 0.5_dp)*ened
+         if(ene0.ge.2.0_dp) then
+            kk = min(nint(log(ene0*0.5_dp)/dp1 + 1.0_dp),lpx)
             ff = totalh(kk)
-            ene = (1.d0 - dexp(-3.d-5*ff))*emitt3(i)
+            ene = (1.0_dp - exp(-3.0e-5_dp*ff))*emitt3(i)
 !          Integration of total cross section
-            ff = totalh2(kk)*1000.d0
+            ff = totalh2(kk)*1000.0_dp
 !          coefficient
-            ff1 = ene0/1000.d0
+            ff1 = ene0/1000.0_dp
             gg = ene/ff*ened/ff1
 
             do k = 1,emitgrid
-               enea = (dble(k)-0.5d0)*ened
-               ii = idnint(enea/ene0*1000.d0 + 0.5d0)
-               xe = enea/ene0*1000.d0 + 0.5d0 - dble(ii)
+               enea = (real(k,dp)-0.5_dp)*ened
+               ii = nint(enea/ene0*1000.0_dp + 0.5_dp)
+               xe = enea/ene0*1000.0_dp + 0.5_dp - real(ii,dp)
                if(ii.ge.1000) exit
                if(ii.ge.1) then
                   ttt = resultl(ii,kk)&
@@ -64,7 +64,7 @@ subroutine pairs
    end do
 
    do i = 1,emitgrid
-      ff = 0.d0
+      ff = 0.0_dp
       do k = 1,30
          ff = ff + qmit3(i,k)
       end do
@@ -73,7 +73,7 @@ subroutine pairs
 
 !     End convert to the positron track data using material filter
 !     Summation in MPI processes
-   call mpi_allreduce(qmitt3,qmittt,emitgrid,mpi_real8&
+   call mpi_allreduce(qmitt3,qmittt,emitgrid,mpi_wp&
    &,mpi_sum,mpi_comm_world,ierr)
 
 !     Output positron spectrum data
@@ -83,8 +83,8 @@ subroutine pairs
       write(fo_name2,444) trim(data_file)//'pairTT', jobno
       open (pair_unit,file=fo_name2,form='formatted',status='unknown')
       do i = 1,emitgrid
-         ene0 = (dble(i)-0.5d0)*ened
-         write(pair_unit,*) ene0*0.511d6, qmittt(i)*const
+         ene0 = (real(i,dp)-0.5_dp)*ened
+         write(pair_unit,*) ene0*0.511e6_dp, qmittt(i)*const
       end do
    end if
 

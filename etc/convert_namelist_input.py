@@ -22,36 +22,38 @@ KEYMAP = [
     ("pp",         "pulse_length",     "Laser", "[m]"),
     ("sp",         "spot_size",        "Laser", "waist radius (1/e2) [m]"),
     ("Ev",         "electron_energy",  "Electron beam", "initial kinetic energy [eV]"),
-    ("alpha",      "beam_size",        "Electron beam", "transverse beam size [m]; 0 = single electron"),
+    ("loadpar",    "load_particle_profile", "Electron beam", "single, gaussian, uniform, maxwellian, distribution"),
+    ("alpha",      "beam_size",        "Electron beam", "rms beam size in x, y, z (gaussian) [m]"),
     ("enum",       "electron_number",  "Electron beam", "electrons per shot"),
     ("bin",        "energy_bin",       "Electron beam", "spectrum energy bin [eV]"),
     ("shot",       "num_shots",        "Electron beam", ""),
     ("inc_ang",    "incident_angle",   "Electron beam", "[degree]"),
     ("xinit",      "initial_position", "Configuration", ""),
     ("rmass",      "mass_ratio",       "Configuration", ""),
-    ("sigmax",     "beam_sigma_x",     "Configuration", ""),
-    ("sigmay",     "beam_sigma_y",     "Configuration", ""),
-    ("sigmaz",     "beam_sigma_z",     "Configuration", ""),
+    ("sigmax",     "beam_sigma_z",     "Configuration", ""),
+    ("sigmay",     "beam_sigma_x",     "Configuration", ""),
+    ("sigmaz",     "beam_sigma_y",     "Configuration", ""),
     ("iconR",      "pusher",           "Physical processes", "Lorentz, Sokolov, Landau_Lifshitz, Stochastic"),
     ("QED",        "enable_qed",       "Physical processes", ""),
     ("ipl",        "polarization",     "Physical processes", "0 linear, 1 circular"),
-    ("shape",      "pulse_shape",      "Physical processes", "0 Gaussian, 1 paraxial 5th order"),
+    ("shape",      "laser_pulse",      "Physical processes", "wavepacket, gaussian_beam, paraxial (5th order)"),
     ("OutRad",     "calculate_radiation", "Physical processes", ""),
     ("OutPairs",   "output_pairs",     "Physical processes", ""),
-    ("loadpar",    "load_particles",   "Particle loading and seeds", ""),
     ("loadseed",   "load_seed",        "Particle loading and seeds", ""),
     ("qedseed",    "qed_seed",         "Particle loading and seeds", ""),
-    ("background", "background_field", "Particle loading and seeds", ""),
 ]
 OLD = {old.lower(): (old, new, sec, com) for old, new, sec, com in KEYMAP}
 
 # old integer codes -> new values
 PUSHERS = {"0": "Lorentz", "1": "Sokolov", "2": "Landau_Lifshitz", "3": "Stochastic"}
-# old 0/1 flags that are now logicals
-LOGICALS = {"QED", "OutRad", "OutPairs", "loadpar"}
-# old keys with no counterpart left: dropped, with a note on stderr
-OBSOLETE = {"photons": "photons: emitted photon energies are always binned "
-            "into dist_ph###.dat by the Stochastic pusher"}
+SHAPES = {"0": "wavepacket", "1": "paraxial"}
+# NAMELIST 0/1 flags that are logicals (true/false) in key = value decks
+LOGICALS = {"QED", "OutRad", "OutPairs"}
+# NAMELIST keys without a counterpart: dropped, with a note on stderr
+OBSOLETE = {"photons": "photons: the Stochastic pusher always writes every "
+            "emitted photon to photons/data.<node>",
+            "background": "background: the static background field is not "
+            "supported"}
 
 
 def translate(old, val):
@@ -59,6 +61,10 @@ def translate(old, val):
         if val not in PUSHERS:
             raise SystemExit(f"error: unknown iconR value {val!r}")
         return PUSHERS[val]
+    if old == "shape":
+        if val.strip() not in SHAPES:
+            raise SystemExit(f"error: unknown shape value {val!r}")
+        return SHAPES[val.strip()]
     if old in LOGICALS:
         return "false" if val.strip() == "0" else "true"
     return val
@@ -76,6 +82,10 @@ def parse(text):
             key, val = (s.strip() for s in item.split("=", 1))
             if not key:
                 continue
+            if key.lower() == "background" and \
+                    float(val.lower().replace("d", "e")) != 0.0:
+                raise SystemExit("error: background = " + val + " but the "
+                                 "background field has been removed")
             if key.lower() in OBSOLETE:
                 print(f"note: dropping obsolete {OBSOLETE[key.lower()]}",
                       file=sys.stderr)
@@ -88,7 +98,20 @@ def parse(text):
     return values
 
 
+def profile(values):
+    """load_particle_profile of an old deck: loadpar = 1 read the energies
+    from load_particle.dat, alpha > 0 loaded a beam, else one electron.
+    (The old beam was a grid weighted by exp(-(r/alpha)^2); the gaussian
+    profile samples a Gaussian of rms alpha in x, y and z.)"""
+    if values.get("loadpar", "0").strip() != "0":
+        return "distribution"
+    alpha = float(values.get("alpha", "0").lower().replace("d", "e"))
+    return "gaussian" if alpha > 0 else "single"
+
+
 def render(values):
+    values = dict(values)
+    values["loadpar"] = profile(values)
     out = ['# LEC input deck — "key = value" lines, # for comments.',
            "# Converted from NAMELIST format by etc/convert_namelist_input.py."]
     section = None

@@ -16,7 +16,7 @@ spot_size        = 2.0d-6     # waist radius (1/e2) [m]
 
 # --- Electron beam ---
 electron_energy  = 100.d6     # initial kinetic energy [eV]
-beam_size        = 0.0d-6     # transverse beam size [m]; 0 = single electron
+load_particle_profile = single  # single, gaussian, uniform, maxwellian, distribution
 electron_number  = 1.0d0      # electrons per shot
 energy_bin       = 1.d6       # spectrum energy bin [eV]
 num_shots        = 1
@@ -25,20 +25,18 @@ incident_angle   = 0.d0       # [degree]
 # --- Configuration ---
 initial_position = 2.d0
 mass_ratio       = 1.d0
-beam_sigma_x     = 0.1d0
+beam_sigma_x     = 0.01d0
 beam_sigma_y     = 0.01d0
-beam_sigma_z     = 0.01d0
+beam_sigma_z     = 0.1d0
 
 # --- Physical processes ---
 pusher           = Sokolov    # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
 enable_qed       = true
 polarization     = 0          # 0 linear, 1 circular
-pulse_shape      = 0          # 0 Gaussian, 1 paraxial 5th order
+laser_pulse      = wavepacket  # wavepacket, gaussian_beam, paraxial (5th order)
 calculate_radiation = true
 output_pairs     = false
 
 # --- Particle loading and seeds ---
-load_particles   = false
 load_seed        = 33587
 qed_seed         = 0
-background_field = 0

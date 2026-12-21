@@ -3,14 +3,23 @@
 Layout of a run directory written by bin/LEC:
 
     input.dat                 key = value deck
-    trajectory<i>/data.<rank> sampled orbits: t [s], x, y, z [m], px, py
-                              [gamma*beta], electron energy [eV], Xi
-    particles_<step>/data.<rank>
+    trajectory<i>/data.<node> sampled orbits of the ranks of one compute
+                              node: global rank, t [s], x, y, z [m], px, py,
+                              pz [gamma*beta], electron energy [eV], Xi
+                              (one row per rank at every output step)
+
+Frame: the electrons move along +z, the laser along -z, and linear
+polarisation has E along x. Files are one per compute node (data.<node>),
+written by the node's first rank for all its ranks. Older trajectory files
+have one file per rank and no rank column (9 columns); with 8 (or 7)
+columns, without pz, they are in the laser frame (laser along +x, E along y, electrons along -x);
+load_orbit converts them.
+    particles_<step>/data.<node>
                               all particles at step 0, every
                               diagnostic_period steps and the last step:
                               x, y, z [m], px, py, pz [gamma*beta],
                               weight [electrons]; header '# step = N  t [s] = T'
-    photons/data.<rank>       Stochastic pusher, one row per emitted photon:
+    photons/data.<node>       Stochastic pusher, one row per emitted photon:
                               t [s], x, y, z [m], E_photon [eV], px, py, pz
                               of the emitting electron after the emission
                               [gamma*beta], chi, weight [electrons]
@@ -82,32 +91,53 @@ def input_float(run, key, default):
     return float(v.lower().replace("d", "e"))
 
 
+def _split_ranks(d):
+    """Rows of a trajectory file per rank: {rank: 9-column array}. Files
+    with a leading rank column (10 columns) are split; older one-file-per-
+    rank files (9, 8 or 7 columns) are returned as rank -1."""
+    if d.shape[1] == 10:
+        r = d[:, 0].astype(int)
+        return {k: d[r == k, 1:] for k in np.unique(r)}
+    return {-1: d}
+
+
+def _orbit_columns(d):
+    """t, x, z (lab frame) and energy of a 9/8/7-column orbit."""
+    if d.shape[1] == 9:              # t x y z px py pz energy chi
+        return d[:, 0], d[:, 1], d[:, 3], d[:, 7]
+    if d.shape[1] == 8:              # laser frame: t x y z px py energy chi
+        return d[:, 0], d[:, 2], -d[:, 1], d[:, 6]
+    return d[:, 0], d[:, 2], -d[:, 1], d[:, 5]   # laser frame, no pz
+
+
 def load_orbit(run):
-    """Orbit of sampled particle 1 (lowest rank): t, x, y, energy [eV]."""
+    """Orbit of sampled particle 1 of rank 0 (the lowest rank) in the lab
+    frame: t, z (beam axis), x (polarisation direction) [m], energy [eV].
+    Files in the laser frame (laser along +x, 8 or 7 columns) are
+    converted: z = -x', x = y'."""
     run = run.split("+")[0]
-    ranks = glob.glob(os.path.join(run, "trajectory1", "data.*"))
-    f = (min(ranks, key=lambda r: int(r.rsplit(".", 1)[1])) if ranks
-         else find(run, "orbt1q"))   # orbt1q<job>.dat: before the postPIC layout
+    files = glob.glob(os.path.join(run, "trajectory1", "data.*"))
+    f = (min(files, key=lambda r: int(r.rsplit(".", 1)[1])) if files
+         else find(run, "orbt1q"))   # orbt1q<job>.dat: single-file layout
     if f is None:
         raise SystemExit(f"no trajectory1/data.* or orbt1q*.dat in {run}")
-    d = np.loadtxt(f)
-    if d.shape[1] == 8:
-        t, x, y, z, px, py, ene, xi = d.T
-    else:                            # decks from before the z column
-        t, x, y, px, py, ene, xi = d.T
-    return t, x, y, ene
+    per_rank = _split_ranks(np.loadtxt(f, ndmin=2))
+    t, x, z, ene = _orbit_columns(per_rank[min(per_rank)])
+    return t, z, x, ene
 
 
 def load_trajectories(run):
-    """Energy histories of all sampled particles: list of (t [s],
-    total energy [eV]) from trajectory<i>/data.<rank>, written every
+    """Energy histories of all sampled particles of all ranks: list of
+    (t [s], total energy [eV]) from trajectory<i>/data.<node>, written every
     output_period steps (much finer than the particles_<step>/ snapshots).
     Empty list if the run has none."""
     out = []
     for f in sorted(glob.glob(os.path.join(run, "trajectory*", "data.*"))):
         d = np.loadtxt(f, ndmin=2)
         if d.size:
-            out.append((d[:, 0], d[:, 6] if d.shape[1] == 8 else d[:, 5]))
+            for orbit in _split_ranks(d).values():
+                t, _, _, ene = _orbit_columns(orbit)
+                out.append((t, ene))
     return out
 
 
@@ -148,8 +178,8 @@ def gamma(p):
 
 def mean_energy_evolution(run):
     """Weighted mean total electron energy [eV] per snapshot, with the
-    mean positive and mean negative deviation from it (the band of the old
-    AveEne<job>.dat): t [s], mean, mean + dev_plus, mean - dev_minus."""
+    mean positive and mean negative deviation from it: t [s], mean,
+    mean + dev_plus, mean - dev_minus."""
     rows = []
     for step in particle_steps(run):
         t, p = load_particles(run, step)
@@ -164,9 +194,7 @@ def mean_energy_evolution(run):
 
 def energy_histogram(run, step, bins=256, emax=None):
     """Kinetic-energy distribution of one snapshot: bin centres [eV] and
-    electrons per bin. Default range 0..1.5 electron_energy (the old
-    dist_fn files stopped at electron_energy and piled everything above
-    into the last bin), 256 bins."""
+    electrons per bin. Default range 0..1.5 electron_energy, 256 bins."""
     _, p = load_particles(run, step)
     ek = (gamma(p) - 1.0) * MC2_EV
     if emax is None:
@@ -176,22 +204,22 @@ def energy_histogram(run, step, bins=256, emax=None):
 
 
 def momentum_histogram2d(run, step, bins=64, span=0.15):
-    """Transverse momentum distribution (py, pz) [gamma*beta] of one
-    snapshot over +-span * p0, as the old dist_fn2d files (py is taken in
-    the frame rotated by incident_angle)."""
+    """Transverse momentum distribution (px, py) [gamma*beta] of one
+    snapshot over +-span * p0 (px is taken perpendicular to the beam direction tilted by incident_angle in the
+    z-x plane)."""
     _, p = load_particles(run, step)
     ev = input_float(run, "electron_energy", 100e6)
     ang = np.radians(input_float(run, "incident_angle", 0.0))
     p0 = np.sqrt((ev / MC2_EV + 1.0)**2 - 1.0)
-    py = -p[:, 3] * np.sin(ang) + p[:, 4] * np.cos(ang)
+    px = p[:, 3] * np.cos(ang) + p[:, 5] * np.sin(ang)
     lim = span * p0
-    h, ey, ez = np.histogram2d(py, p[:, 5], bins=bins,
+    h, ex, ey = np.histogram2d(px, p[:, 4], bins=bins,
                                range=[[-lim, lim], [-lim, lim]], weights=p[:, 6])
-    return h, ey, ez
+    return h, ex, ey
 
 
 def load_photons(run):
-    """All ranks of photons/data.*: array N x 10 (t, x, y, z, E [eV],
+    """All nodes of photons/data.*: array N x 10 (t, x, y, z, E [eV],
     px, py, pz, chi, weight), possibly empty."""
     files = sorted(glob.glob(os.path.join(run, "photons", "data.*")))
     if not files:

@@ -12,7 +12,8 @@
 # The Fortran build (mpif90, OpenMP) uses the system compiler and MPI.
 # The 'science' style renders text with LaTeX; without a latex binary
 # lec_io.use_style() adds 'no-latex'.
-# docs/requirements.txt lists the same Sphinx packages for Read the Docs.
+# docs/requirements.txt lists the same Sphinx packages for Read the Docs
+# (without sphinx-autobuild, which is only for local previews).
 
 name: LECenv
 channels:
@@ -27,3 +28,4 @@ dependencies:
   - sphinx>=7.0
   - sphinx_rtd_theme>=2.0
   - sphinxcontrib-bibtex>=2.6
+  - sphinx-autobuild   # live preview: sphinx-autobuild docs/source docs/build/html

@@ -16,23 +16,11 @@ program main
       call mpi_init(ierr)
       call mpi_comm_size(mpi_comm_world,nprocs,ierr)
       call mpi_comm_rank(mpi_comm_world,myrank,ierr)  !initialize mpi
+      call setup_node_communicator()   ! output files are one per compute node
 
 !$omp parallel
       threads = omp_get_num_threads()
 !$omp end parallel
-
-#ifdef GPU
-      ! Verify that GPU offload is actually executing on device, not falling back to host
-      if (myrank == 0) then
-!$omp target
-          if (omp_is_initial_device()) then
-              write(*,*) 'WARNING: OpenMP target is running on host (no GPU found or driver missing)'
-          else
-              write(*,*) 'GPU offload active: each MPI rank targets one GPU device'
-          end if
-!$omp end target
-      end if
-#endif
 
       call welcome
 
@@ -60,13 +48,13 @@ program main
          call start_compute_timer()
 
          t = t + dt
-         call push_particles     ! pusher selected in input.dat  [GPU kernel]
+         call push_particles     ! pusher selected in input.dat
 
          call end_compute_timer(kstep)
 
          call start_io_timer()
          call output_trajectory  ! output sampled electron orbits
-         if (trim(pusher) == 'stochastic') call output_photons   ! photons/data.<rank>
+         if (trim(pusher) == 'stochastic') call output_photons   ! photons/data.<node>
          call end_io_timer(kstep)
 
          ! store emission data for the spectra of the deterministic pushers
@@ -87,7 +75,9 @@ program main
 
       call start_postprocess_timer()
       if (calculate_radiation) call output_radiation_spectrum()
-      if (output_pairs) call pairs
+      ! (to do) Bethe-Heitler pair production is disabled in this version;
+      ! output_pairs is ignored (IO.F90) and pairs is not called.
+      ! if (output_pairs) call pairs
       call end_postprocess_timer()
 
       call output_profiling_summary()

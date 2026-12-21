@@ -20,7 +20,7 @@ This code includes the following features:
 - Simulating a single electron or an electron bunch
 - Calculating radiation spectrum and photon number distribution
 - Calculating radiation angular distribution (currently not active)
-- Pair production
+- Pair production (to do: disabled in this version)
   - Bethe-Heitler
   - nonlinear Breit-Wheeler (to do)  
 - Laser field beyond paraxial approximation up to fifth order
@@ -36,7 +36,6 @@ To begin, the following dependencies are required:
 #### Build:
 ```
 make                  # -> bin/LEC   (make clean to remove build files)
-make gpu-nvidia       # NVIDIA HPC SDK, OpenMP offload (cc >= 7.0) -> bin/LEC-gpu-nvidia
 ```
 #### Running simulation:
 ```

@@ -1,14 +1,14 @@
 #!/bin/bash
 # ==============================================================================
-# LEC full simulation driver, modeled on postPIC's run_full_simulation.sh.
+# LEC full simulation driver.
 #
 # Builds LEC into a target run directory, copies the input template there if
 # none exists, runs the simulation and plots the result. Usage:
 #
-#   ./run_full_simulation.sh -o /path/to/run_dir [-n nprocs] [-p]
+#   ./run_full_simulation.sh -o /path/to/run_dir [-n nprocs] [-p] [-s]
 #
 # Outputs in the run directory: LEC.log (run log with the 5 % progress
-# lines), trajectory<i>/data.<rank>, phtne###.dat, compile.log and
+# lines), trajectory<i>/data.<node>, phtne###.dat, compile.log and
 # lec_run.png (trajectory, energy and photon spectrum).
 # ==============================================================================
 set -e
@@ -19,21 +19,25 @@ YELLOW='\033[1;33m'
 NC='\033[0m'
 
 usage() {
-    echo "Usage: $0 -o <target_dir> [-n <nprocs>] [-p]"
+    echo "Usage: $0 -o <target_dir> [-n <nprocs>] [-p] [-s]"
     echo "  -o   output/run directory (required)"
     echo "  -n   number of MPI ranks (default: 1)"
     echo "  -p   skip the plot step"
+    echo "  -s   single precision (make PRECISION=single, bin/LEC-single)"
     exit 1
 }
 
 NPROCS=1
 TARGET_DIR=""
 PLOT=1
-while getopts "o:n:ph" opt; do
+PRECISION=double
+EXE=LEC
+while getopts "o:n:psh" opt; do
     case $opt in
         o) TARGET_DIR=$OPTARG ;;
         n) NPROCS=$OPTARG ;;
         p) PLOT=0 ;;
+        s) PRECISION=single ; EXE=LEC-single ;;
         *) usage ;;
     esac
 done
@@ -60,22 +64,22 @@ else
     echo -e "${YELLOW}✓${NC} Using existing $TARGET_DIR/input.dat"
 fi
 
-# 2. Build into the run directory (relocatable build, postPIC style).
+# 2. Build into the run directory (relocatable build).
 #    make clean also removes the previous LEC.log of this run directory.
 echo -e "${YELLOW}Building...${NC}"
 make clean DIR="$TARGET_DIR" > /dev/null 2>&1 || true
-if ! make DIR="$TARGET_DIR" > "$TARGET_DIR/compile.log" 2>&1; then
+if ! make DIR="$TARGET_DIR" PRECISION="$PRECISION" > "$TARGET_DIR/compile.log" 2>&1; then
     echo -e "${RED}✗ Build failed; last lines of $TARGET_DIR/compile.log:${NC}"
     tail -20 "$TARGET_DIR/compile.log"
     exit 1
 fi
-echo -e "${GREEN}✓${NC} Build complete ($TARGET_DIR/compile.log)"
+echo -e "${GREEN}✓${NC} Build complete, $PRECISION precision ($TARGET_DIR/compile.log)"
 
 # 3. Run. The QED table is found via LEC_TABLE_DIR (set below), the run
 #    dir, or ./TABLE/. Progress and the run log go to $TARGET_DIR/LEC.log.
 export LEC_TABLE_DIR="${LEC_TABLE_DIR:-$SCRIPT_DIR/TABLE}"
 echo -e "${YELLOW}Running...${NC}"
-if ! echo "$TARGET_DIR" | mpirun -np "$NPROCS" "$TARGET_DIR/bin/LEC"; then
+if ! echo "$TARGET_DIR" | mpirun -np "$NPROCS" "$TARGET_DIR/bin/$EXE"; then
     echo -e "${RED}✗ Simulation failed (see the messages above and $TARGET_DIR/LEC.log)${NC}"
     exit 1
 fi
@@ -98,5 +102,5 @@ fi
 
 echo -e "${GREEN}=== Done. Outputs in $TARGET_DIR ===${NC}"
 echo "  Run log     : $TARGET_DIR/LEC.log"
-echo "  Trajectories: $(ls -d "$TARGET_DIR"/trajectory* 2>/dev/null | wc -l) directories, trajectory<i>/data.<rank>"
+echo "  Trajectories: $(ls -d "$TARGET_DIR"/trajectory* 2>/dev/null | wc -l) directories, trajectory<i>/data.<node>"
 ls "$TARGET_DIR"

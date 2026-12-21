@@ -12,15 +12,16 @@ ref=$1
 test=$2
 status=0
 
-# In the run log (LEC.log; output###.dat before it), drop the
-# parameter-echo header (everything before the "Check OpenMP" line), the
-# wall-clock lines (initialization time, the 5 % progress lines' elapsed
-# time, old timer lines) and the PERFORMANCE SUMMARY block at the tail.
+# In the run log (LEC.log, or output###.dat), drop the parameter-echo
+# header (everything before the "Check OpenMP" line), the wall-clock lines
+# (initialization time, the elapsed time of the 5 % progress lines, timer
+# lines) and the PERFORMANCE SUMMARY block at the tail.
 mask() {
     sed -n '/Check OpenMP/,$p' "$1" \
         | sed '/PERFORMANCE SUMMARY/,$d' \
         | grep -Ev '^ (all      |initc    |pmove    |rad      |reduction\(rad\)|others   ):' \
         | grep -v 'Initialization time:' \
+        | grep -v 'QED table:' \
         | sed -E 's/\| elapsed = *[0-9.]+ s$/| elapsed = (masked)/' \
         | sed '${/^ *$/d}'
 }
