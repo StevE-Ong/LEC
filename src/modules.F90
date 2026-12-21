@@ -85,6 +85,12 @@ module sim_common
    real(dp) :: temperature   ! slope T of the maxwellian profile [eV]
    real(dp) :: dz,dt,dti,dt1,tt
    real(dp) :: ww,wp,wk,pp,pw,pi,pi2,ppt,sp,ws,lb,wb
+   ! tfwhm: input pulse duration, FWHM of the intensity [s]; pp, the pulse
+   ! length L [m] of the field envelope, is derived from it per laser_pulse
+   real(dp) :: tfwhm
+   ! spfwhm: input spot size, FWHM diameter of the intensity at focus [m];
+   ! sp, the waist radius w0 (1/e2 intensity), is derived from it
+   real(dp) :: spfwhm
    real(dp) :: we0i,wpi,wsi,pksout,wmin,www,tm,um,ff1,ened
    real(dp) :: eneh,enev,ene0,ene,emaxv,we0,xi,enn,enea
    real(dp) :: x0,y0,z0,tx,ty,tz,percentage

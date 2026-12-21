@@ -10,8 +10,8 @@ div2             = 40.d0      # laser wavelength / grid separation
 # --- Laser ---
 laser_intensity  = 5.0d22     # [W/cm2]
 laser_wavelength = 1.0d-6     # [m]
-pulse_length     = 25.d-6     # [m]
-spot_size        = 2.0d-6     # waist radius (1/e2) [m]
+pulse_duration   = 98.12d-15  # FWHM of intensity [s]
+spot_fwhm        = 2.355d-6   # FWHM diameter of intensity [m]
 
 # --- Electron beam ---
 electron_energy  = 100.d6     # initial kinetic energy [eV]

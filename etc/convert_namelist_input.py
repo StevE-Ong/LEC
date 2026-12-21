@@ -8,6 +8,7 @@ Without a second argument the result is printed to stdout. Values are copied
 verbatim (Fortran literals such as 1.0d21 are accepted by the new parser).
 Keys missing from the old deck are omitted, so the code defaults apply.
 """
+import math
 import re
 import sys
 
@@ -19,8 +20,8 @@ KEYMAP = [
     ("div2",       "div2",             "Time and grid", "laser wavelength / grid separation"),
     ("SL",         "laser_intensity",  "Laser", "[W/cm2]"),
     ("pw",         "laser_wavelength", "Laser", "[m]"),
-    ("pp",         "pulse_length",     "Laser", "[m]"),
-    ("sp",         "spot_size",        "Laser", "waist radius (1/e2) [m]"),
+    ("pp",         "pulse_duration",   "Laser", "FWHM of intensity [s]"),
+    ("sp",         "spot_fwhm",        "Laser", "FWHM diameter of intensity [m]"),
     ("Ev",         "electron_energy",  "Electron beam", "initial kinetic energy [eV]"),
     ("loadpar",    "load_particle_profile", "Electron beam", "single, gaussian, uniform, maxwellian, distribution"),
     ("alpha",      "beam_size",        "Electron beam", "rms beam size in x, y, z (gaussian) [m]"),
@@ -114,9 +115,29 @@ def profile(values):
     return "gaussian" if alpha > 0 else "single"
 
 
+def duration(values):
+    """pulse_duration (intensity FWHM [s]) of the old pulse length pp [m]:
+    LEC derives L = FWHM c/k back from it, with c = 3e8 m/s and
+    k = sqrt(2 ln 2) for the exp(-(eta/L)^2) envelope (shape 0) or
+    2 asinh(1) for the sech envelope (shape 1, paraxial). Written with
+    full precision, so the run uses the old L."""
+    length = float(values["pp"].lower().replace("d", "e"))
+    if values.get("shape", "0").strip() == "1":
+        k = 2.0 * math.asinh(1.0)
+    else:
+        k = math.sqrt(2.0 * math.log(2.0))
+    return repr(length * k / 3.0e8)
+
+
 def render(values):
     values = dict(values)
     values["loadpar"] = profile(values)
+    if "pp" in values:
+        values["pp"] = duration(values)
+    if "sp" in values:
+        # old sp was the waist radius w0; LEC derives w0 = FWHM/sqrt(2 ln 2)
+        w0 = float(values["sp"].lower().replace("d", "e"))
+        values["sp"] = repr(w0 * math.sqrt(2.0 * math.log(2.0)))
     out = ['# LEC input deck — "key = value" lines, # for comments.',
            "# Converted from NAMELIST format by etc/convert_namelist_input.py."]
     section = None

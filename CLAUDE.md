@@ -133,7 +133,7 @@ Electrons move along +z, the laser along -z with its focus at the origin, linear
 
 ### Normalisation (`initialize_simulation`)
 
-`Rm = 17/BL` (Larmor radius at c, BL in Gauss), `Rd = min(Rm/div, pw/div2)`, `dz = (1/div)·Rd/Rd1`, `dt = 0.5·dz`. Momenta are normalised γβ; energies in units of mc² (0.511 MeV). Input is SI; outputs multiply back by `Rx`, `Rt2`, `0.511d6`.
+`Rm = 17/BL` (Larmor radius at c, BL in Gauss), `Rd = min(Rm/div, pw/div2)`, `dz = (1/div)·Rd/Rd1`, `dt = 0.5·dz`. The input `pulse_duration` (`tfwhm`) is the intensity FWHM [s]; `initialize_simulation` derives the field-envelope length `pp` = L [m] from it per `laser_pulse` (L = tfwhm·vl/sqrt(2 ln 2) for the exp(-(eta/L)^2) envelopes, tfwhm·vl/(2 asinh 1) for paraxial's sech), and `wp` (normalised L) and `initial_position` (in units of L) follow from `pp`. Likewise `spot_fwhm` (`spfwhm`) is the FWHM diameter of the intensity at focus and `sp` = w0 = spfwhm/sqrt(2 ln 2) (same for all three models: field exp(-r^2/w0^2)). The baseline decks give `pulse_duration` and `spot_fwhm` to 16 digits so that L and w0 are exactly the old 25e-6 m and 2e-6 m. Momenta are normalised γβ; energies in units of mc² (0.511 MeV). Input is SI; outputs multiply back by `Rx`, `Rt2`, `0.511d6`.
 
 ### Parallelism
 

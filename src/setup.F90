@@ -44,7 +44,19 @@ subroutine initialize_simulation()
    wz = vz/(em + 1.0_dp)               ! v0/c, along +z
    vx = 0.0_dp
    vy = 0.0_dp
+   ! pulse length L of the field envelope from the intensity FWHM tfwhm:
+   ! exp(-(eta/L)^2) (wavepacket, gaussian_beam): FWHM = sqrt(2 ln 2) L/c,
+   ! sech(eta/L) (paraxial): FWHM = 2 asinh(1) L/c
+   select case (trim(laser_pulse))
+   case ('paraxial')
+      pp = tfwhm*vl/(2.0_dp*asinh(1.0_dp))
+   case default
+      pp = tfwhm*vl/sqrt(2.0_dp*log(2.0_dp))
+   end select
    ppt = pp/vl
+   ! waist radius w0 from the FWHM diameter of the intensity at focus: all
+   ! three models have the field exp(-r^2/w0^2), so FWHM = sqrt(2 ln 2) w0
+   sp = spfwhm/sqrt(2.0_dp*log(2.0_dp))
    ww = pw/rd*dz                       ! normalized wavelength
    wk = pi2/ww                         ! normalized wave number
    wp = pp/rd*dz                       ! normalized pulse length
@@ -85,10 +97,11 @@ subroutine initialize_simulation()
    write(log_file_unit,*) "Peak magnetic field       [Gauss]", bl
    write(log_file_unit,*) "Larmor radius for light speed [m]", rm
    write(log_file_unit,*) "laser wavelength              [m]", pw
-   write(log_file_unit,*) "pulse length                  [m]", pp
-   write(log_file_unit,*) "pulse duration                [s]", ppt
-   write(log_file_unit,*) "pulse duration (FWHM)         [s]", ppt*1.1774_dp
-   write(log_file_unit,*) "waist radius (1/e2)           [m]", sp
+   write(log_file_unit,*) "pulse duration (FWHM)         [s]", tfwhm
+   write(log_file_unit,*) "pulse length L                [m]", pp
+   write(log_file_unit,*) "L/c                           [s]", ppt
+   write(log_file_unit,*) "spot size (FWHM diameter)     [m]", spfwhm
+   write(log_file_unit,*) "waist radius w0 (1/e2)        [m]", sp
 
    write(log_file_unit,*) " "
    write(log_file_unit,*) "Parameters for electron beam"

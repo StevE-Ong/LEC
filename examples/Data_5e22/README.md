@@ -1,7 +1,8 @@
 # 5×10²² W/cm² — three radiation models
 
-A 100 MeV electron counter-propagating into a 1 µm, 25 µm long, 2 µm waist
-pulse at 5×10²² W/cm². The three decks differ only in how the radiation is
+A 100 MeV electron counter-propagating into a 1 µm wavelength pulse of
+98.12 fs FWHM duration and 2.355 µm FWHM spot (L = 25 µm, w0 = 2 µm) at
+5×10²² W/cm². The three decks differ only in how the radiation is
 treated:
 
 | directory    | `pusher`     | `enable_qed` | model                                |

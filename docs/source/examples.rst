@@ -39,8 +39,8 @@ A 100 MeV electron collides head-on with a :math:`10^{22}~\mathrm{W cm^{-2}}`, 0
    div2             = 40.d0
    laser_intensity  = 1.0d22
    laser_wavelength = 0.8d-6
-   pulse_length     = 5.6d-6
-   spot_size        = 1.44d-6
+   pulse_duration   = 21.98d-15
+   spot_fwhm        = 1.695d-6
    laser_pulse      = wavepacket
    electron_energy  = 100.d6
    load_particle_profile = single
@@ -95,8 +95,8 @@ A bunch of :math:`10^9` electrons with 600 MeV collides with a :math:`10^{22}~\m
    div2             = 40.d0
    laser_intensity  = 1.d22
    laser_wavelength = 0.82d-6
-   pulse_length     = 3.3d-6
-   spot_size        = 5.5d-6
+   pulse_duration   = 12.95d-15
+   spot_fwhm        = 6.476d-6
    laser_pulse      = wavepacket
    electron_energy  = 600.d6
    load_particle_profile = gaussian

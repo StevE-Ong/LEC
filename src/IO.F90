@@ -31,8 +31,8 @@ subroutine set_default_parameters
    sl      = 1.0e21_dp          ! laser intensity        [W/cm2]
    ev      = 100.0e6_dp          ! electron kinetic energy [eV]
    pw      = 1.0e-6_dp          ! laser wavelength        [m]
-   pp      = 25.0e-6_dp          ! pulse length            [m]
-   sp      = 2.0e-6_dp          ! waist radius (1/e2)     [m]
+   tfwhm   = 98.12e-15_dp        ! pulse duration, FWHM of intensity [s]
+   spfwhm  = 2.355e-6_dp         ! spot size, FWHM diameter of intensity [m]
    load_particle_profile = 'single'
    particle_sample = 10000     ! macro-particles (all ranks)
    alpha   = 1.0e-6_dp         ! rms beam size (gaussian) [m]
@@ -181,10 +181,10 @@ subroutine assign_parameter(keyword, value_str)
       read(value_str,*,iostat=ios) ev
    case ('laser_wavelength')
       read(value_str,*,iostat=ios) pw
-   case ('pulse_length')
-      read(value_str,*,iostat=ios) pp
-   case ('spot_size')
-      read(value_str,*,iostat=ios) sp
+   case ('pulse_duration')
+      read(value_str,*,iostat=ios) tfwhm
+   case ('spot_fwhm')
+      read(value_str,*,iostat=ios) spfwhm
    case ('load_particle_profile')
       select case (trim(word))
       case ('single')       ; load_particle_profile = 'single'
@@ -340,8 +340,8 @@ subroutine echo_parameters
    write(log_file_unit,101) 'laser_intensity', sl
    write(log_file_unit,101) 'electron_energy', ev
    write(log_file_unit,101) 'laser_wavelength', pw
-   write(log_file_unit,101) 'pulse_length', pp
-   write(log_file_unit,101) 'spot_size', sp
+   write(log_file_unit,101) 'pulse_duration', tfwhm
+   write(log_file_unit,101) 'spot_fwhm', spfwhm
    write(log_file_unit,103) 'load_particle_profile', trim(load_particle_profile)
    write(log_file_unit,100) 'particle_sample', particle_sample
    write(log_file_unit,101) 'beam_size', alpha

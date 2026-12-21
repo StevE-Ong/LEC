@@ -20,8 +20,8 @@ This section describes the input parameters, output files, and examples. The inp
    # --- Laser ---
    laser_intensity  = 1.0d21     # [W/cm2]
    laser_wavelength = 1.0d-6     # [m]
-   pulse_length     = 25.d-6     # [m]
-   spot_size        = 2.0d-6     # [m]
+   pulse_duration   = 98.12d-15  # FWHM of intensity [s]
+   spot_fwhm        = 2.355d-6   # FWHM diameter of intensity [m]
 
    # --- Electron beam ---
    electron_energy  = 100.d6     # [eV]
@@ -83,9 +83,9 @@ The code reads only the keys and values of this page: the NAMELIST short names (
 +----------------+-----------+-------------------------+------------+
 | ``pw``         | PARAM2    | ``laser_wavelength``    | 1.0e-6     |
 +----------------+-----------+-------------------------+------------+
-| ``pp``         | PARAM2    | ``pulse_length``        | 25.0e-6    |
+| ``pp``         | PARAM2    | ``pulse_duration``      | 98.12e-15  |
 +----------------+-----------+-------------------------+------------+
-| ``sp``         | PARAM2    | ``spot_size``           | 2.0e-6     |
+| ``sp``         | PARAM2    | ``spot_fwhm``           | 2.355e-6   |
 +----------------+-----------+-------------------------+------------+
 | ``alpha``      | PARAM3    | ``beam_size``           | 1.0e-6     |
 +----------------+-----------+-------------------------+------------+
@@ -136,7 +136,7 @@ Time and grid
 
 **job_number** [*Integer*] Job number. The spectra are written to files numbered ``job_number`` (``phtne###.dat``, ``pairTT###.dat``). ``LEC.log``, the trajectories and the snapshots do not depend on it.
 
-**max_steps** [*Integer*] Number of time steps. The run starts at :math:`t = -\mathrm{initial\_position}\times\mathrm{pulse\_length}/c` and the collision is at :math:`t = 0`, so to follow the electron through the whole pulse use at least :math:`2\,\mathrm{initial\_position}\times\mathrm{pulse\_length}/(c\,\Delta t)` steps. The time step :math:`\Delta t` is written in ``LEC.log`` ("physical time step interval").
+**max_steps** [*Integer*] Number of time steps. The run starts at :math:`t = -\mathrm{initial\_position}\times L/c` and the collision is at :math:`t = 0`, so to follow the electron through the whole pulse use at least :math:`2\,\mathrm{initial\_position}\times L/(c\,\Delta t)` steps, with :math:`L` from ``pulse_duration``. The time step :math:`\Delta t` is written in ``LEC.log`` ("physical time step interval").
 
 **div, div2** [*Float*] Grid points per Larmor radius :math:`R_m` and per laser wavelength. The grid size is :math:`R_d = \min(R_m/\mathrm{div}, \lambda/\mathrm{div2})` and the time step :math:`\Delta t = 0.5 R_d/c`. :math:`R_m = mc^2/(eB_L)` is the radius of an electron at speed :math:`c` in the peak laser field, so ``div`` resolves the electron's gyration in the laser field. The Stochastic pusher needs an emission probability below :math:`10^{-3}` per step and stops with a message if ``div`` is too small.
 
@@ -151,9 +151,9 @@ Laser
 
 **laser_wavelength** [*Float*] Laser wavelength [m].
 
-**pulse_length** [*Float*] Laser pulse length :math:`L` [m]: the field envelope is :math:`\exp[-((ct + z)/L)^2]` (the laser moves along :math:`-z`). The pulse duration is :math:`\tau_\mathrm{L} = L/c` and the FWHM duration of the intensity is :math:`1.1774\,\tau_\mathrm{L}`.
+**pulse_duration** [*Float*] Laser pulse duration [s], the full width at half maximum (FWHM) of the intensity. LEC derives the pulse length :math:`L` of the field envelope from it: for ``wavepacket`` and ``gaussian_beam`` the envelope is :math:`\exp[-((ct + z)/L)^2]` (the laser moves along :math:`-z`) and :math:`L = c\,\tau_\mathrm{FWHM}/\sqrt{2\ln 2} = c\,\tau_\mathrm{FWHM}/1.1774`; for ``paraxial`` it is :math:`\mathrm{sech}((ct+z)/L)` and :math:`L = c\,\tau_\mathrm{FWHM}/(2\,\mathrm{asinh}\,1) = c\,\tau_\mathrm{FWHM}/1.7627`, with :math:`c = 3\times10^8` m/s as everywhere in LEC. Both are written in ``LEC.log``. Default 98.12 fs (:math:`L = 25~\mu\mathrm{m}`). The old NAMELIST ``pp`` was :math:`L`; the converter turns it into ``pulse_duration``.
 
-**spot_size** [*Float*] Laser waist radius :math:`w_0` (intensity at :math:`1/e^2`) [m].
+**spot_fwhm** [*Float*] Laser spot size [m], the full width at half maximum (FWHM) diameter of the intensity at focus. All three field models have the transverse profile :math:`\exp(-r^2/w_0^2)` in the field, so LEC derives the waist radius (intensity at :math:`1/e^2`) :math:`w_0 = d_\mathrm{FWHM}/\sqrt{2\ln 2} = d_\mathrm{FWHM}/1.1774`; both are written in ``LEC.log``. Default 2.355 µm (:math:`w_0 = 2~\mu\mathrm{m}`). The old NAMELIST ``sp`` was :math:`w_0`; the converter turns it into ``spot_fwhm``.
 
 **polarization** [*String*] Laser polarisation. Default ``linear``.
 
@@ -189,7 +189,7 @@ Electron beam
 
 **incident_angle** [*Float*] Angle between the electron velocity and the :math:`+z` axis, in the :math:`z`-:math:`x` plane (the polarisation plane) [degree]. Positions and momenta are rotated by it.
 
-**initial_position** [*Float*] Initial distance of the electrons from the collision point, in units of ``pulse_length``. The laser starts the same distance away on the other side, so the electrons start outside the pulse for values of about 2 or more.
+**initial_position** [*Float*] Initial distance of the electrons from the collision point, in units of the pulse length :math:`L` derived from ``pulse_duration`` (see there; :math:`L` is written in ``LEC.log``). The laser starts the same distance away on the other side, so the electrons start outside the pulse for values of about 2 or more.
 
 **mass_ratio** [*Float*] Mass of the colliding particle in electron masses, with charge :math:`-e`. ``mass_ratio = 206`` represents a muon.
 
