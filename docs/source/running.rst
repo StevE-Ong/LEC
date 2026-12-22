@@ -5,7 +5,7 @@ Input parameters
 
 This section describes the input parameters, output files, and examples. The input parameters are read from the file ``input.dat`` in the run directory (the default template is ``Data/input.dat``).
 
-``input.dat`` is a plain text file with one ``key = value`` per line. Lines starting with ``#`` and trailing ``# comments`` are ignored. Keys and text values are case-insensitive. Every key is optional: missing keys take the default value listed below. Fortran number literals such as ``1.0d21`` are accepted; logical values are ``true``/``false``. Only the keys below are accepted: an unknown key, or a text value that is not one of those listed, stops the run with an error.
+``input.dat`` is a plain text file with one ``key = value`` per line. Lines starting with ``#`` and trailing ``# comments`` are ignored. Keys and text values are case-insensitive. Every key is optional: missing keys take the default value listed below. Fortran number literals such as ``1.0d21`` are accepted; logical values are ``true``/``false``. Only the keys below are accepted: an unknown key, a line without ``=``, a malformed number (such as ``1,000`` or ``5e22W``), or a text value that is not one of those listed, stops the run with an error.
 
 .. code-block:: bash
 

@@ -1,7 +1,7 @@
 # 5×10²² W/cm² — three radiation models
 
 A 100 MeV electron counter-propagating into a 1 µm wavelength pulse of
-98.12 fs FWHM duration and 2.355 µm FWHM spot (L = 25 µm, w0 = 2 µm) at
+98.12 fs FWHM duration and 2.355 µm FWHM spot (L ≈ 25 µm, w0 ≈ 2 µm) at
 5×10²² W/cm². The three decks differ only in how the radiation is
 treated:
 
@@ -12,7 +12,8 @@ treated:
 | `stochastic` | `Stochastic` | `true`       | stochastic QED emission (per photon)  |
 
 Everything else matches `examples/Data_baseline_full/input.dat` apart from
-`laser_intensity` and `max_steps`.
+`laser_intensity` and `max_steps`. The pulse duration and spot size are rounded
+to four digits here, which changes L and w0 by less than 0.01 %.
 
 ## Why `max_steps = 3e7`
 

@@ -6,7 +6,9 @@ Usage:
 
 Without a second argument the result is printed to stdout. Values are copied
 verbatim (Fortran literals such as 1.0d21 are accepted by the new parser).
-Keys missing from the old deck are omitted, so the code defaults apply.
+Keys missing from the old deck are omitted, so the code defaults apply. The
+exception is pulse_duration of a paraxial deck without pp, which is written
+to keep the old default pulse length of 25 um.
 """
 import math
 import re
@@ -135,6 +137,9 @@ def duration(values):
 def render(values):
     values = dict(values)
     values["loadpar"] = profile(values)
+    if values.get("shape", "0").strip() == "1":
+        # the default pulse_duration gives L = 25 um only for shape 0
+        values.setdefault("pp", "25.0d-6")
     if "pp" in values:
         values["pp"] = duration(values)
     if "sp" in values:

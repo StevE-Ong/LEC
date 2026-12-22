@@ -66,7 +66,7 @@ subroutine read_input_parameters
    implicit none
    character(len=512) :: line
    character(len=100) :: keyword, value_str
-   integer :: ios
+   integer :: ios, i
 
    if (myrank == 0) then
       open(unit=datadir_unit, status='old', file=trim(data_dir_file), iostat=ierr)
@@ -101,6 +101,9 @@ subroutine read_input_parameters
    do
       read(input_unit,'(a)',iostat=ios) line
       if (ios /= 0) exit
+      do i = 1, len_trim(line)   ! tabs and carriage returns count as blanks
+         if (line(i:i) == achar(9) .or. line(i:i) == achar(13)) line(i:i) = ' '
+      end do
       if (len_trim(line) == 0) cycle
       line = adjustl(line)
       if (line(1:1) == '#') cycle
@@ -114,7 +117,14 @@ subroutine read_input_parameters
          call mpi_abort(mpi_comm_world, 1, ierr)
       end if
       call parse_input_line(line, keyword, value_str)
-      if (len_trim(keyword) == 0) cycle
+      if (len_trim(keyword) == 0) then
+         if (myrank == 0) then
+            write(*,*) '*** ERROR ***'
+            write(*,*) 'Line without "key = value" in input.dat:'
+            write(*,*) '  ', trim(line)
+         end if
+         call mpi_abort(mpi_comm_world, 1, ierr)
+      end if
       call assign_parameter(keyword, value_str)
    end do
    close(input_unit)
@@ -128,14 +138,17 @@ end subroutine read_input_parameters
 !-----------------------------------------------------------------
 subroutine parse_input_line(line, keyword, value_str)
 !-----------------------------------------------------------------
+!  Splits "key = value  # comment". The key is blank if there is no "=".
    character(len=*), intent(in)  :: line
    character(len=*), intent(out) :: keyword, value_str
-   integer :: eq_pos
+   integer :: eq_pos, line_end
 
-   eq_pos = index(line, '=')
+   line_end = index(line, '#') - 1
+   if (line_end < 0) line_end = len(line)
+   eq_pos = index(line(1:line_end), '=')
    if (eq_pos > 0) then
       keyword   = adjustl(line(1:eq_pos - 1))
-      value_str = adjustl(line(eq_pos + 1:))
+      value_str = adjustl(line(eq_pos + 1:line_end))
    else
       keyword   = ''
       value_str = ''
@@ -162,27 +175,27 @@ subroutine assign_parameter(keyword, value_str)
 
    select case (to_lower(trim(keyword)))
    case ('job_number')
-      read(value_str,*,iostat=ios) jobno
+      call read_integer(keyword, value_str, jobno)
    case ('sample_per_proc')
-      read(value_str,*,iostat=ios) sample_per_proc
+      call read_integer(keyword, value_str, sample_per_proc)
    case ('diagnostic_period')
-      read(value_str,*,iostat=ios) diagnostic_period
+      call read_integer(keyword, value_str, diagnostic_period)
    case ('max_steps')
-      read(value_str,*,iostat=ios) ksmax
+      call read_integer(keyword, value_str, ksmax)
    case ('div')
-      read(value_str,*,iostat=ios) div
+      call read_real(keyword, value_str, div)
    case ('div2')
-      read(value_str,*,iostat=ios) div2
+      call read_real(keyword, value_str, div2)
    case ('laser_intensity')
-      read(value_str,*,iostat=ios) sl
+      call read_real(keyword, value_str, sl)
    case ('electron_energy')
-      read(value_str,*,iostat=ios) ev
+      call read_real(keyword, value_str, ev)
    case ('laser_wavelength')
-      read(value_str,*,iostat=ios) pw
+      call read_real(keyword, value_str, pw)
    case ('pulse_duration')
-      read(value_str,*,iostat=ios) tfwhm
+      call read_real(keyword, value_str, tfwhm)
    case ('spot_fwhm')
-      read(value_str,*,iostat=ios) spfwhm
+      call read_real(keyword, value_str, spfwhm)
    case ('load_particle_profile')
       select case (trim(word))
       case ('single')       ; load_particle_profile = 'single'
@@ -194,29 +207,29 @@ subroutine assign_parameter(keyword, value_str)
          call invalid_value(keyword, value_str, 'single, gaussian, uniform, maxwellian or distribution')
       end select
    case ('particle_sample')
-      read(value_str,*,iostat=ios) particle_sample
+      call read_integer(keyword, value_str, particle_sample)
    case ('temperature')
-      read(value_str,*,iostat=ios) temperature
+      call read_real(keyword, value_str, temperature)
    case ('beam_size')
-      read(value_str,*,iostat=ios) alpha
+      call read_real(keyword, value_str, alpha)
    case ('electron_number')
-      read(value_str,*,iostat=ios) enum
+      call read_real(keyword, value_str, enum)
    case ('energy_bin')
-      read(value_str,*,iostat=ios) bin
+      call read_real(keyword, value_str, bin)
    case ('num_shots')
-      read(value_str,*,iostat=ios) shot
+      call read_integer(keyword, value_str, shot)
    case ('incident_angle')
-      read(value_str,*,iostat=ios) inc_ang
+      call read_real(keyword, value_str, inc_ang)
    case ('initial_position')
-      read(value_str,*,iostat=ios) xinit
+      call read_real(keyword, value_str, xinit)
    case ('mass_ratio')
-      read(value_str,*,iostat=ios) rmass
+      call read_real(keyword, value_str, rmass)
    case ('beam_sigma_x')
-      read(value_str,*,iostat=ios) sigmax
+      call read_real(keyword, value_str, sigmax)
    case ('beam_sigma_y')
-      read(value_str,*,iostat=ios) sigmay
+      call read_real(keyword, value_str, sigmay)
    case ('beam_sigma_z')
-      read(value_str,*,iostat=ios) sigmaz
+      call read_real(keyword, value_str, sigmaz)
    case ('pusher')
       select case (trim(word))
       case ('lorentz')         ; pusher = 'lorentz'
@@ -246,9 +259,9 @@ subroutine assign_parameter(keyword, value_str)
    case ('calculate_radiation')
       calculate_radiation = parse_logical(keyword, value_str)
    case ('load_seed')
-      read(value_str,*,iostat=ios) loadseed
+      call read_integer(keyword, value_str, loadseed)
    case ('qed_seed')
-      read(value_str,*,iostat=ios) qedseed
+      call read_integer(keyword, value_str, qedseed)
    case default
       if (myrank == 0) then
          write(*,*) '*** ERROR ***'
@@ -259,9 +272,37 @@ subroutine assign_parameter(keyword, value_str)
    end select
 end subroutine assign_parameter
 !-----------------------------------------------------------------
+subroutine read_real(keyword, value_str, x)
+!-----------------------------------------------------------------
+!  Reads one real number; stops the run if value_str is anything else.
+   implicit none
+   character(len=*), intent(in) :: keyword, value_str
+   real(dp), intent(inout) :: x
+   integer :: ios
+
+   ios = verify(trim(value_str), '0123456789+-.eEdD')
+   if (len_trim(value_str) == 0) ios = 1
+   if (ios == 0) read(value_str,*,iostat=ios) x
+   if (ios /= 0) call invalid_value(keyword, value_str, 'one number, e.g. 1.0d21')
+end subroutine read_real
+!-----------------------------------------------------------------
+subroutine read_integer(keyword, value_str, n)
+!-----------------------------------------------------------------
+!  Reads one integer; stops the run if value_str is anything else.
+   implicit none
+   character(len=*), intent(in) :: keyword, value_str
+   integer, intent(inout) :: n
+   integer :: ios
+
+   ios = verify(trim(value_str), '0123456789+-')
+   if (len_trim(value_str) == 0) ios = 1
+   if (ios == 0) read(value_str,*,iostat=ios) n
+   if (ios /= 0) call invalid_value(keyword, value_str, 'one integer, e.g. 1000000')
+end subroutine read_integer
+!-----------------------------------------------------------------
 subroutine invalid_value(keyword, value_str, allowed)
 !-----------------------------------------------------------------
-!  Stops the run on a text value that is not one of the allowed names.
+!  Stops the run on a value that is not allowed for the key.
    use mpi_common, only: myrank, ierr
    use mpi
    implicit none

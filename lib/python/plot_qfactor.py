@@ -49,7 +49,7 @@ def main():
 
     t = read_table(args.table)
     q = t["q"]
-    chi = 1e-3*np.exp(np.log(1e6)/(len(q) - 1)*np.arange(len(q)))
+    chi = np.geomspace(*t["chi_range"], len(q))
     pc = (2/3)*ALPHA*MC2_J**2/HBAR*chi**2
     pq = q*pc
 

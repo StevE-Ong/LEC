@@ -78,7 +78,7 @@ subroutine initialize_simulation()
    case ('circular')
       write(log_file_unit,*) "Laser polarization: circular"
       polar = 1.0_dp
-   case default   ! linear (check_parameters rejects anything else)
+   case default   ! linear (assign_parameter rejects anything else)
       write(log_file_unit,*) "Laser polarization: linear"
       polar = 0.0_dp
    end select
