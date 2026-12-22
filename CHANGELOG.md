@@ -3,7 +3,7 @@
 All notable changes to LEC are recorded in this file. The changes are listed
 relative to the previous release.
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-12-22
 
 This release restructures the code, corrects the QED emission, and changes the
 input format, the coordinate frame and the output files. Results of runs with
