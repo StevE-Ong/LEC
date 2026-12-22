@@ -31,11 +31,6 @@ Features
 
 * Photon spectrum: computed from the emission history (LL, SKL) or one record per emitted photon (Stochastic)
 
-* Pair production (to do: disabled in this version)
-
-   * Bethe-Heitler, for the photons converted in a high-Z target
-   * nonlinear Breit-Wheeler (*to do*)
-
 * Laser fields: a Gaussian wave packet, a focused Gaussian beam (Rayleigh length, Gouy phase), or 5th-order fields beyond the paraxial approximation; linear or circular polarisation
 
 * Electron energy distribution loaded from a file (e.g. a PIC simulation or an experiment)

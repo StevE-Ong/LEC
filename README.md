@@ -20,9 +20,6 @@ This code includes the following features:
 - Simulating a single electron or an electron bunch
 - Calculating radiation spectrum and photon number distribution
 - Calculating radiation angular distribution (currently not active)
-- Pair production (to do: disabled in this version)
-  - Bethe-Heitler
-  - nonlinear Breit-Wheeler (to do)  
 - Laser field beyond paraxial approximation up to fifth order
 - Spatial and temporal Gaussian shape laser pulse (Linear & Circular polarisation)
 - Load electron beam energy distribution from experimental data

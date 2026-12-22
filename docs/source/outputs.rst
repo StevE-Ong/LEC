@@ -12,8 +12,7 @@ All outputs are ASCII files in the run directory. The particle and photon output
    │   └── data.<node>             one sampled particle of every rank of the node
    ├── particles_0/ ... particles_<max_steps>/
    │   └── data.<node>             all particles of the node's ranks at that step
-   ├── phtne<job>.dat              photon spectrum (calculate_radiation = true)
-   └── pairTT<job>.dat             positron spectrum (to do: disabled)
+   └── phtne<job>.dat              photon spectrum (calculate_radiation = true)
 
 A run with ``pusher = Stochastic`` writes ``photons/data.<node>`` (one line per emitted photon) instead of ``phtne<job>.dat``.
 
@@ -158,13 +157,6 @@ The numbers are for the whole bunch (``electron_number`` electrons, times ``num_
 
 The radiation angular distribution ``phtnTe<job>.dat`` (:math:`\theta_z`, :math:`\theta_y` [rad], radiated energy [a.u.]) is written by subroutine ``angdis``, which is currently not called.
 
-Positron spectrum
------------------
-
-(to do) Not written in this version: pair production is disabled (see :ref:`pairs`).
-
-With ``output_pairs = true`` the photon spectrum (``phtne`` of the deterministic pushers, or the photons of the Stochastic pusher) is converted into Bethe-Heitler positrons in a converter target (see :ref:`pair production <pairs>`). ``pairTT<job>.dat`` has the positron energy [eV] in column 0 and the number of positrons per ``energy_bin`` for the whole bunch in column 1.
-
 .. _python:
 
 Python
@@ -189,7 +181,7 @@ Analysis of any run:
 Figures of this documentation (defaults are the ``examples/`` decks and ``docs/source/figures``):
 
 - ``plot_single_electron.py``: Lorentz vs Sokolov single electron (``trajectories.png``, ``energies.png``, ``photonnumber.png``, ``spectra.png``).
-- ``plot_beam.py [--photon-bin MEV]``: the 600 MeV electron bunch (``energies_beam.png``, ``dist_function.png``, ``photonnumber_beam.png``, ``pair_beam.png`` if the pair runs exist).
+- ``plot_beam.py [--photon-bin MEV]``: the 600 MeV electron bunch (``energies_beam.png``, ``dist_function.png``, ``photonnumber_beam.png``).
 - ``plot_load_beam.py RUN_DIR [--final]``: energy distribution of a beam loaded from ``load_particle.dat`` against the file, at step 0 (``--final`` adds the last snapshot) (``load_beam.png``).
 - ``plot_setup.py``: the set-up schematic of the Overview (``setup.png``).
 - ``plot_qfactor.py``: :math:`q(\chi_e)` from ``TABLE/qed_table.dat`` and the radiated power (``qchi.png``).

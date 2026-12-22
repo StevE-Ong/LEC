@@ -3,18 +3,15 @@
 
 Usage:
     lib/python/plot_beam.py [--classical DIR] [--qed DIR] [--stochastic DIR[+DIR...]]
-                            [--pairs-classical DIR] [--pairs-stochastic DIR]
                             [-o docs/source/figures]
 
 Defaults are examples/Data_beam_sokolov (Classical), Data_beam_sokolov_qed
-(QED-assisted), Data_beam_stochastic_qed (Stochastic), and
-Data_beam_sokolov_pairs / Data_beam_stochastic_qed_pairs for the positrons.
+(QED-assisted) and Data_beam_stochastic_qed (Stochastic).
 Stochastic directories joined with "+" (several qed_seed runs) are averaged.
 
 Writes energies_beam.png (mean energy from particles_<step>/),
-dist_function.png (first and last particles_<step>/ snapshot),
-photonnumber_beam.png (phtne<job>.dat; photons/ for Stochastic, --photon-bin MeV bins) and
-pair_beam.png (pairTT<job>.dat).
+dist_function.png (first and last particles_<step>/ snapshot) and
+photonnumber_beam.png (phtne<job>.dat; photons/ for Stochastic, --photon-bin MeV bins).
 """
 import argparse
 import os
@@ -38,10 +35,6 @@ def main():
     ap.add_argument("--classical", default=os.path.join(EXAMPLES, "Data_beam_sokolov"))
     ap.add_argument("--qed", default=os.path.join(EXAMPLES, "Data_beam_sokolov_qed"))
     ap.add_argument("--stochastic", default=os.path.join(EXAMPLES, "Data_beam_stochastic_qed"))
-    ap.add_argument("--pairs-classical",
-                    default=os.path.join(EXAMPLES, "Data_beam_sokolov_pairs"))
-    ap.add_argument("--pairs-stochastic",
-                    default=os.path.join(EXAMPLES, "Data_beam_stochastic_qed_pairs"))
     ap.add_argument("--photon-bin", type=float, default=10.0,
                     help="Stochastic photon histogram bin [MeV] (default 10)")
     ap.add_argument("-o", "--outdir", default=FIGURES)
@@ -105,24 +98,6 @@ def main():
     ax.set_ylim(1, 1e10)
     ax.legend(loc=1)
     lec_io.save(fig, args.outdir, "photonnumber_beam.png")
-
-    # positron spectrum (only when both pair runs exist)
-    pair_runs = [(args.pairs_classical, "blue", "Classical"),
-                 (args.pairs_stochastic, "red", "Stochastic")]
-    if not all(lec_io.find(run, "pairTT") for run, _, _ in pair_runs):
-        print("no pairTT*.dat in the pair runs: pair_beam.png not written")
-        return
-    fig, ax = plt.subplots()
-    for run, color, label in pair_runs:
-        ene, num = load(run, "pairTT", [0, 1])
-        ax.plot(ene*1e-6, num, color=color, ls="-", label=label)
-    ax.set_xlabel("Energy (MeV)")
-    ax.set_ylabel(r"$dN_{e^+}/dE$ (MeV$^{-1}$)")
-    ax.set_yscale("log")
-    ax.set_xlim(0, 600)
-    ax.set_ylim(1e0, 1e6)
-    ax.legend()
-    lec_io.save(fig, args.outdir, "pair_beam.png")
 
 
 if __name__ == "__main__":

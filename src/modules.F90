@@ -17,17 +17,6 @@ end module constants_common
 module random_common
    use constants_common
    integer,parameter :: icpu = 4, emitgrid = 6000
-   integer,parameter :: le0 = 1000, le1 = 1000
-   integer,parameter :: lpx = 200
-   real(dp) :: dp1
-   real(dp),parameter :: zcom = 79.0_dp  ! Z component for nucl
-   real(dp),parameter :: zcm3 = 4.3_dp  ! zcm3 = zcom**(1/3)
-!     REAL(dp),PARAMETER :: Zcom = 13.d0  ! Z component for nucl
-!     REAL(dp),PARAMETER :: Zcm3 = 2.35d0 ! zcm3 = zcom**(1/3)
-   real(dp),parameter :: bpx = 200.0_dp
-   real(dp),parameter :: emax = 10000.0_dp
-   real(dp),save,dimension(lpx) :: totalh,totalh2
-   real(dp),save,dimension(le0,lpx) :: resultl
    ! QED table TABLE/qed_table.dat (lib/python/make_qed_table.py), on
    ! chi_n = 1e-3 exp(we0 n), n = 0..nchi_samp-1 (column n+1):
    !  w_samp(n+1)     emission rate W(chi_n) (Stochastic)
@@ -67,7 +56,7 @@ module sim_common
    ! load_particle_profile: 'single', 'gaussian', 'uniform', 'maxwellian' or
    ! 'distribution' (lowercase); selects the loader in initialize_beam
    character(len=32) :: load_particle_profile
-   logical :: calculate_radiation,enable_qed,output_pairs
+   logical :: calculate_radiation,enable_qed
    logical :: emmits,exists,use_load_seed&
    &,use_qed_seed
    real(dp) :: pqm     ! charge/mass
@@ -91,8 +80,8 @@ module sim_common
    ! spfwhm: input spot size, FWHM diameter of the intensity at focus [m];
    ! sp, the waist radius w0 (1/e2 intensity), is derived from it
    real(dp) :: spfwhm
-   real(dp) :: we0i,wpi,wsi,pksout,wmin,www,tm,um,ff1,ened
-   real(dp) :: eneh,enev,ene0,ene,emaxv,we0,xi,enn,enea
+   real(dp) :: we0i,wpi,wsi,pksout,wmin,www,tm,um,ened
+   real(dp) :: eneh,enev,ene0,ene,emaxv,we0,xi,enn
    real(dp) :: x0,y0,z0,tx,ty,tz,percentage
    real(dp) :: erd,eke,ekk,erk,uu,recoil
    real(dp),dimension(:,:),allocatable :: re
@@ -136,9 +125,9 @@ module r_common
    real(dp) :: wmitt3,vmitt3,wmittt,vmittt,hh
    real(dp),dimension(:),allocatable :: wight
    real(dp),dimension(:),allocatable :: wmit3,vmit3
-   real(dp),dimension(:),allocatable :: emitt3,fmitt3,qmitt3
-   real(dp),dimension(:),allocatable :: emittt,fmittt,qmittt
-   real(dp),dimension(:,:),allocatable :: emit3,fmit3,qmit3
+   real(dp),dimension(:),allocatable :: emitt3,fmitt3
+   real(dp),dimension(:),allocatable :: emittt,fmittt
+   real(dp),dimension(:,:),allocatable :: emit3,fmit3
    real(dp),dimension(:,:,:), allocatable :: phtn
 contains
    subroutine deallocate_array()

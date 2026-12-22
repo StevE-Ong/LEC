@@ -8,8 +8,7 @@ module io_common
    integer, parameter :: log_file_unit   = 9   ! LEC.log run log (rank 0)
    integer, parameter :: phtne_unit      = 19  ! photon spectrum
    integer, parameter :: angdist_unit    = 21  ! angular distribution
-   integer, parameter :: loadfile_unit   = 33  ! load_particle.dat / Bethe-Heitler
-   integer, parameter :: pair_unit       = 34  ! pairTT###.dat (positron spectrum)
+   integer, parameter :: loadfile_unit   = 33  ! load_particle.dat
    integer, parameter :: datadir_unit    = 41  ! USE_DATA_DIRECTORY file
    integer, parameter :: table_unit      = 96  ! TABLE/qed_table.dat
    integer, dimension(:), allocatable :: trajectory_unit
@@ -51,7 +50,6 @@ subroutine set_default_parameters
    polarization = 'linear'   ! linear or circular
    laser_pulse = 'wavepacket' ! wavepacket, gaussian_beam or paraxial (5th order)
    calculate_radiation = .true.
-   output_pairs = .false.
    loadseed = 33587
    qedseed = 0
 end subroutine set_default_parameters
@@ -247,13 +245,6 @@ subroutine assign_parameter(keyword, value_str)
       end select
    case ('calculate_radiation')
       calculate_radiation = parse_logical(keyword, value_str)
-   case ('output_pairs')
-      ! (to do) pair production is disabled in this version: the value is
-      ! checked but output_pairs stays false.
-      output_pairs = parse_logical(keyword, value_str)
-      if (output_pairs .and. myrank == 0) write(*,*) 'WARNING: output_pairs: ', &
-         'pair production is disabled in this version (to do); ignored'
-      output_pairs = .false.
    case ('load_seed')
       read(value_str,*,iostat=ios) loadseed
    case ('qed_seed')
@@ -360,7 +351,6 @@ subroutine echo_parameters
    write(log_file_unit,103) 'polarization', trim(polarization)
    write(log_file_unit,103) 'laser_pulse', trim(laser_pulse)
    write(log_file_unit,102) 'calculate_radiation', calculate_radiation
-   write(log_file_unit,102) 'output_pairs', output_pairs
    write(log_file_unit,100) 'load_seed', loadseed
    write(log_file_unit,100) 'qed_seed', qedseed
 100 format(1x,a21,' = ',i12)

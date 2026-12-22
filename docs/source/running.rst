@@ -47,7 +47,6 @@ This section describes the input parameters, output files, and examples. The inp
    polarization     = linear
    laser_pulse      = wavepacket
    calculate_radiation = true
-   output_pairs     = false
 
    # --- Particle loading and seeds ---
    load_seed        = 33587
@@ -117,8 +116,6 @@ The code reads only the keys and values of this page: the NAMELIST short names (
 +----------------+-----------+-------------------------+------------+
 | ``OutRad``     | PARAM5    | ``calculate_radiation`` | true       |
 +----------------+-----------+-------------------------+------------+
-| ``OutPairs``   | PARAM5    | ``output_pairs``        | false      |
-+----------------+-----------+-------------------------+------------+
 | ``loadpar``    | PARAM6    | (see above)             |            |
 +----------------+-----------+-------------------------+------------+
 | ``loadseed``   | PARAM6    | ``load_seed``           | 33587      |
@@ -134,7 +131,7 @@ The units of the input are SI, except where noted. The simulation itself works i
 Time and grid
 ^^^^^^^^^^^^^
 
-**job_number** [*Integer*] Job number. The spectra are written to files numbered ``job_number`` (``phtne###.dat``, ``pairTT###.dat``). ``LEC.log``, the trajectories and the snapshots do not depend on it.
+**job_number** [*Integer*] Job number. The spectra are written to files numbered ``job_number`` (``phtne###.dat``). ``LEC.log``, the trajectories and the snapshots do not depend on it.
 
 **max_steps** [*Integer*] Number of time steps. The run starts at :math:`t = -\mathrm{initial\_position}\times L/c` and the collision is at :math:`t = 0`, so to follow the electron through the whole pulse use at least :math:`2\,\mathrm{initial\_position}\times L/(c\,\Delta t)` steps, with :math:`L` from ``pulse_duration``. The time step :math:`\Delta t` is written in ``LEC.log`` ("physical time step interval").
 
@@ -183,7 +180,7 @@ Electron beam
 
 **temperature** [*Float*] Slope :math:`T` of the ``maxwellian`` spectrum :math:`\exp(-E/T)` [eV]. Must be positive for that profile; not used by the others.
 
-**electron_number** [*Float*] Number of real electrons in the bunch: each of the :math:`N` macro-particles carries ``electron_number``/:math:`N` electrons. The spectra and the pair yield are for the whole bunch. A single electron always has ``electron_number = 1``.
+**electron_number** [*Float*] Number of real electrons in the bunch: each of the :math:`N` macro-particles carries ``electron_number``/:math:`N` electrons. The spectra are for the whole bunch. A single electron always has ``electron_number = 1``.
 
 **beam_sigma_x, beam_sigma_y, beam_sigma_z** [*Float*] Relative momentum spreads of the bunch: each momentum component gets a Gaussian random part with standard deviation ``beam_sigma`` times the initial momentum :math:`u_0`. ``beam_sigma_z = 0.1`` is a 10 % longitudinal spread (along the beam, :math:`z`); ``beam_sigma_x`` and ``beam_sigma_y`` are the transverse ones. Ignored for a single electron. For the point sources (``uniform``, ``maxwellian``, ``distribution``) ``beam_sigma_x`` and ``beam_sigma_y`` are relative to each sampled momentum and ``beam_sigma_z`` is not used.
 
@@ -193,9 +190,9 @@ Electron beam
 
 **mass_ratio** [*Float*] Mass of the colliding particle in electron masses, with charge :math:`-e`. ``mass_ratio = 206`` represents a muon.
 
-**energy_bin** [*Float*] Energy bin of the spectra ``phtne###.dat`` and ``pairTT###.dat`` [eV]; also the default bin of the Python photon histograms.
+**energy_bin** [*Float*] Energy bin of the spectrum ``phtne###.dat`` [eV]; also the default bin of the Python photon histograms.
 
-**num_shots** [*Integer*] Number of laser shots. It multiplies the spectra ``phtne###.dat`` and ``pairTT###.dat``; the dynamics does not depend on it.
+**num_shots** [*Integer*] Number of laser shots. It multiplies the spectrum ``phtne###.dat``; the dynamics does not depend on it.
 
 **load_particle.dat** The file read by ``load_particle_profile = distribution`` from the run directory: one line per point, the kinetic energy [eV] in ascending order in the first column and the distribution in the second (any normalisation). Each macro-particle gets an energy sampled from it (linear interpolation in the cumulative distribution, ``load_from_distribution``). The largest energy in the file sets the range of the photon spectra. :doc:`examples` shows a loaded distribution against the file (``load_beam.png``).
 
@@ -213,8 +210,6 @@ Physical processes
 
 **enable_qed** [*Logical*] For Sokolov and Landau-Lifshitz, multiply the radiated power by the quantum reduction :math:`q(\chi_e)` (QED-assisted model). Mandatory for ``pusher = Stochastic``. Ignored by Lorentz.
 
-**calculate_radiation** [*Logical*] For Lorentz, Sokolov and Landau-Lifshitz, store the emission of every particle at every step and compute the photon spectrum ``phtne###.dat`` after the run. The store takes :math:`48 \times` ``max_steps`` :math:`\times` (particles per rank) bytes per MPI rank (3.6 GB per rank for the 600 MeV bunch example on 19 ranks), so it sets the memory needed. The Stochastic pusher ignores it and writes every photon to ``photons/`` instead. ``output_pairs`` needs it.
-
-**output_pairs** [*Logical*] (to do) Disabled in this version: ``true`` is ignored with a warning and no ``pairTT###.dat`` is written. Convert the photon spectrum into Bethe-Heitler positrons in a converter target and write ``pairTT###.dat`` (see :ref:`pair production <pairs>`). Needs ``calculate_radiation = true``. The atomic number of the converter (gold, Z = 79) is set in ``module random_common`` (``src/modules.F90``).
+**calculate_radiation** [*Logical*] For Lorentz, Sokolov and Landau-Lifshitz, store the emission of every particle at every step and compute the photon spectrum ``phtne###.dat`` after the run. The store takes :math:`48 \times` ``max_steps`` :math:`\times` (particles per rank) bytes per MPI rank (3.6 GB per rank for the 600 MeV bunch example on 19 ranks), so it sets the memory needed. The Stochastic pusher ignores it and writes every photon to ``photons/`` instead.
 
 **qed_seed** [*Integer*] Seed of the photon emission of the Stochastic pusher (rank :math:`r` uses ``qed_seed`` :math:`\times (1 + r)` modulo :math:`2^{31}-1`). 0 uses the built-in seed. To get different emission histories for the same bunch, keep ``load_seed`` fixed and change ``qed_seed``; the Python tools average runs joined with ``+`` (see :doc:`outputs`).

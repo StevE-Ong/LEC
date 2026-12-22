@@ -189,18 +189,14 @@ subroutine output_photons
 !  ksout steps and at the last step. Columns: t [s], x, y, z [m], photon
 !  energy [eV], px, py, pz of the emitting electron after the emission
 !  [gamma*beta] (the photon moves along it), chi, weight [electrons].
-!  Also bins the photon energies per rank into emitt3, the input of the
-!  Bethe-Heitler pairs routine.
    use sim_common
    use r_common
    use out_common
    implicit none
-   integer :: i, k
-   real(dp) :: dene
+   integer :: i
    real(dp), allocatable :: tmp(:,:)
 
    if (.not. allocated(photon_buf)) allocate(photon_buf(10, max(itotal,1024)))
-   dene = em/emitgrid
    do i = 1, itotal
       if (re(9,i) > 0.0_dp) then
          if (nphoton_buf == size(photon_buf,2)) then
@@ -212,10 +208,6 @@ subroutine output_photons
          photon_buf(:,nphoton_buf) = [t*rt2, re(1,i)*rx, re(2,i)*rx, &
             re(3,i)*rx, re(9,i)*0.511e6_dp, re(4,i), re(5,i), re(6,i), &
             re(10,i), wight(i)*enum]
-         if (allocated(emitt3)) then
-            k = min(max(nint(re(9,i)/dene + 0.5_dp), 1), emitgrid)
-            emitt3(k) = emitt3(k) + wight(i)
-         end if
       end if
    end do
    if (mod(kstep,ksout) == 0 .or. kstep >= ksmax) call flush_photons

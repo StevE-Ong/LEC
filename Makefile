@@ -49,14 +49,13 @@ SRC_FILES = \
     src/setup.F90 \
     src/radiation.F90 \
     src/push.F90 \
-    src/pairs.F90 \
     src/main.F90 \
 
 # Object Files — located in the object directory
 OBJS = $(patsubst src/%.F90,$(OBJDIR)/%.o,$(SRC_FILES))
 
 # Compilation Flags
-# -mcmodel=medium is required by the large static tables in random_common.
+# -mcmodel=medium allows large static arrays.
 # (No -fconvert: TABLE/qed_table.dat is opened with convert='big_endian'.
 #  No -fallow-argument-mismatch: MPI is used via USE mpi.)
 FLAGS = -O3 -fopenmp -fopt-info -mcmodel=medium \

@@ -17,7 +17,7 @@ The sources are free-form Fortran 90, one module per file, compiled in this orde
    * - File
      - Content
    * - ``modules.F90``
-     - ``constants_common`` (kind ``dp``), ``random_common`` (table sizes, Bethe-Heitler and sampling tables), ``sim_common`` (physics and state globals), ``mpi_common``, ``out_common`` (paths), ``r_common`` (particle arrays, weights, sampled particles)
+     - ``constants_common`` (kind ``dp``), ``random_common`` (table sizes, QED table), ``sim_common`` (physics and state globals), ``mpi_common``, ``out_common`` (paths), ``r_common`` (particle arrays, weights, sampled particles)
    * - ``IO.F90``
      - ``io_common``: unit numbers, input parsing (``read_input_parameters``, ``assign_parameter``), trajectory and photon files, welcome banner
    * - ``profile.F90``
@@ -29,17 +29,15 @@ The sources are free-form Fortran 90, one module per file, compiled in this orde
    * - ``diagnostic.F90``
      - ``diagnostic_common``: ``output_trajectory``, ``outphtn`` (emission history), ``particle_diagnostic`` → ``output_particles``, ``output_photons``
    * - ``setup.F90``
-     - ``setup_common``: ``initialize_simulation`` (normalisation, QED tables, ``locate_table``), ``initialize_beam`` (``load_single``, ``load_gaussian``, ``load_point_source`` for the uniform, maxwellian and distribution profiles, ``load_from_distribution``), ``pair_init``, ``log_unit``
+     - ``setup_common``: ``initialize_simulation`` (normalisation, QED tables, ``locate_table``), ``initialize_beam`` (``load_single``, ``load_gaussian``, ``load_point_source`` for the uniform, maxwellian and distribution profiles, ``load_from_distribution``), ``log_unit``
    * - ``radiation.F90``
      - ``radiation_common``: ``radiation`` (spectrum ``phtne``), ``stochastic`` (Stochastic pusher) with ``phemit`` / ``qmemit``, ``chi_index``, ``angdis`` (not called)
    * - ``push.F90``
      - ``pusher_common``: ``push_particles`` → ``lorentz``, ``sokolov``, ``landau_lifshitz`` drivers and their per-particle kernels ``*_particle``
-   * - ``pairs.F90``
-     - ``pairs_common``: Bethe-Heitler conversion ``pairs``
    * - ``main.F90``
      - main program and time loop
 
-The main program initialises MPI, reads ``input.dat``, opens ``LEC.log``, sets up the simulation and the beam, writes the step-0 snapshot, and then loops over ``max_steps``: push the particles, write the trajectories (and the Stochastic photons), store the emission history (``outphtn``), write the snapshots. After the loop it computes the spectrum (deterministic pushers), the pairs and the performance summary.
+The main program initialises MPI, reads ``input.dat``, opens ``LEC.log``, sets up the simulation and the beam, writes the step-0 snapshot, and then loops over ``max_steps``: push the particles, write the trajectories (and the Stochastic photons), store the emission history (``outphtn``), write the snapshots. After the loop it computes the spectrum (deterministic pushers) and the performance summary.
 
 Most of the state is module globals (a legacy of the FORTRAN77 origin): many procedures take no arguments and read values another routine left in ``sim_common`` or ``r_common``. The per-particle kernels and ``laser_field`` are the exception: they use only their arguments, locals and read-only parameters. ``kk`` is a global on purpose: the pushers set it for ``phemit`` / ``qmemit``. The precision kind is ``dp`` (``wp`` is a physics variable, the normalised pulse length): double by default, single with ``-DSINGLE_PRECISION`` (``make PRECISION=single``, see :ref:`precision`). Write real literals as ``1.0_dp`` / ``1.0e-3_dp`` (not ``1.d0``), conversions as ``real(x,dp)`` (not ``dble``) and use the generic intrinsics (``sqrt``, ``exp``, ``nint``, not ``dsqrt``, ``dexp``, ``idnint``), so the code compiles in both precisions. ``r8`` is always double: use it for wall-clock times and for reading the QED table, which is stored in double. MPI transfers of ``real(dp)`` use ``mpi_wp`` (``mpi_common``). A double build must stay bitwise identical to the baselines. The historical spelling ``wight`` (weight) is used throughout.
 

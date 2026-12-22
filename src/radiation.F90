@@ -179,7 +179,7 @@ subroutine radiation
 
    deallocate(wmit3,vmit3)
    deallocate(emittt,fmittt)
-   deallocate(emit3,fmit3,fmitt3)
+   deallocate(emit3,fmit3,emitt3,fmitt3)
 444 format(a,i3.3,'.dat')
    return
 end subroutine radiation

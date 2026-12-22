@@ -259,9 +259,6 @@ subroutine initialize_simulation()
    if((myrank.eq.0).and.calculate_radiation)&
    &write(*,*) 'Produce radiation'
 
-   if((myrank.eq.0).and.output_pairs)&
-   &write(*,*) 'Produce pairs'
-
    return
 end subroutine initialize_simulation
 !-----------------------
@@ -328,15 +325,10 @@ subroutine initialize_beam()
    end if
 
    ! phtn feeds the spectra of the deterministic pushers (radiation). The
-   ! Stochastic pusher writes photons/data.<node> instead and bins the
-   ! photon energies into emitt3 for the Bethe-Heitler pairs.
+   ! Stochastic pusher writes photons/data.<node> instead.
    if(calculate_radiation .and. trim(pusher) /= 'stochastic') then
       allocate(phtn(6,ksmax,itotal))
       phtn = 0.0_dp
-   end if
-   if(trim(pusher) == 'stochastic') then
-      allocate(emitt3(emitgrid))
-      emitt3 = 0.0_dp
    end if
 
    if(myrank.eq.0) then
@@ -601,162 +593,6 @@ function load_from_distribution()
 
    return
 end function load_from_distribution
-!-------------------------
-subroutine pair_init
-!-------------------------
-!   cross section of Bremsstrahlung & pair production (Bethe-Heitler)
-   use random_common
-   use mpi_common
-   use out_common
-   implicit none
-   integer :: i,j
-   real(dp) :: pi,pi2
-   real(dp) :: totalmin,totalmin2,corrct
-   real(dp) :: kx,k0,dk,kk,k,e0,p0,e,p,el,ec,ee,ppi,p3i,p3j
-   real(dp) :: d1,d2,d3,d4,d5,fd,fd0,fd1,v0,v1,cor0,cor1,cor2
-   real(dp) :: ele,red,totl
-   real(dp),dimension(le0,lpx) :: resulth
-   real(dp),dimension(le0,lpx) :: resulti
-   real(dp),dimension(le0,lpx) :: resultj
-   real(dp),dimension(le0,lpx) :: resultk
-
-   pi  = 4.0_dp*atan(1.0_dp)
-   pi2 = pi*2.0_dp
-
-   totalmin = log(183.0_dp/zcm3)
-   totalmin2 = 0.925_dp*(zcom/alpha_inv)**2 ! for high Z
-!     totalmin2 = 1.200d0*(zcom/alpha_inv)**2 ! for  low Z
-   dp1 = (log(emax)-log(2.0_dp))/bpx
-   corrct = 0.6_dp/82.0_dp*zcom
-
-   do j = 1,lpx
-      kx = exp(dp1*real(j-1,dp))*2.0_dp   ! initial photonn energy in x
-      k0 = sqrt(kx**2)
-      dk =(k0 - 2.0_dp)/real(le0,dp)       ! minus 2*mc^2
-      kk = 1.0_dp/(k0*k0*k0)
-      if(k0.le.2.0_dp) cycle
-      do i = 1,le0
-         k = dk*(real(i,dp)-0.5_dp) ! ratio of emission positron energy
-         e0 = k + 1.0_dp          ! positron energy
-         p0 = sqrt(e0**2-1.0_dp)  ! positron momentum
-
-         e = k0 - e0
-         p = sqrt(e**2-1.0_dp)
-
-         el = 2.0_dp*log((e*e0 + p*p0 + 1.0_dp)/k0) ! L
-         ec = 2.0_dp*log(e0 + p0)                 ! E+
-         ee = 2.0_dp*log(e + p)                   ! E-
-
-         ppi = 1.0_dp/(p0*p)
-         p3i = 1.0_dp/(p0**3)
-         p3j = 1.0_dp/(p**3)
-
-         d1 = -4.0_dp/3.0_dp - 2.0_dp*e*e0*(p**2 + p0**2)*ppi**2
-         d2 = ec*e*p3i + ee*e0*p3j - ee*ec*ppi
-         d3 = (8.0_dp/3.0_dp*e*e0*ppi)
-         d4 = (k0**2*(ppi**3))*((e0*e)**2 + (p0*p)**2)
-         d5 = (0.5_dp*k0*ppi)*((e0*e - p0**2)*ec*p3i&
-         &+(e0*e - p**2)*ee*p3j + 2.0_dp*k0*e0*e*(ppi**2))
-         fd = (p0*p*kk*(d1 + d2 + el*(d4 - d3 - d5)))*(k0 - 2.0_dp)
-
-         resulth(i,j) = fd
-
-!   Relativistic & screening
-
-         el = (e**2 + e0**2 + (2.0_dp/3.0_dp)*e*e0)*totalmin
-         ec = e*e0/9.0_dp
-         fd0 = 4.0_dp*kk*(el - ec)*(k0 - 2.0_dp)
-
-         resulti(i,j) = fd0
-
-!   Coulomb correction for relativistic case
-
-         el = (e**2 + e0**2 + (2.0_dp/3.0_dp)*e*e0)*totalmin2
-         fd1 = -2.0_dp*kk*el*(k0 - 2.0_dp)
-
-         resultj(i,j) = fd1 + fd0
-
-!   Coulomb correction for non relativistic case
-
-         v0 = p0/sqrt(1.0_dp + p0**2)
-         v1 = p/sqrt(1.0_dp + p**2)
-         cor0 = corrct/v0
-         cor1 = corrct/v1
-         cor2 = pi2*pi2*cor0*cor1/(exp(pi2*cor0) - 1.0_dp)&
-         &/(1.0_dp - exp(-pi2*cor1))
-         resultk(i,j) = fd*cor2
-      end do
-   end do
-
-   resultl = 0.0_dp
-   do j = 1,lpx
-      kx = exp(dp1*real(j - 1,dp))*2.0_dp  ! initial photonn energy in x
-      k0 = sqrt(kx**2)
-      dk = (k0 - 2.0_dp)/real(le0,dp)       ! minus 2*mc^2
-      kk = 1.0_dp/(k0*k0*k0)
-
-      do i = 1,le0
-         k = dk*(real(i,dp)-0.5_dp)  ! ratio of emission positron energy
-         e0 = k + 1.0_dp           ! positron energy
-         p0 = sqrt(e0**2 - 1.0_dp) ! positron momentum
-
-         e = k0 - e0
-         p = sqrt(e**2 - 1.0_dp)
-
-         el = min(e,e0)
-         ee = e*e0/k0
-         if((ee.gt.8.0_dp).and.(ee.lt.24.0_dp)) then
-            ele =(ee - 8.0_dp)/16.0_dp
-            red = (1.0_dp - ele)*resulth(i,j) + ele*resultj(i,j)
-            resultl(i,j) = red
-         else if(ee.ge.24.0_dp) then
-            resultl(i,j) = resultj(i,j)
-         else if((el.gt.0.1_dp).and.(el.lt.0.6_dp)) then
-            ele =( el - 0.1_dp)/0.5_dp
-            red = (1.0_dp - ele)*resultk(i,j) + ele*resulth(i,j)
-            resultl(i,j) = red
-         else if(el.le.0.1_dp) then
-            resultl(i,j) = resultk(i,j)
-         else
-            resultl(i,j) = resulth(i,j)
-         end if
-      end do
-   end do
-
-   do j = 1,lpx
-      kx = exp(dp1*real(j - 1,dp))*2.0_dp  ! initial photonn energy in x
-      k0 = sqrt(kx**2)
-      dk = (k0 - 2.0_dp)/real(le0,dp)       ! MINus 2*mc^2
-      totl = 0.0_dp
-      do i = 1,le0
-         if(k0.gt.2.0_dp) then
-            k = dk/(k0 - 2.0_dp)
-            totl = totl + resultl(i,j)*k
-         end if
-      end do
-      totalh(j) = totl
-   end do
-!
-   do j = 1,lpx
-      totl = 0.0_dp
-      do i = 1,le0
-         totl = totl + resultl(i,j)/real(le0,dp)
-      end do
-      totalh2(j) = totl
-   end do
-
-   if(myrank.eq.0) then
-      write(fo_name2,444) trim(data_file)//'Bethe-Heitler', jobno
-      open (loadfile_unit,file=fo_name2,form='formatted',status='unknown')
-!
-      do i = 1,lpx
-         write(loadfile_unit,*) i, totalh(i), totalh2(i)
-      end do
-      close(loadfile_unit)
-   end if
-444 format(a,i4.4,'.dat')
-   return
-end subroutine pair_init
 !-----------------------------------------------------------------
 subroutine log_unit()
 !-----------------------------------------------------------------

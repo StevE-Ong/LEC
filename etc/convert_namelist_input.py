@@ -39,7 +39,6 @@ KEYMAP = [
     ("ipl",        "polarization",     "Physical processes", "linear or circular"),
     ("shape",      "laser_pulse",      "Physical processes", "wavepacket, gaussian_beam, paraxial (5th order)"),
     ("OutRad",     "calculate_radiation", "Physical processes", ""),
-    ("OutPairs",   "output_pairs",     "Physical processes", ""),
     ("loadseed",   "load_seed",        "Particle loading and seeds", ""),
     ("qedseed",    "qed_seed",         "Particle loading and seeds", ""),
 ]
@@ -50,12 +49,13 @@ PUSHERS = {"0": "Lorentz", "1": "Sokolov", "2": "Landau_Lifshitz", "3": "Stochas
 SHAPES = {"0": "wavepacket", "1": "paraxial"}
 POLARIZATIONS = {"0": "linear", "1": "circular"}
 # NAMELIST 0/1 flags that are logicals (true/false) in key = value decks
-LOGICALS = {"QED", "OutRad", "OutPairs"}
+LOGICALS = {"QED", "OutRad"}
 # NAMELIST keys without a counterpart: dropped, with a note on stderr
 OBSOLETE = {"photons": "photons: the Stochastic pusher always writes every "
             "emitted photon to photons/data.<node>",
             "background": "background: the static background field is not "
-            "supported"}
+            "supported",
+            "outpairs": "OutPairs: pair production is not supported"}
 
 
 def translate(old, val):
@@ -92,6 +92,9 @@ def parse(text):
                     float(val.lower().replace("d", "e")) != 0.0:
                 raise SystemExit("error: background = " + val + " but the "
                                  "background field has been removed")
+            if key.lower() == "outpairs" and val != "0":
+                raise SystemExit("error: OutPairs = " + val + " but pair "
+                                 "production has been removed")
             if key.lower() in OBSOLETE:
                 print(f"note: dropping obsolete {OBSOLETE[key.lower()]}",
                       file=sys.stderr)

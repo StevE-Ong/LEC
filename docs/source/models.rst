@@ -1,7 +1,7 @@
 Models
 ======
 
-This section describes what LEC computes: units, laser fields, electron beam, the particle pushers with their radiation-reaction models, photon emission and pair production. Details of the original implementation are in Ref. :cite:`mypop`.
+This section describes what LEC computes: units, laser fields, electron beam, the particle pushers with their radiation-reaction models, and photon emission. Details of the original implementation are in Ref. :cite:`mypop`.
 
 .. _units:
 
@@ -306,14 +306,3 @@ The walk stops once :math:`C_E` has reached its total. The bin loop needs no cub
 .. figure:: /figures/spectrum_grid.png
 
    Photon-energy grid of the spectrum table. (a) The nodes :math:`\xi_m` (red squares) are the values of :math:`\xi` at which :math:`g(\xi)` takes equally spaced values (blue dots), drawn here for 11 nodes; the dotted diagonal is a uniform grid in :math:`\xi`. (b) Node spacing :math:`\xi_{m+1}-\xi_m` of the 1024-node table against a uniform grid: the nodes are about :math:`10^{-8}` apart at both ends. (c) Cumulative photon number on the nodes for three :math:`\chi_e`, which follows :math:`\xi^{1/3}` at small :math:`\xi`. (d) Filling one photon energy bin :math:`[\xi_a, \xi_b]` at :math:`\chi_e = 1`: :math:`C_E` is interpolated between the nodes at both edges and the difference goes into the bin. Made by ``lib/python/plot_spectrum_grid.py``.
-
-.. _pairs:
-
-Pair production
----------------
-
-.. note::
-
-   (to do) Pair production is disabled in this version: ``output_pairs`` is ignored with a warning and ``pairs`` is not called. The description below is of the code in ``src/pairs.F90``, which is kept for a later release.
-
-With ``output_pairs = true`` the photon spectrum of the run is sent through a converter target, and the photons above :math:`2mc^2` produce electron-positron pairs in the Coulomb field of its nuclei (Bethe-Heitler). For each photon energy the conversion probability is :math:`1 - \exp(-\kappa\sigma_{BH})` with the total Bethe-Heitler cross section :math:`\sigma_{BH}` of gold (Z = 79), and the positron energy follows the differential cross section (``pair_init`` in ``src/setup.F90``, ``pairs`` in ``src/pairs.F90``). The converter (``zcom`` in ``src/modules.F90``) and the thickness factor :math:`\kappa` (``3.0e-5_dp`` in ``src/pairs.F90``) are fixed in the code. The result is the positron spectrum ``pairTT<job>.dat``. Nonlinear Breit-Wheeler pair production in the laser field is not included.

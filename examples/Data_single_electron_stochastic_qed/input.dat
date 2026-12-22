@@ -34,7 +34,6 @@ enable_qed       = true
 polarization     = linear      # linear or circular
 laser_pulse      = wavepacket  # wavepacket, gaussian_beam, paraxial (5th order)
 calculate_radiation = false
-output_pairs     = false
 
 # --- Particle loading and seeds ---
 load_seed        = 33587

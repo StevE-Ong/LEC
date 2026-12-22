@@ -1,7 +1,7 @@
 Welcome to LEC's documentation!
 -------------------------------
 
-LEC (Laser Electron Collision) is a particle code for the collision of a relativistic electron, or an electron bunch, with an intense laser pulse. The electrons move under the Lorentz force in an analytic laser field, with classical, QED-assisted or stochastic (QED) radiation reaction. LEC computes the electron trajectories and energies, the emitted photon spectrum and, optionally, Bethe-Heitler pair production in a converter target. It is written in Fortran 90 and parallelised with MPI and OpenMP; the analysis and plotting tools are Python scripts.
+LEC (Laser Electron Collision) is a particle code for the collision of a relativistic electron, or an electron bunch, with an intense laser pulse. The electrons move under the Lorentz force in an analytic laser field, with classical, QED-assisted or stochastic (QED) radiation reaction. LEC computes the electron trajectories and energies and the emitted photon spectrum. It is written in Fortran 90 and parallelised with MPI and OpenMP; the analysis and plotting tools are Python scripts.
 
 This documentation is for users who know the Unix command line. Users fluent in Fortran 90 and Python can jump to the sections they need:
 

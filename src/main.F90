@@ -8,7 +8,6 @@ program main
       use diagnostic_common
       use radiation_common
       use pusher_common
-      use pairs_common
       use omp_lib
       use mpi
       implicit none
@@ -75,9 +74,6 @@ program main
 
       call start_postprocess_timer()
       if (calculate_radiation) call output_radiation_spectrum()
-      ! (to do) Bethe-Heitler pair production is disabled in this version;
-      ! output_pairs is ignored (IO.F90) and pairs is not called.
-      ! if (output_pairs) call pairs
       call end_postprocess_timer()
 
       call output_profiling_summary()

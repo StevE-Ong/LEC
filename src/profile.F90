@@ -152,7 +152,7 @@ contains
    end subroutine end_io_timer
 
    subroutine start_postprocess_timer()
-      ! Start timing for post-processing (spectra, pairs)
+      ! Start timing for post-processing (spectra)
       implicit none
 
       if (.not. profiling_enabled) return

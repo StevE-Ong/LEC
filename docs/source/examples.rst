@@ -19,8 +19,6 @@ All example decks use ``laser_pulse = wavepacket``, the plane wave with Gaussian
      - 100 MeV electron, :math:`10^{22}~\mathrm{W cm^{-2}}`, Stochastic pusher
    * - ``Data_beam_sokolov``, ``Data_beam_sokolov_qed``, ``Data_beam_stochastic_qed``
      - 600 MeV bunch of :math:`10^9` electrons, :math:`10^{22}~\mathrm{W cm^{-2}}`: classical, QED-assisted and Stochastic
-   * - ``Data_beam_sokolov_pairs``, ``Data_beam_stochastic_qed_pairs``
-     - the same bunch with Bethe-Heitler pair production (``output_pairs = true``; to do, disabled in this version)
    * - ``Data_5e22``
      - 100 MeV electron at :math:`5\times10^{22}~\mathrm{W cm^{-2}}`, three models, with its own ``README.md``
    * - ``Data_baseline_short``, ``Data_baseline_full``
@@ -127,8 +125,6 @@ With 10 ranks (the runs shown here), the bunch starts from a mean of 599 MeV and
 .. figure:: /figures/photonnumber_beam.png
 
    Photon spectra of the bunch. The Stochastic photons are binned in 10 MeV bins (``plot_beam.py --photon-bin``). A bar at the dotted level holds a single macro-photon, so above about 300 MeV only the number of bars is meaningful, not their height. The Stochastic tail lies above the QED-assisted curve (electrons that have not emitted yet keep a higher :math:`\chi_e`, see :ref:`Stochastic <stochastic>`) but far below the classical one.
-
-(to do) Pair production is disabled in this version, so these two decks currently run without it (``output_pairs`` is ignored with a warning). ``Data_beam_sokolov_pairs`` and ``Data_beam_stochastic_qed_pairs`` repeat the classical and Stochastic runs with ``output_pairs = true`` and write the positron spectrum ``pairTT<job>.dat`` (figure ``pair_beam.png`` from ``plot_beam.py``). They have not been rerun with the current code.
 
 5×10²² W/cm²: three models
 --------------------------
