@@ -60,9 +60,9 @@ copyright = u'2020, Ong Jian Fuh'
 author = u'Ong Jian Fuh'
 
 # The short X.Y version.
-version = u'2.0.0'
+version = u'3.0.0'
 # The full version, including alpha/beta/rc tags
-release = u'2.0.0'
+release = u'3.0.0'
 
 
 # -- General configuration ---------------------------------------------------
@@ -71,6 +71,7 @@ release = u'2.0.0'
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
 extensions = ['sphinxcontrib.bibtex']
+bibtex_bibfiles = ['references.bib']
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ['_templates']

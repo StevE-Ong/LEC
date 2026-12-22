@@ -1,0 +1,41 @@
+# LEC input deck — "key = value" lines, # for comments.
+# Every key is optional; defaults reproduce this reference case.
+# Old NAMELIST-era short names (ksmax, SL, ...) are accepted as aliases.
+
+# --- Time and grid ---
+job_number       = 1
+max_steps        = 10000000
+div              = 64.d0      # Larmor radius / grid separation
+div2             = 40.d0      # laser wavelength / grid separation
+
+# --- Laser ---
+laser_intensity  = 1.0d21     # [W/cm2]
+laser_wavelength = 1.0d-6     # [m]
+pulse_duration   = 9.811750187628956d-14 # FWHM of intensity [s] (exact for L = 25.d-6 m)
+spot_fwhm        = 2.3548200450309494d-06 # FWHM diameter of intensity [m] (exact for w0 = 2.0d-6 m)
+
+# --- Electron beam ---
+electron_energy  = 100.d6     # initial kinetic energy [eV]
+load_particle_profile = single  # single, gaussian, uniform, maxwellian, distribution
+electron_number  = 1.0d0      # electrons per shot
+energy_bin       = 1.d6       # spectrum energy bin [eV]
+num_shots        = 1
+incident_angle   = 0.d0       # [degree]
+
+# --- Configuration ---
+initial_position = 2.d0
+mass_ratio       = 1.d0
+beam_sigma_x     = 0.01d0
+beam_sigma_y     = 0.01d0
+beam_sigma_z     = 0.1d0
+
+# --- Physical processes ---
+pusher           = Sokolov    # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
+enable_qed       = true
+polarization     = linear     # linear or circular
+laser_pulse      = wavepacket  # wavepacket, gaussian_beam, paraxial (5th order)
+calculate_radiation = true
+
+# --- Particle loading and seeds ---
+load_seed        = 33587
+qed_seed         = 0

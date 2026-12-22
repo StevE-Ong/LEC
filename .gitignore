@@ -44,10 +44,51 @@ bin
 docs/build/
 docs/source/_templates/
 
-# Data files
-examples/Data_test
-
 # Under development files
-src/linkedlist.f
-13_Python_LEC_examples_02.ipynb
 .ipynb_checkpoints
+
+# Jupyter notebooks are not used: analysis lives in Python scripts
+*.ipynb
+TABLE/vac4.dat
+
+# Build directories
+obj/
+bin/
+
+# Runtime artifacts
+fort.*
+*.log
+compile.log
+
+# LECenv/ holds only the conda spec; never install packages into the repo
+LECenv/*
+!LECenv/environment.yml
+.venv/
+venv/
+
+# Python caches
+__pycache__/
+
+# Golden baseline run outputs (kept locally, checksummed in MD5SUMS)
+examples/Data*/*00*.dat
+examples/Data*/*.log
+
+# Trajectory outputs (any run directory; orbt*q*.dat is the old layout)
+**/trajectory*/data.*
+# Particle snapshots and Stochastic photons (any run directory)
+**/particles_*/data.*
+**/photons/data.*
+orbt*q*.dat
+
+
+# Run log and diagnostic outputs (any run directory)
+output*.dat
+LEC.log
+phtne*.dat
+dist_ph*.dat
+dist_fn*.dat
+AveEne*.dat
+phtnTe*.dat
+
+# 5e22 stochastic seed runs (local only; decks differ by qed_seed alone)
+examples/Data_5e22/seeds/

@@ -1,0 +1,40 @@
+# LEC input deck — "key = value" lines, # for comments.
+# Converted from NAMELIST format by etc/convert_namelist_input.py.
+
+# --- Time and grid ---
+job_number       = 001
+max_steps        = 10000000
+div              = 128.d0      # Larmor radius / grid separation
+div2             = 40.d0       # laser wavelength / grid separation
+
+# --- Laser ---
+laser_intensity  = 1.0d22      # [W/cm2]
+laser_wavelength = 0.8d-6      # [m]
+pulse_duration   = 21.98d-15   # FWHM of intensity [s]
+spot_fwhm        = 1.695d-6    # FWHM diameter of intensity [m]
+
+# --- Electron beam ---
+electron_energy  = 100.d6      # initial kinetic energy [eV]
+load_particle_profile = single # single, gaussian, uniform, maxwellian, distribution
+electron_number  = 1.0d0       # electrons per shot
+energy_bin       = 1.d6        # spectrum energy bin [eV]
+num_shots        = 1
+incident_angle   = 0.d0        # [degree]
+
+# --- Configuration ---
+initial_position = 5.d0
+mass_ratio       = 1.d0
+beam_sigma_x     = 0.01d0
+beam_sigma_y     = 0.01d0
+beam_sigma_z     = 0.01d0
+
+# --- Physical processes ---
+pusher           = Lorentz    # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
+enable_qed       = false
+polarization     = linear      # linear or circular
+laser_pulse      = wavepacket  # wavepacket, gaussian_beam, paraxial (5th order)
+calculate_radiation = true
+
+# --- Particle loading and seeds ---
+load_seed        = 33587
+qed_seed         = 0

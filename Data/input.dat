@@ -1,6 +1,46 @@
-&PARAM1  jobno=001,ksmax=10000000,div=60.d0,div2=40.d0	              ,&END
-&PARAM2  SL=1.0d22,Ev=600.d6,pw=1.0d-6,pp=24.9d-6,sp=2.0d-6               ,&END
-&PARAM3  alpha=0.0d-6,enum=1.0d0,bin=1.d6,shot=1,inc_ang = 0.d0           ,&END
-&PARAM4  xinit=2.0d0,rmass=1.d0,sigmax=0.1d0,sigmay=0.01d0,sigmaz=0.01d0  ,&END
-&PARAM5  iconR=1,QED=0,ipl=0,shape=0,OutRad=0,OutPairs=0 	              ,&END
-&PARAM6  loadpar=0,loadseed=33587,qedseed=0,background=1e-5               ,&END 
+# LEC input deck — "key = value" lines, # for comments.
+# Every key is optional; defaults reproduce this reference case.
+# Old NAMELIST-era short names (ksmax, SL, ...) are accepted as aliases.
+
+# --- Time and grid ---
+job_number       = 1
+max_steps        = 10000000
+sample_per_proc  = 7          # trajectories written per MPI rank -> trajectory<i>/data.<rank>
+diagnostic_period = 0         # particles_<step>/data.<rank> every n steps; 0 = max_steps/100
+div              = 64.d0      # Larmor radius / grid separation
+div2             = 40.d0      # laser wavelength / grid separation
+
+# --- Laser ---
+laser_intensity  = 1.0d21     # [W/cm2]
+laser_wavelength = 1.0d-6     # [m]
+pulse_duration   = 98.12d-15  # FWHM of intensity [s]
+spot_fwhm        = 2.355d-6   # FWHM diameter of intensity [m]
+
+# --- Electron beam ---
+electron_energy  = 100.d6     # initial kinetic energy [eV]
+load_particle_profile = single  # single, gaussian, uniform, maxwellian, distribution
+particle_sample  = 10000      # macro-particles, all ranks (not single)
+beam_size        = 1.0d-6     # rms beam size in x, y, z (gaussian) [m]
+temperature      = 0.d0       # slope T of exp(-E/T) (maxwellian) [eV]
+electron_number  = 1.0d0      # electrons per shot
+energy_bin       = 1.d6       # spectrum energy bin [eV]
+num_shots        = 1
+incident_angle   = 0.d0       # [degree]
+
+# --- Configuration ---
+initial_position = 2.d0
+mass_ratio       = 1.d0
+beam_sigma_x     = 0.01d0
+beam_sigma_y     = 0.01d0
+beam_sigma_z     = 0.1d0
+
+# --- Physical processes ---
+pusher           = Sokolov    # Lorentz, Sokolov, Landau_Lifshitz, Stochastic
+enable_qed       = true
+polarization     = linear     # linear or circular
+laser_pulse      = wavepacket  # wavepacket, gaussian_beam, paraxial (5th order)
+calculate_radiation = true
+
+# --- Particle loading and seeds ---
+load_seed        = 33587
+qed_seed         = 0
