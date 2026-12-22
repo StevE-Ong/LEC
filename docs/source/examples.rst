@@ -3,7 +3,7 @@
 Examples
 ========
 
-The decks in ``examples/`` are ready to run: ``echo examples/<deck> | mpirun -np <N> ./bin/LEC``. Only the ``input.dat`` (and the README and figures) of each deck is in the repository; the outputs are written next to it.
+The decks in ``examples/`` are ready to run with ``echo examples/<deck> | mpirun -np <N> ./bin/LEC``. Only the ``input.dat`` (and the README and figures) of each deck is in the repository. The outputs are written next to it.
 
 All example decks use ``laser_pulse = wavepacket``, the plane wave with Gaussian envelopes (see :ref:`laser fields <laser>`), as in earlier LEC versions. To use the focused Gaussian beam, set ``laser_pulse = gaussian_beam``.
 
@@ -18,7 +18,7 @@ All example decks use ``laser_pulse = wavepacket``, the plane wave with Gaussian
    * - ``Data_single_electron_stochastic_qed``
      - 100 MeV electron, :math:`10^{22}~\mathrm{W cm^{-2}}`, Stochastic pusher
    * - ``Data_beam_sokolov``, ``Data_beam_sokolov_qed``, ``Data_beam_stochastic_qed``
-     - 600 MeV bunch of :math:`10^9` electrons, :math:`10^{22}~\mathrm{W cm^{-2}}`: classical, QED-assisted and Stochastic
+     - 600 MeV bunch of :math:`10^9` electrons, :math:`10^{22}~\mathrm{W cm^{-2}}`, with the classical, QED-assisted and Stochastic models
    * - ``Data_5e22``
      - 100 MeV electron at :math:`5\times10^{22}~\mathrm{W cm^{-2}}`, three models, with its own ``README.md``
    * - ``Data_baseline_short``, ``Data_baseline_full``
@@ -74,7 +74,7 @@ Single electron: Stochastic
 
    python lib/python/plot_particles.py examples/Data_single_electron_stochastic_qed -o examples/Data_single_electron_stochastic_qed/figures
 
-The electron energy drops in discrete steps, one per emitted photon; between emissions it oscillates in the laser field. In this run the electron emits 27 photons and ends at 57.2 MeV; the photon energies add up to the energy the electron lost to 3 %. Single runs scatter widely: over 272 values of ``qed_seed`` the final energy is :math:`64.3 \pm 9.0` MeV (mean and standard deviation) with 31 photons on average, and the deterministic QED-assisted pusher gives 64.7 MeV. Another ``qed_seed`` gives a different history.
+The electron energy drops in discrete steps, one per emitted photon. Between emissions it oscillates in the laser field. In this run the electron emits 27 photons and ends at 57.2 MeV. The photon energies add up to the energy the electron lost to 3 %. Single runs scatter widely. Over 272 values of ``qed_seed`` the final energy is :math:`64.3 \pm 9.0` MeV (mean and standard deviation) with 31 photons on average. The deterministic QED-assisted pusher gives 64.7 MeV. Another ``qed_seed`` gives a different history.
 
 .. figure:: /figures/energies_stochastic.png
 
@@ -108,9 +108,9 @@ A bunch of :math:`10^9` electrons with 600 MeV collides with a :math:`10^{22}~\m
    enable_qed       = false
    calculate_radiation = true
 
-The longitudinal momentum spread is :math:`10\%` (``beam_sigma_z = 0.1d0``); the transverse ones are small. The three decks differ only in the radiation model: classical Sokolov (``Data_beam_sokolov``), QED-assisted Sokolov (``Data_beam_sokolov_qed``, ``enable_qed = true``) and Stochastic (``Data_beam_stochastic_qed``). The figures are made by ``lib/python/plot_beam.py``.
+The longitudinal momentum spread is :math:`10\%` (``beam_sigma_z = 0.1d0``). The transverse ones are small. The three decks differ only in the radiation model, which is classical Sokolov (``Data_beam_sokolov``), QED-assisted Sokolov (``Data_beam_sokolov_qed``, ``enable_qed = true``) or Stochastic (``Data_beam_stochastic_qed``). The figures are made by ``lib/python/plot_beam.py``.
 
-The bunch has 1440 equally weighted macro-particles, Gaussian with an rms size of 1 µm in x, y and z. Each MPI rank draws its own ``int(1440/nprocs)`` particles, so the bunch (one random sample of the same Gaussian) depends on the number of ranks; 1440 divides evenly over 1 to 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 30, 32, ... ranks. The deterministic runs need about 3.6 GB of memory per rank for the emission history (``calculate_radiation``).
+The bunch has 1440 equally weighted macro-particles, Gaussian with an rms size of 1 µm in x, y and z. Each MPI rank draws its own ``int(1440/nprocs)`` particles, so the bunch (one random sample of the same Gaussian) depends on the number of ranks. The number 1440 divides evenly over 1 to 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 30, 32, ... ranks. The deterministic runs need about 3.6 GB of memory per rank for the emission history (``calculate_radiation``).
 
 With 10 ranks (the runs shown here), the bunch starts from a mean of 599 MeV and ends at 177 MeV (classical), 271 MeV (QED-assisted) and 268 MeV (Stochastic). With :math:`\chi_e` up to 0.55 (0.17 on average at emission), the quantum reduction of the emission lowers the energy loss by about a fifth (328 instead of 423 MeV). The Stochastic and QED-assisted energy losses agree to 1.1 %, and the energy of the Stochastic photons equals the energy its electrons lost to 0.04 % (``lib/python/check_stochastic.py``).
 
@@ -129,19 +129,19 @@ With 10 ranks (the runs shown here), the bunch starts from a mean of 599 MeV and
 5×10²² W/cm²: three models
 --------------------------
 
-``examples/Data_5e22`` runs a 100 MeV electron into a :math:`5\times10^{22}~\mathrm{W cm^{-2}}` pulse with the classical, QED-assisted and Stochastic models; its ``README.md`` gives the commands. Two lessons from it:
+``examples/Data_5e22`` runs a 100 MeV electron into a :math:`5\times10^{22}~\mathrm{W cm^{-2}}` pulse with the classical, QED-assisted and Stochastic models. Its ``README.md`` gives the commands. Two lessons from it:
 
 * A single electron emits only about 100 photons, most of them soft. The Stochastic spectrum of one electron therefore stops near 10 MeV, where the expected number of photons per run falls below one, although the QED-assisted spectrum continues. Resolving the tail needs many runs (different ``qed_seed``) or a bunch.
-* Here :math:`a_0 \approx 190` is about the electron's :math:`\gamma \approx 197`: the pulse expels the electron instead of letting it cross the focus, so the models differ in trajectory as well as in emission.
+* Here :math:`a_0 \approx 190` is about the electron's :math:`\gamma \approx 197`. The pulse expels the electron instead of letting it cross the focus, so the models differ in trajectory as well as in emission.
 
 .. figure:: /figures/spectra_5e22.png
 
-   Photon spectra in absolute units (photons/MeV per electron). The Stochastic histogram is the average of 8 runs with different ``qed_seed``; the dotted line is one photon per bin.
+   Photon spectra in absolute units (photons/MeV per electron). The Stochastic histogram is the average of 8 runs with different ``qed_seed``. The dotted line is one photon per bin.
 
 Load particles from a file
 --------------------------
 
-The electron energy distribution can be loaded from the output of a PIC simulation or an experiment (``load_particle_profile = distribution``, a point source). The file ``load_particle.dat`` in the run directory has the kinetic energy [eV] in the first column and the distribution in the second, in any normalisation (see ``load_particle.dat`` in :doc:`running`). ``Data/load_particle.dat`` is an example. Plot the loaded distribution against the file with ``lib/python/plot_load_beam.py RUN_DIR`` (only the first snapshot ``particles_0`` is needed; ``--final`` adds the last one).
+The electron energy distribution can be loaded from the output of a PIC simulation or an experiment (``load_particle_profile = distribution``, a point source). The file ``load_particle.dat`` in the run directory has the kinetic energy [eV] in the first column and the distribution in the second, in any normalisation (see ``load_particle.dat`` in :doc:`running`). ``Data/load_particle.dat`` is an example. Plot the loaded distribution against the file with ``lib/python/plot_load_beam.py RUN_DIR``. Only the first snapshot ``particles_0`` is needed. The option ``--final`` adds the last one.
 
 .. figure:: /figures/load_beam.png
 

@@ -38,7 +38,7 @@ make                  # -> bin/LEC   (make clean to remove build files)
 ```
 echo Data | mpirun -np 32 ./bin/LEC
 ```
-where `Data` is a folder containing the `input.dat` file (`key = value` lines; see `Data/input.dat`). To set the number of threads, `export OMP_NUM_THREADS=n`. To run from outside the code directory, `export LEC_TABLE_DIR=/path/to/LEC/TABLE`.
+where `Data` is a folder containing the `input.dat` file (`key = value` lines, see `Data/input.dat`). To set the number of threads, `export OMP_NUM_THREADS=n`. To run from outside the code directory, `export LEC_TABLE_DIR=/path/to/LEC/TABLE`.
 
 Build and run into a fresh directory in one step:
 ```

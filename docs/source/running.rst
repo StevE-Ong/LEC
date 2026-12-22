@@ -5,7 +5,7 @@ Input parameters
 
 This section describes the input parameters, output files, and examples. The input parameters are read from the file ``input.dat`` in the run directory (the default template is ``Data/input.dat``).
 
-``input.dat`` is a plain text file with one ``key = value`` per line. Lines starting with ``#`` and trailing ``# comments`` are ignored. Keys and text values are case-insensitive. Every key is optional: missing keys take the default value listed below. Fortran number literals such as ``1.0d21`` are accepted; logical values are ``true``/``false``. Only the keys below are accepted: an unknown key, a line without ``=``, a malformed number (such as ``1,000`` or ``5e22W``), or a text value that is not one of those listed, stops the run with an error.
+``input.dat`` is a plain text file with one ``key = value`` per line. Lines starting with ``#`` and trailing ``# comments`` are ignored. Keys and text values are case-insensitive. Every key is optional, and missing keys take the default value listed below. Fortran number literals such as ``1.0d21`` are accepted. Logical values are ``true``/``false``. Only the keys below are accepted. An unknown key, a line without ``=``, a malformed number (such as ``1,000`` or ``5e22W``), or a text value that is not one of those listed, stops the run with an error.
 
 .. code-block:: bash
 
@@ -57,13 +57,21 @@ This section describes the input parameters, output files, and examples. The inp
 Migrating from the NAMELIST format
 ----------------------------------
 
-Decks in the Fortran NAMELIST format (six groups ``&PARAM1`` ... ``&PARAM6``) are not read: the code stops with an error. Convert such a deck with:
+Decks in the Fortran NAMELIST format (six groups ``&PARAM1`` ... ``&PARAM6``) are not read, and the code stops with an error. Convert such a deck with:
 
 .. code-block:: bash
 
    etc/convert_namelist_input.py namelist_input.dat input.dat
 
-The code reads only the keys and values of this page: the NAMELIST short names (``ksmax``, ``iconR``, ``ipl``, ...), the integer codes of the old switches and the old keys ``pusher_model``, ``pulse_shape``, ``load_particles``, ``produce_photons`` and ``background_field`` stop the run as unknown parameters or invalid values. The converter writes the new names and values: it maps the table below, turns the integer codes into names (``iconR``: 0 Lorentz, 1 Sokolov, 2 Landau_Lifshitz, 3 Stochastic; ``shape``: 0 wavepacket, 1 paraxial; ``ipl``: 0 linear, 1 circular) and the 0/1 flags into ``true``/``false``, and drops ``photons``. It sets ``load_particle_profile`` from the old deck: ``distribution`` if ``loadpar = 1``, otherwise ``gaussian`` if ``alpha > 0`` and ``single`` if not. The old bunch was a grid of 1444 particles with Gaussian weights; the ``gaussian`` profile samples equally weighted particles from a Gaussian of rms ``beam_size`` in x, y and z instead, so set ``particle_sample`` and check ``beam_size``. The NAMELIST momentum spreads refer to the frame of the laser, so ``sigmax`` (longitudinal) maps to ``beam_sigma_z``, ``sigmay`` to ``beam_sigma_x`` and ``sigmaz`` to ``beam_sigma_y``. A static background field is not supported: the converter drops ``background = 0`` and stops on any other value.
+The code reads only the keys and values of this page. The NAMELIST short names (``ksmax``, ``iconR``, ``ipl``, ...), the integer codes of the old switches and the old keys ``pusher_model``, ``pulse_shape``, ``load_particles``, ``produce_photons`` and ``background_field`` stop the run as unknown parameters or invalid values.
+
+The converter writes the new names of the table below. It turns the 0/1 flags into ``true``/``false``, drops ``photons``, and turns the integer codes into names:
+
+* ``iconR``: 0 Lorentz, 1 Sokolov, 2 Landau_Lifshitz, 3 Stochastic
+* ``shape``: 0 wavepacket, 1 paraxial
+* ``ipl``: 0 linear, 1 circular
+
+It sets ``load_particle_profile`` to ``distribution`` if the old deck has ``loadpar = 1``, otherwise to ``gaussian`` if ``alpha > 0`` and to ``single`` if not. The old bunch was a grid of 1444 particles with Gaussian weights. The ``gaussian`` profile samples equally weighted particles from a Gaussian of rms ``beam_size`` in x, y and z instead, so set ``particle_sample`` and check ``beam_size``. The NAMELIST momentum spreads refer to the frame of the laser, so ``sigmax`` (longitudinal) maps to ``beam_sigma_z``, ``sigmay`` to ``beam_sigma_x`` and ``sigmaz`` to ``beam_sigma_y``. A static background field is not supported. The converter drops ``background = 0`` and stops on any other value.
 
 +----------------+-----------+-------------------------+------------+
 | Old name       | Old group | New key                 | Default    |
@@ -148,9 +156,9 @@ Laser
 
 **laser_wavelength** [*Float*] Laser wavelength [m].
 
-**pulse_duration** [*Float*] Laser pulse duration [s], the full width at half maximum (FWHM) of the intensity. LEC derives the pulse length :math:`L` of the field envelope from it: for ``wavepacket`` and ``gaussian_beam`` the envelope is :math:`\exp[-((ct + z)/L)^2]` (the laser moves along :math:`-z`) and :math:`L = c\,\tau_\mathrm{FWHM}/\sqrt{2\ln 2} = c\,\tau_\mathrm{FWHM}/1.1774`; for ``paraxial`` it is :math:`\mathrm{sech}((ct+z)/L)` and :math:`L = c\,\tau_\mathrm{FWHM}/(2\,\mathrm{asinh}\,1) = c\,\tau_\mathrm{FWHM}/1.7627`, with :math:`c = 3\times10^8` m/s as everywhere in LEC. Both are written in ``LEC.log``. Default 98.12 fs (:math:`L = 25~\mu\mathrm{m}`). The old NAMELIST ``pp`` was :math:`L`; the converter turns it into ``pulse_duration``.
+**pulse_duration** [*Float*] Laser pulse duration [s], the full width at half maximum (FWHM) of the intensity. LEC derives the pulse length :math:`L` of the field envelope from it. For ``wavepacket`` and ``gaussian_beam`` the envelope is :math:`\exp[-((ct + z)/L)^2]` (the laser moves along :math:`-z`) and :math:`L = c\,\tau_\mathrm{FWHM}/\sqrt{2\ln 2} = c\,\tau_\mathrm{FWHM}/1.1774`. For ``paraxial`` it is :math:`\mathrm{sech}((ct+z)/L)` and :math:`L = c\,\tau_\mathrm{FWHM}/(2\,\mathrm{asinh}\,1) = c\,\tau_\mathrm{FWHM}/1.7627`. The speed of light is :math:`c = 3\times10^8` m/s, as everywhere in LEC. Both the duration and :math:`L` are written in ``LEC.log``. Default 98.12 fs (:math:`L = 25~\mu\mathrm{m}`). The old NAMELIST ``pp`` was :math:`L`. The converter turns it into ``pulse_duration``.
 
-**spot_fwhm** [*Float*] Laser spot size [m], the full width at half maximum (FWHM) diameter of the intensity at focus. All three field models have the transverse profile :math:`\exp(-r^2/w_0^2)` in the field, so LEC derives the waist radius (intensity at :math:`1/e^2`) :math:`w_0 = d_\mathrm{FWHM}/\sqrt{2\ln 2} = d_\mathrm{FWHM}/1.1774`; both are written in ``LEC.log``. Default 2.355 µm (:math:`w_0 = 2~\mu\mathrm{m}`). The old NAMELIST ``sp`` was :math:`w_0`; the converter turns it into ``spot_fwhm``.
+**spot_fwhm** [*Float*] Laser spot size [m], the full width at half maximum (FWHM) diameter of the intensity at focus. All three field models have the transverse profile :math:`\exp(-r^2/w_0^2)` in the field, so LEC derives the waist radius (intensity at :math:`1/e^2`) :math:`w_0 = d_\mathrm{FWHM}/\sqrt{2\ln 2} = d_\mathrm{FWHM}/1.1774`. Both are written in ``LEC.log``. Default 2.355 µm (:math:`w_0 = 2~\mu\mathrm{m}`). The old NAMELIST ``sp`` was :math:`w_0`. The converter turns it into ``spot_fwhm``.
 
 **polarization** [*String*] Laser polarisation. Default ``linear``.
 
@@ -160,7 +168,7 @@ Laser
 **laser_pulse** [*String*] Laser field model (``src/laser.F90``, see :ref:`laser fields <laser>`). Default ``wavepacket``.
 
    * ``wavepacket``: plane wave with Gaussian temporal and transverse envelopes (no diffraction, Gouy phase or longitudinal fields)
-   * ``gaussian_beam``: focused Gaussian beam (paraxial TEM\ :sub:`00`): Rayleigh length, beam spreading, wavefront curvature, Gouy phase and first-order longitudinal fields
+   * ``gaussian_beam``: focused Gaussian beam (paraxial TEM\ :sub:`00`) with Rayleigh length, beam spreading, wavefront curvature, Gouy phase and first-order longitudinal fields
    * ``paraxial``: 5th-order fields beyond the paraxial approximation (Salamin and Keitel, Phys. Rev. Lett. **88**, 095005 (2002)), sech temporal envelope, linear polarisation only
 
 .. admonition:: Note!
@@ -172,29 +180,35 @@ Electron beam
 
 **electron_energy** [*Float*] Initial kinetic energy of the electrons [eV].
 
-**load_particle_profile** [*String*] How the electrons are loaded (see :ref:`electron beam <beam>`): ``single`` (one electron on the laser axis, the default), ``gaussian`` (Gaussian bunch of rms size ``beam_size`` in x, y and z, momentum from ``electron_energy`` with the ``beam_sigma`` spreads), ``uniform`` (point source, kinetic energy flat up to ``electron_energy``), ``maxwellian`` (point source, kinetic energy :math:`\propto \exp(-E/T)` with :math:`T` = ``temperature``, cut at ``electron_energy``) or ``distribution`` (point source, kinetic energy sampled from ``load_particle.dat``). Case-insensitive.
+**load_particle_profile** [*String*] How the electrons are loaded (see :ref:`electron beam <beam>`). Default ``single``.
 
-**particle_sample** [*Integer*] Number of macro-particles of all profiles but ``single``, divided evenly over the MPI ranks (``int(particle_sample/nprocs)`` per rank; a remainder is dropped with a warning). The macro-particles are equally weighted. Default 10000; at least the number of ranks.
+   * ``single``: one electron on the laser axis
+   * ``gaussian``: Gaussian bunch of rms size ``beam_size`` in x, y and z, momentum from ``electron_energy`` with the ``beam_sigma`` spreads
+   * ``uniform``: point source, kinetic energy flat up to ``electron_energy``
+   * ``maxwellian``: point source, kinetic energy :math:`\propto \exp(-E/T)` with :math:`T` = ``temperature``, cut at ``electron_energy``
+   * ``distribution``: point source, kinetic energy sampled from ``load_particle.dat``
+
+**particle_sample** [*Integer*] Number of macro-particles of all profiles but ``single``, divided evenly over the MPI ranks (``int(particle_sample/nprocs)`` per rank). A remainder is dropped with a warning. The macro-particles are equally weighted. Default 10000, at least the number of ranks.
 
 **beam_size** [*Float*] rms size :math:`w_b` of the ``gaussian`` bunch in x, y and z [m]. Default 1e-6. Not used by the other profiles.
 
-**temperature** [*Float*] Slope :math:`T` of the ``maxwellian`` spectrum :math:`\exp(-E/T)` [eV]. Must be positive for that profile; not used by the others.
+**temperature** [*Float*] Slope :math:`T` of the ``maxwellian`` spectrum :math:`\exp(-E/T)` [eV]. Must be positive for that profile. Not used by the others.
 
-**electron_number** [*Float*] Number of real electrons in the bunch: each of the :math:`N` macro-particles carries ``electron_number``/:math:`N` electrons. The spectra are for the whole bunch. A single electron always has ``electron_number = 1``.
+**electron_number** [*Float*] Number of real electrons in the bunch. Each of the :math:`N` macro-particles carries ``electron_number``/:math:`N` electrons. The spectra are for the whole bunch. A single electron always has ``electron_number = 1``.
 
-**beam_sigma_x, beam_sigma_y, beam_sigma_z** [*Float*] Relative momentum spreads of the bunch: each momentum component gets a Gaussian random part with standard deviation ``beam_sigma`` times the initial momentum :math:`u_0`. ``beam_sigma_z = 0.1`` is a 10 % longitudinal spread (along the beam, :math:`z`); ``beam_sigma_x`` and ``beam_sigma_y`` are the transverse ones. Ignored for a single electron. For the point sources (``uniform``, ``maxwellian``, ``distribution``) ``beam_sigma_x`` and ``beam_sigma_y`` are relative to each sampled momentum and ``beam_sigma_z`` is not used.
+**beam_sigma_x, beam_sigma_y, beam_sigma_z** [*Float*] Relative momentum spreads of the bunch. Each momentum component gets a Gaussian random part with standard deviation ``beam_sigma`` times the initial momentum :math:`u_0`. ``beam_sigma_z = 0.1`` is a 10 % longitudinal spread (along the beam, :math:`z`). ``beam_sigma_x`` and ``beam_sigma_y`` are the transverse ones. Ignored for a single electron. For the point sources (``uniform``, ``maxwellian``, ``distribution``) ``beam_sigma_x`` and ``beam_sigma_y`` are relative to each sampled momentum and ``beam_sigma_z`` is not used.
 
 **incident_angle** [*Float*] Angle between the electron velocity and the :math:`+z` axis, in the :math:`z`-:math:`x` plane (the polarisation plane) [degree]. Positions and momenta are rotated by it.
 
-**initial_position** [*Float*] Initial distance of the electrons from the collision point, in units of the pulse length :math:`L` derived from ``pulse_duration`` (see there; :math:`L` is written in ``LEC.log``). The laser starts the same distance away on the other side, so the electrons start outside the pulse for values of about 2 or more.
+**initial_position** [*Float*] Initial distance of the electrons from the collision point, in units of the pulse length :math:`L` derived from ``pulse_duration`` (see there). :math:`L` is written in ``LEC.log``. The laser starts the same distance away on the other side, so the electrons start outside the pulse for values of about 2 or more.
 
 **mass_ratio** [*Float*] Mass of the colliding particle in electron masses, with charge :math:`-e`. ``mass_ratio = 206`` represents a muon.
 
-**energy_bin** [*Float*] Energy bin of the spectrum ``phtne###.dat`` [eV]; also the default bin of the Python photon histograms.
+**energy_bin** [*Float*] Energy bin of the spectrum ``phtne###.dat`` [eV]. It is also the default bin of the Python photon histograms.
 
-**num_shots** [*Integer*] Number of laser shots. It multiplies the spectrum ``phtne###.dat``; the dynamics does not depend on it.
+**num_shots** [*Integer*] Number of laser shots. It multiplies the spectrum ``phtne###.dat``. The dynamics does not depend on it.
 
-**load_particle.dat** The file read by ``load_particle_profile = distribution`` from the run directory: one line per point, the kinetic energy [eV] in ascending order in the first column and the distribution in the second (any normalisation). Each macro-particle gets an energy sampled from it (linear interpolation in the cumulative distribution, ``load_from_distribution``). The largest energy in the file sets the range of the photon spectra. :doc:`examples` shows a loaded distribution against the file (``load_beam.png``).
+**load_particle.dat** The file read by ``load_particle_profile = distribution`` from the run directory. It has one line per point, with the kinetic energy [eV] in ascending order in the first column and the distribution in the second (any normalisation). Each macro-particle gets an energy sampled from it (linear interpolation in the cumulative distribution, ``load_from_distribution``). The largest energy in the file sets the range of the photon spectra. :doc:`examples` shows a loaded distribution against the file (``load_beam.png``).
 
 **load_seed** [*Integer*] Seed of the beam loading (positions, energies and momentum spreads) (rank :math:`r` uses ``load_seed`` :math:`\times (1 + r)` modulo :math:`2^{31}-1`). 0 uses the built-in seed. The random numbers come from the Mersenne Twister MT19937 (``src/random.F90``).
 
@@ -212,4 +226,4 @@ Physical processes
 
 **calculate_radiation** [*Logical*] For Lorentz, Sokolov and Landau-Lifshitz, store the emission of every particle at every step and compute the photon spectrum ``phtne###.dat`` after the run. The store takes :math:`48 \times` ``max_steps`` :math:`\times` (particles per rank) bytes per MPI rank (3.6 GB per rank for the 600 MeV bunch example on 19 ranks), so it sets the memory needed. The Stochastic pusher ignores it and writes every photon to ``photons/`` instead.
 
-**qed_seed** [*Integer*] Seed of the photon emission of the Stochastic pusher (rank :math:`r` uses ``qed_seed`` :math:`\times (1 + r)` modulo :math:`2^{31}-1`). 0 uses the built-in seed. To get different emission histories for the same bunch, keep ``load_seed`` fixed and change ``qed_seed``; the Python tools average runs joined with ``+`` (see :doc:`outputs`).
+**qed_seed** [*Integer*] Seed of the photon emission of the Stochastic pusher (rank :math:`r` uses ``qed_seed`` :math:`\times (1 + r)` modulo :math:`2^{31}-1`). 0 uses the built-in seed. To get different emission histories for the same bunch, keep ``load_seed`` fixed and change ``qed_seed``. The Python tools average runs joined with ``+`` (see :doc:`outputs`).

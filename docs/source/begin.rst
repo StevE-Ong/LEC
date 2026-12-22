@@ -1,15 +1,15 @@
 Overview
 ========
 
-LEC simulates the collision of an electron, or an electron bunch, with an intense laser pulse. The electrons are weighted macro-particles moving under the Lorentz force, with or without radiation reaction. The laser is not depleted by the electrons, which holds unless the bunch charge reaches the nanocoulomb range, so Maxwell's equations are not solved: the laser fields are analytic functions of space and time (see :doc:`models`). Positions, momenta and fields are three-dimensional. The setup is:
+LEC simulates the collision of an electron, or an electron bunch, with an intense laser pulse. The electrons are weighted macro-particles moving under the Lorentz force, with or without radiation reaction. The laser is not depleted by the electrons, which holds unless the bunch charge reaches the nanocoulomb range, so Maxwell's equations are not solved. The laser fields are analytic functions of space and time (see :doc:`models`). Positions, momenta and fields are three-dimensional. The setup is:
 
 .. figure:: /figures/setup.png
 
-   Simulation set-up (not to scale). The laser pulse (length :math:`L`, waist :math:`w_0`, electric field along :math:`x` for linear polarisation) propagates along :math:`-z`; the electrons start at :math:`z = -\mathrm{initial\_position}\times L` and move along :math:`+z`. A Gaussian bunch (``load_particle_profile = gaussian``) is a cloud of equally weighted macro-electrons with rms size :math:`w_b` = ``beam_size`` in :math:`x`, :math:`y` and :math:`z`. Laser and electrons meet at :math:`z = 0` at :math:`t = 0`. Made by ``lib/python/plot_setup.py``.
+   Simulation set-up (not to scale). The laser pulse (length :math:`L`, waist :math:`w_0`, electric field along :math:`x` for linear polarisation) propagates along :math:`-z`. The electrons start at :math:`z = -\mathrm{initial\_position}\times L` and move along :math:`+z`. A Gaussian bunch (``load_particle_profile = gaussian``) is a cloud of equally weighted macro-electrons with rms size :math:`w_b` = ``beam_size`` in :math:`x`, :math:`y` and :math:`z`. Laser and electrons meet at :math:`z = 0` at :math:`t = 0`. Made by ``lib/python/plot_setup.py``.
 
 .. admonition:: Note!
 
-   The electrons are loaded as a single electron, a Gaussian bunch, or a point source with a flat, exponential (Maxwellian) or tabulated energy spectrum (``load_particle_profile``). The macro-particles are equally weighted and move independently: there is no space charge.
+   The electrons are loaded as a single electron, a Gaussian bunch, or a point source with a flat, exponential (Maxwellian) or tabulated energy spectrum (``load_particle_profile``). The macro-particles are equally weighted and move independently. There is no space charge.
 
 .. _features:
 
@@ -25,13 +25,15 @@ Features
 
 * Classical and QED-assisted radiation reaction for LL and SKL (quantum reduction :math:`q(\chi_e)` of the radiated power)
 
-* Radiation model: nonlinear Compton scattering (synchrotron emission in the local constant field approximation)
+* Photon emission by nonlinear Compton scattering (synchrotron emission in the local constant field approximation)
 
 * A single electron or an electron bunch, with momentum spread and incident angle
 
-* Photon spectrum: computed from the emission history (LL, SKL) or one record per emitted photon (Stochastic)
+* Photon spectrum, computed from the emission history (LL, SKL) or one record per emitted photon (Stochastic)
 
-* Laser fields: a Gaussian wave packet, a focused Gaussian beam (Rayleigh length, Gouy phase), or 5th-order fields beyond the paraxial approximation; linear or circular polarisation
+* Laser fields of a Gaussian wave packet, a focused Gaussian beam (Rayleigh length, Gouy phase), or 5th-order fields beyond the paraxial approximation
+
+* Linear or circular laser polarisation
 
 * Electron energy distribution loaded from a file (e.g. a PIC simulation or an experiment)
 
@@ -96,7 +98,7 @@ Build
    make PRECISION=single    # single-precision build -> bin/LEC-single
    make clean               # removes both builds
 
-The compiler flags are ``-O3 -fopenmp -fopt-info -mcmodel=medium -g -fbacktrace -fbounds-check``. ``-fopenmp`` is required for OpenMP. ``-fbounds-check`` detects out-of-bounds array access and may be removed for production runs. ``-mcmodel=medium`` is needed for the large static tables. The sources are compiled in the order of ``SRC_FILES`` in the ``Makefile``; editing a file rebuilds it and every file after it. Do not use ``make -j``.
+The compiler flags are ``-O3 -fopenmp -fopt-info -mcmodel=medium -g -fbacktrace -fbounds-check``. ``-fopenmp`` is required for OpenMP. ``-fbounds-check`` detects out-of-bounds array access and may be removed for production runs. ``-mcmodel=medium`` is needed for the large static tables. The sources are compiled in the order of ``SRC_FILES`` in the ``Makefile``. Editing a file rebuilds it and every file after it. Do not use ``make -j``.
 
 .. _precision:
 
@@ -108,7 +110,7 @@ All real data are double precision by default. ``make PRECISION=single`` builds 
 Double precision is recommended. On a CPU single precision is not faster (a single-electron run takes the same time). Its accuracy was checked against double on the single-electron examples (1e7 steps):
 
 * Lorentz and Sokolov: final energy within 0.3 %, radiated energy within 0.4 %. The transverse oscillation drifts in phase (up to about half its amplitude for Sokolov), because time and positions are accumulated step by step and one step is below the single-precision resolution of the position after about 1e6 steps.
-* Stochastic: over 120 ``qed_seed`` each, final energy 65.5 ± 1.0 MeV (single) vs 63.7 ± 0.9 MeV (double), 30.9 vs 31.6 photons per electron, which agree within the statistical errors. Individual runs differ because the random numbers do: in single precision ``random()`` has 23 bits.
+* Stochastic: over 120 ``qed_seed`` each, final energy 65.5 ± 1.0 MeV (single) vs 63.7 ± 0.9 MeV (double), 30.9 vs 31.6 photons per electron, which agree within the statistical errors. Individual runs differ because the random numbers do. In single precision ``random()`` has 23 bits.
 
 Compare a single-precision run with a double-precision one before trusting it, in particular for trajectories and long runs.
 
@@ -119,15 +121,15 @@ Run
 
    echo Data | mpirun -np 4 ./bin/LEC
 
-where ``Data`` is the run directory (or a path, e.g. ``examples/Data_single_electron_lorentz``) containing ``input.dat``. Alternatively, write the path into a file named ``USE_DATA_DIRECTORY`` in the current directory. ``-np`` sets the number of MPI processes; the number of OpenMP threads is set with
+where ``Data`` is the run directory (or a path, e.g. ``examples/Data_single_electron_lorentz``) containing ``input.dat``. Alternatively, write the path into a file named ``USE_DATA_DIRECTORY`` in the current directory. ``-np`` sets the number of MPI processes. The number of OpenMP threads is set with
 
 .. code-block:: bash
 
    export OMP_NUM_THREADS=4
 
-The particles of a bunch are divided evenly over the MPI processes (see :ref:`electron beam <beam>`). For a single electron use one process: every process would push the same electron. The deterministic pushers also use the OpenMP threads; the Stochastic pusher uses one thread per process, so use MPI processes for it.
+The particles of a bunch are divided evenly over the MPI processes (see :ref:`electron beam <beam>`). For a single electron use one process, because every process would push the same electron. The deterministic pushers also use the OpenMP threads. The Stochastic pusher uses one thread per process, so use MPI processes for it.
 
-The QED table ``qed_table.dat`` is looked up in this order: ``$LEC_TABLE_DIR``, ``<run directory>/TABLE/``, ``./TABLE/``. Running from the code directory needs no extra setup; to run from elsewhere, set ``export LEC_TABLE_DIR=/path/to/LEC/TABLE`` (``etc/lec.profile`` does this). The code stops with a message if it is missing.
+The QED table ``qed_table.dat`` is looked up first in ``$LEC_TABLE_DIR``, then in ``<run directory>/TABLE/`` and last in ``./TABLE/``. Running from the code directory needs no extra setup. To run from elsewhere, set ``export LEC_TABLE_DIR=/path/to/LEC/TABLE`` (``etc/lec.profile`` does this). The code stops with a message if it is missing.
 
 Build and run in one step
 -------------------------

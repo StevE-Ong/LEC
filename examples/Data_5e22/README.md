@@ -18,7 +18,7 @@ to four digits here, which changes L and w0 by less than 0.01 %.
 ## Why `max_steps = 3e7`
 
 The step size follows the Larmor radius at c, `Rm = 17/B_L`, so it shrinks as
-1/√I: at 5×10²² it is about 7× smaller than at the 10²¹ baseline. With the
+1/√I. At 5×10²² it is about 7× smaller than at the 10²¹ baseline. With the
 baseline's 10⁷ steps the run stops at t = +23 fs, with the electron still
 inside the pulse and its energy swinging between 50 and 221 MeV. 3×10⁷ steps
 carry it to t = +237 fs, well clear of the pulse, where the energy is flat.
@@ -47,7 +47,7 @@ for i in 1 2 3 4 5 6 7 8; do
 done
 ```
 
-`seeds/` is gitignored, like the other run outputs in this repository; the
+`seeds/` is gitignored, like the other run outputs in this repository. The
 decks there differ from `stochastic/input.dat` only in `qed_seed`. The figure
 is then
 
@@ -63,29 +63,30 @@ python3 lib/python/plot_lec_run.py \
 
 ## What the figure shows
 
-`spectra_5e22.png`: the continuous spectra (`phtne###.dat`) as lines and the
+`spectra_5e22.png` shows the continuous spectra (`phtne###.dat`) as lines and the
 stochastic photons (`photons/data.*`, 1 MeV bins, averaged over the 8 seeds)
-as a histogram, all in absolute units: dN/dE in photons per MeV per
+as a histogram. All are in absolute units, dN/dE in photons per MeV per
 electron. The dotted line is one photon in one bin of the 8 runs
 (1/8 photon/MeV), the lowest non-zero value the histogram can take.
 
-Why the stochastic histogram ends near 10 MeV: a single electron emits only
-about 130 photons in this pulse (QED-assisted: 133; stochastic: about 100,
-the trajectory differs, see below), and most are soft. Integrating the
+The stochastic histogram ends near 10 MeV because a single electron emits only
+about 100 photons in this pulse, and most are soft. The QED-assisted model gives
+133 photons and the stochastic one about 100, since the trajectory differs (see
+below). Integrating the
 QED-assisted curve gives 3.4 photons above 5 MeV per electron, 0.41 above
 10 MeV, 0.06 above 15 MeV and 0.008 above 20 MeV. The curve falls below one
 photon per MeV at 5.9 MeV. With one run (`overview_5e22.png`, dotted line at
-1 photon/MeV) a photon above ~6 MeV is a matter of luck; with 8 runs about
+1 photon/MeV) a photon above ~6 MeV is a matter of luck. With 8 runs about
 3 photons above 10 MeV are expected (3 seen above 9 MeV, highest 9.7 MeV).
-The tail is still there in the physics; resolving it to 20 MeV needs
+The tail is still there in the physics. Resolving it to 20 MeV needs
 hundreds of seeds or a beam of many electrons (as in
 `docs/source/figures/photonnumber_beam.png`, where the stochastic histogram
 follows the QED-assisted curve to ~300 MeV and its sparse tail reaches ~450 MeV). Figures made before 2026-12-16
 showed the stochastic histogram a decade above the curves with a sharp cut
-at 9 MeV: that was the stale-photon bug (each photon counted again on every
+at 9 MeV. The causes were the stale-photon bug (each photon counted again on every
 later step) and a normalisation per bin across different bin widths.
 
-`overview_5e22.png`: the same three runs as trajectory, electron energy and
+`overview_5e22.png` shows the same three runs as trajectory, electron energy and
 spectra (`plot_lec_run.py` without `--spectra`, one stochastic seed, same
 absolute units). It shows the expulsion described below.
 
@@ -101,12 +102,12 @@ cross the focus:
 | qed        | 96.9 MeV     | 96 µm     | −105 µm  |
 | stochastic (8 seeds) | 47–56 MeV | 132–148 µm | −15…+62 µm |
 
-(Numbers from 2026-12-17, in the postPIC frame: electrons start at negative z
+(Numbers from 2026-12-17, in the postPIC frame. Electrons start at negative z
 and move along +z, the laser moves along −z with E along x. Classical and QED-assisted
-are the 2026-12-16 values rotated; the stochastic seeds were rerun with the
+are the 2026-12-16 values rotated. The stochastic seeds were rerun with the
 Mersenne Twister generator, so individual runs differ from the KISS ones.)
 The classical and QED-assisted electrons are turned around (they end back
-at negative z, on the side they came from); the stochastic ones stop near
+at negative z, on the side they came from). The stochastic ones stop near
 the focus.
 So part of the difference between the models here is a difference in
 trajectory, not only in emission. At the 10²¹ baseline (a₀ ≈ 27) the electron

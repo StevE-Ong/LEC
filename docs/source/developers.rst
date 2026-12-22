@@ -37,16 +37,16 @@ The sources are free-form Fortran 90, one module per file, compiled in this orde
    * - ``main.F90``
      - main program and time loop
 
-The main program initialises MPI, reads ``input.dat``, opens ``LEC.log``, sets up the simulation and the beam, writes the step-0 snapshot, and then loops over ``max_steps``: push the particles, write the trajectories (and the Stochastic photons), store the emission history (``outphtn``), write the snapshots. After the loop it computes the spectrum (deterministic pushers) and the performance summary.
+The main program initialises MPI, reads ``input.dat``, opens ``LEC.log``, sets up the simulation and the beam, writes the step-0 snapshot, and then loops over ``max_steps``. Each step pushes the particles, writes the trajectories (and the Stochastic photons), stores the emission history (``outphtn``) and writes the snapshots. After the loop it computes the spectrum (deterministic pushers) and the performance summary.
 
-Most of the state is module globals (a legacy of the FORTRAN77 origin): many procedures take no arguments and read values another routine left in ``sim_common`` or ``r_common``. The per-particle kernels and ``laser_field`` are the exception: they use only their arguments, locals and read-only parameters. ``kk`` is a global on purpose: the pushers set it for ``phemit`` / ``qmemit``. The precision kind is ``dp`` (``wp`` is a physics variable, the normalised pulse length): double by default, single with ``-DSINGLE_PRECISION`` (``make PRECISION=single``, see :ref:`precision`). Write real literals as ``1.0_dp`` / ``1.0e-3_dp`` (not ``1.d0``), conversions as ``real(x,dp)`` (not ``dble``) and use the generic intrinsics (``sqrt``, ``exp``, ``nint``, not ``dsqrt``, ``dexp``, ``idnint``), so the code compiles in both precisions. ``r8`` is always double: use it for wall-clock times and for reading the QED table, which is stored in double. MPI transfers of ``real(dp)`` use ``mpi_wp`` (``mpi_common``). A double build must stay bitwise identical to the baselines. The historical spelling ``wight`` (weight) is used throughout.
+Most of the state is module globals (a legacy of the FORTRAN77 origin). Many procedures take no arguments and read values another routine left in ``sim_common`` or ``r_common``. The per-particle kernels and ``laser_field`` are the exception. They use only their arguments, locals and read-only parameters. ``kk`` is a global on purpose, because the pushers set it for ``phemit`` / ``qmemit``. The precision kind is ``dp``, because ``wp`` is a physics variable (the normalised pulse length). It is double by default and single with ``-DSINGLE_PRECISION`` (``make PRECISION=single``, see :ref:`precision`). Write real literals as ``1.0_dp`` / ``1.0e-3_dp`` (not ``1.d0``), conversions as ``real(x,dp)`` (not ``dble``) and use the generic intrinsics (``sqrt``, ``exp``, ``nint``, not ``dsqrt``, ``dexp``, ``idnint``), so the code compiles in both precisions. ``r8`` is always double. Use it for wall-clock times and for reading the QED table, which is stored in double. MPI transfers of ``real(dp)`` use ``mpi_wp`` (``mpi_common``). A double build must stay bitwise identical to the baselines. The historical spelling ``wight`` (weight) is used throughout.
 
 Parallelisation
 ---------------
 
-* MPI: particle decomposition in ``initialize_beam`` (``itotal`` particles per rank, offset ``jj``); the spectra are summed with ``mpi_allreduce``. Only rank 0 writes ``LEC.log``. ``setup_node_communicator`` groups the ranks by compute node (``node_comm``); the trajectory, particle and photon files are one per node, ``data.<node>``, written by the node's first rank (``node_rank == 0``) after ``mpi_gather``/``mpi_gatherv`` or chunked send/receive from the other ranks of the node.
+* MPI: ``initialize_beam`` divides the particles over the ranks (``itotal`` particles per rank, offset ``jj``). The spectra are summed with ``mpi_allreduce``. Only rank 0 writes ``LEC.log``. ``setup_node_communicator`` groups the ranks by compute node (``node_comm``). The trajectory, particle and photon files are one per node, ``data.<node>``. The node's first rank (``node_rank == 0``) writes them after ``mpi_gather``/``mpi_gatherv`` or chunked send/receive from the other ranks of the node.
 * OpenMP: the deterministic pushers loop over the particles with ``!$omp parallel do`` around the kernels. Their results are bitwise identical at any thread count. The loops in ``radiation`` are also threaded, which changes the summation order of the spectrum.
-* The Stochastic pusher runs serially on each rank: it shares the random number state and global scratch variables, so it is not thread-safe.
+* The Stochastic pusher runs serially on each rank. It shares the random number state and global scratch variables, so it is not thread-safe.
 
 Adding an input parameter
 -------------------------
@@ -78,7 +78,7 @@ All QED data are in one file, ``TABLE/qed_table.dat``, built by ``lib/python/mak
      - cumulative photon number (:math:`k = 1, 3`) and energy (:math:`k = 2, 4`) below :math:`\xi_m`, per radiated energy, quantum (1, 2) and classical (3, 4), at :math:`g(\xi_m) = m/1023`, :math:`g(\xi) = [\xi^{1/3} + 1 - (1-\xi)^{1/3}]/2`
      - ``radiation`` (spectrum ``phtne``), linear in :math:`\xi` between the nodes :math:`\xi_m` (``xi_node``, computed at start-up)
 
-The file is big-endian Fortran unformatted, opened with ``convert='big_endian'``; ``initialize_simulation`` checks its header and :math:`\chi` range. ``chi_index`` in ``radiation.F90`` gives the position of a :math:`\chi_e` on the grid. ``lib/python/check_qed_tables.py`` compares the table and LEC's interpolation with the exact rates (all agree to better than :math:`10^{-3}`).
+The file is big-endian Fortran unformatted, opened with ``convert='big_endian'``. ``initialize_simulation`` checks its header and :math:`\chi` range. ``chi_index`` in ``radiation.F90`` gives the position of a :math:`\chi_e` on the grid. ``lib/python/check_qed_tables.py`` compares the table and LEC's interpolation with the exact rates (all agree to better than :math:`10^{-3}`).
 
 Regression tests
 ----------------
@@ -92,7 +92,7 @@ Structural changes must keep the outputs bitwise identical at 1 rank and 1 threa
    echo $S | OMP_NUM_THREADS=1 mpirun -np 1 ./bin/LEC
    etc/compare_outputs.sh examples/Data_baseline_short $S
 
-``compare_outputs.sh`` compares the ``*.dat`` files and ``trajectory*/data.*``, and ``LEC.log`` with the timing lines masked. ``Data_baseline_full`` is the longer test. The reference outputs are not in git; ``MD5SUMS`` in each baseline directory is. Changes of the physics change the outputs: regenerate the baselines and ``MD5SUMS`` and say so in the commit.
+``compare_outputs.sh`` compares the ``*.dat`` files and ``trajectory*/data.*``, and ``LEC.log`` with the timing lines masked. ``Data_baseline_full`` is the longer test. The reference outputs are not in git, but the ``MD5SUMS`` file in each baseline directory is. Changes of the physics change the outputs. In that case regenerate the baselines and ``MD5SUMS`` and say so in the commit.
 
 Documentation
 -------------
@@ -105,7 +105,7 @@ The docs are built with Sphinx from ``docs/source`` (``conda activate LECenv``):
 
 For a live preview that rebuilds on every save, run ``sphinx-autobuild docs/source docs/build/html`` and open http://127.0.0.1:8000.
 
-Read the Docs builds them from the repository with ``.readthedocs.yaml`` and ``docs/requirements.txt``; ``latest`` follows the default branch. The figures in ``docs/source/figures`` are made by the scripts in ``lib/python`` (see :ref:`Python <python>`).
+Read the Docs builds them from the repository with ``.readthedocs.yaml`` and ``docs/requirements.txt``. The version ``latest`` follows the default branch. The figures in ``docs/source/figures`` are made by the scripts in ``lib/python`` (see :ref:`Python <python>`).
 
 Citation
 --------

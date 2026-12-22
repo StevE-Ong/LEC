@@ -1,7 +1,7 @@
 Output files
 ============
 
-All outputs are ASCII files in the run directory. The particle and photon outputs have one directory per output and one file ``data.<node>`` per compute node: the first rank of each node collects the data of all ranks on that node and writes it, so ``data.0`` holds the ranks of the first node, ``data.1`` those of the second, and so on (a run on one machine writes only ``data.0``). The number of nodes is printed at start-up and in ``LEC.log``. The histograms and figures are made afterwards in Python (see :ref:`Python <python>`). A run with a deterministic pusher writes:
+All outputs are ASCII files in the run directory. The particle and photon outputs have one directory per output and one file ``data.<node>`` per compute node. The first rank of each node collects the data of all ranks on that node and writes it. ``data.0`` thus holds the ranks of the first node, ``data.1`` those of the second, and so on. A run on one machine writes only ``data.0``. The number of nodes is printed at start-up and in ``LEC.log``. The histograms and figures are made afterwards in Python (see :ref:`Python <python>`). A run with a deterministic pusher writes:
 
 .. code-block:: text
 
@@ -23,12 +23,12 @@ LEC.log
 
 ``LEC.log`` (one per run, written by MPI rank 0) contains:
 
-* the resolved input parameters (every key, including the defaults);
-* the derived parameters: peak laser fields, Larmor radius, grid size, time step :math:`\Delta t` ("physical time step interval"), the radiation constants;
-* the beam set-up: random seeds, particles per rank, which particles are sampled;
-* the progress every 5 % of ``max_steps`` (iteration, simulated time, wall time elapsed);
-* for the deterministic pushers with ``calculate_radiation = true``: the electron energy lost to the field ("energy reduction (EM work)"), the radiated energy ("energy reduction (radiation)") and the energy in the spectrum ("total reduction energy"), in joules for the whole bunch;
-* a performance summary (initialisation, compute, I/O, communication and post-processing time).
+* the resolved input parameters (every key, including the defaults)
+* the derived parameters (peak laser fields, Larmor radius, grid size, time step :math:`\Delta t` as "physical time step interval", radiation constants)
+* the beam set-up (random seeds, particles per rank, which particles are sampled)
+* the progress every 5 % of ``max_steps`` (iteration, simulated time, wall time elapsed)
+* the electron energy lost to the field ("energy reduction (EM work)"), the radiated energy ("energy reduction (radiation)") and the energy in the spectrum ("total reduction energy"), in joules for the whole bunch (deterministic pushers with ``calculate_radiation = true``)
+* a performance summary (initialisation, compute, I/O, communication and post-processing time)
 
 For example:
 
@@ -50,7 +50,7 @@ For example:
 Trajectories
 ------------
 
-``trajectory<i>/data.<node>`` holds sampled particle ``i`` (1 to ``sample_per_proc``) of every MPI rank on node ``<node>``: at every output step (every ``max(1, max_steps/10000)`` steps) one line per rank, in rank order, after a header line. Column 0 is the global rank, so the orbits can be separated (``lec_io.load_trajectories`` does this). For a single electron all ``sample_per_proc`` files contain the same electron; for a bunch there are ``sample_per_proc`` :math:`\times` (number of ranks) trajectories, and for a Gaussian bunch sample 1 of rank 0 is the particle closest to the beam axis. The columns are:
+``trajectory<i>/data.<node>`` holds sampled particle ``i`` (1 to ``sample_per_proc``) of every MPI rank on node ``<node>``. After a header line, every output step (every ``max(1, max_steps/10000)`` steps) adds one line per rank, in rank order. Column 0 is the global rank, so the orbits can be separated (``lec_io.load_trajectories`` does this). For a single electron all ``sample_per_proc`` files contain the same electron. For a bunch there are ``sample_per_proc`` :math:`\times` (number of ranks) trajectories. For a Gaussian bunch, sample 1 of rank 0 is the particle closest to the beam axis. The columns are:
 
 .. list-table::
    :header-rows: 1
@@ -68,7 +68,7 @@ Trajectories
      - total energy [eV]
      - :math:`\chi_e`
 
-The electrons move along :math:`+z` and the laser along :math:`-z`, with :math:`E_x` for linear polarisation (see :ref:`laser fields <laser>`). Older trajectory files are one per rank, without the rank column (9 columns); those with 8 or 7 columns (no :math:`p_z`) are in the frame of the laser (laser along :math:`+x`). ``lec_io.load_orbit`` reads all of them.
+The electrons move along :math:`+z` and the laser along :math:`-z`, with :math:`E_x` for linear polarisation (see :ref:`laser fields <laser>`). Older trajectory files are one per rank, without the rank column (9 columns). Those with 8 or 7 columns (no :math:`p_z`) are in the frame of the laser (laser along :math:`+x`). ``lec_io.load_orbit`` reads all of them.
 
 For example, ``trajectory1/data.0`` of ``examples/Data_baseline_full`` (one rank):
 
@@ -79,7 +79,7 @@ For example, ``trajectory1/data.0`` of ``examples/Data_baseline_full`` (one rank
           0    -0.831825E-13    -0.296044E-15     0.000000E+00    -0.499095E-04    -0.186259E-05     0.000000E+00     0.196692E+03     0.100511E+09     0.283937E-08
    ...
 
-The trajectories resolve the electron energy in time much better than the snapshots: with the Stochastic pusher the energy drops in steps, one per emitted photon.
+The trajectories resolve the electron energy in time much better than the snapshots. With the Stochastic pusher the energy drops in steps, one per emitted photon.
 
 Particle snapshots
 ------------------
@@ -133,7 +133,7 @@ With ``pusher = Stochastic`` every emitted photon is written to ``photons/data.<
      - :math:`\chi_e` at emission
      - weight [electrons]
 
-Each line is one macro-photon carrying the weight of its electron. A histogram of the photon energies in bins of width :math:`\Delta E` is therefore never between 0 and weight/:math:`\Delta E`: a bar at that level holds a single macro-photon and its height says nothing about the spectrum. Average several runs with different ``qed_seed`` to resolve the high-energy tail.
+Each line is one macro-photon carrying the weight of its electron. A histogram of the photon energies in bins of width :math:`\Delta E` is therefore never between 0 and weight/:math:`\Delta E`. A bar at that level holds a single macro-photon and its height says nothing about the spectrum. Average several runs with different ``qed_seed`` to resolve the high-energy tail.
 
 Photon spectrum (deterministic pushers)
 ---------------------------------------
@@ -146,7 +146,7 @@ With ``calculate_radiation = true``, Lorentz, Sokolov and Landau-Lifshitz runs w
 | energy [eV] | number of photons per ``energy_bin``            | column 1 :math:`\times` photon energy [:math:`mc^2`]      |
 +-------------+-------------------------------------------------+-----------------------------------------------------------+
 
-The numbers are for the whole bunch (``electron_number`` electrons, times ``num_shots``); for a single electron they are per electron. With ``energy_bin = 1.d6`` column 1 is :math:`dN_\gamma/dE` in photons/MeV. The energy integral of the spectrum equals the radiated energy in ``LEC.log`` to 0.1 %. For example, ``examples/Data_baseline_full/phtne001.dat``:
+The numbers are for the whole bunch (``electron_number`` electrons, times ``num_shots``). For a single electron they are per electron. With ``energy_bin = 1.d6`` column 1 is :math:`dN_\gamma/dE` in photons/MeV. The energy integral of the spectrum equals the radiated energy in ``LEC.log`` to 0.1 %. For example, ``examples/Data_baseline_full/phtne001.dat``:
 
 .. code-block:: text
 
@@ -174,8 +174,8 @@ All scripts take ``--help``. Run them from anywhere with their path, or put ``li
 
 Analysis of any run:
 
-- ``plot_particles.py RUN_DIR [-o OUTDIR] [--steps S1 S2 ...]``: from the snapshots, ``energy_evolution.png`` (weighted mean energy against time with the mean deviations above and below it, :math:`\sigma_\pm = \sum_\pm w_i |\gamma_i - \langle\gamma\rangle| / \sum_\pm w_i`, plus the trajectory energies), ``energy_histogram.png`` (first and last snapshot, or ``--steps``) and ``momentum_2d.png`` (transverse :math:`(p_x, p_y)` at the last snapshot); for the Stochastic pusher also ``photon_spectrum.png``.
-- ``plot_lec_run.py RUN [RUN ...] [-o FILE] [--spectra] [--normalise]``: trajectory, electron energy and photon spectrum of one or more runs on one figure. ``phtne`` spectra are drawn as lines, Stochastic photons as a histogram with a dotted one-photon-per-bin level, both in absolute units (photons/MeV per electron). Runs joined with ``+`` (``A+B+C``, several ``qed_seed``) are averaged; ``--normalise`` draws unit-integral shapes.
+- ``plot_particles.py RUN_DIR [-o OUTDIR] [--steps S1 S2 ...]``: figures from the snapshots. ``energy_evolution.png`` shows the weighted mean energy against time with the mean deviations above and below it, :math:`\sigma_\pm = \sum_\pm w_i |\gamma_i - \langle\gamma\rangle| / \sum_\pm w_i`, plus the trajectory energies. ``energy_histogram.png`` shows the first and last snapshot (or ``--steps``). ``momentum_2d.png`` shows the transverse :math:`(p_x, p_y)` at the last snapshot. The Stochastic pusher also gives ``photon_spectrum.png``.
+- ``plot_lec_run.py RUN [RUN ...] [-o FILE] [--spectra] [--normalise]``: trajectory, electron energy and photon spectrum of one or more runs on one figure. ``phtne`` spectra are drawn as lines, Stochastic photons as a histogram with a dotted one-photon-per-bin level, both in absolute units (photons/MeV per electron). Runs joined with ``+`` (``A+B+C``, several ``qed_seed``) are averaged. The option ``--normalise`` draws unit-integral shapes.
 - ``check_stochastic.py RUN[+RUN...] [--reference QED_RUN]``: energy bookkeeping of Stochastic runs (photon energy against electron energy lost), photon statistics, and the final energy against a QED-assisted run.
 
 Figures of this documentation (defaults are the ``examples/`` decks and ``docs/source/figures``):
@@ -189,7 +189,7 @@ Figures of this documentation (defaults are the ``examples/`` decks and ``docs/s
 
 QED tables:
 
-- ``make_qed_table.py``: builds ``TABLE/qed_table.dat``, the QED table of LEC (emission rate, :math:`q(\chi_e)`, cumulative spectra, Stochastic sampling; scipy, about a minute). See :doc:`developers`.
+- ``make_qed_table.py``: builds ``TABLE/qed_table.dat``, the QED table of LEC (emission rate, :math:`q(\chi_e)`, cumulative spectra, Stochastic sampling). It needs scipy and takes about a minute. See :doc:`developers`.
 - ``check_qed_tables.py``: compares ``TABLE/qed_table.dat`` and the way LEC interpolates it with the exact rates (scipy).
 
 The module ``lec_io.py`` reads run directories:
